@@ -4,7 +4,7 @@ The Blueprint in [`render.yaml`](../../render.yaml) creates three services:
 
 | Service | Type | URL (default names) | Role |
 | --- | --- | --- | --- |
-| `spectra-site` | Static | https://spectra-site.onrender.com | Hero / marketing home |
+| `spectra-site` | Static | https://spectra-site.onrender.com | Hero / marketing home (HTML **plus** `site/assets/*.mp4` — see `site/README.md`) |
 | `spectra-web` | Web (Node) | https://spectra-web.onrender.com | Console (login → Remediate) |
 | `spectra-api` | Web (Node) + disk | https://spectra-api.onrender.com | API + uploads on `/var/data` |
 
