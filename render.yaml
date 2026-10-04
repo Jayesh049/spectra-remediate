@@ -16,24 +16,30 @@ previewsEnabled: false
 services:
   # ---------- Marketing hero (static) ----------
   # Static sites have no compute plan — omit `plan` (Render rejects plan: free here).
+  # Publishes the whole site/ tree: index.html + inline hero JS + assets/*.mp4 + content/flow.js.
   - type: web
     name: spectra-site
     runtime: static
     branch: main
-    buildCommand: bash scripts/render/build-site.sh
-    staticPublishPath: ./site
+    buildCommand: node scripts/render/build-site.mjs
+    staticPublishPath: site
     buildFilter:
       paths:
         - site/**
-        - scripts/render/build-site.sh
+        - scripts/render/build-site.mjs
         - render.yaml
     envVars:
       - key: SPECTRA_APP_ORIGIN
         value: https://spectra-web.onrender.com
+      - key: NODE_VERSION
+        value: "20.18.0"
     headers:
       - path: /assets/*
         name: Cache-Control
         value: public, max-age=86400
+      - path: /*
+        name: Cache-Control
+        value: public, max-age=60
 
   # ---------- Console (Next.js) ----------
   - type: web
