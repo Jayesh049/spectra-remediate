@@ -90,7 +90,9 @@ Blueprint: [`render.yaml`](render.yaml) · step-by-step: [`docs/deploy/render.md
 | Console | https://spectra-remediate-web.onrender.com |
 | API | https://spectra-remediate-api.onrender.com |
 
-In Render → **Blueprints** → New → this repo → `render.yaml`. Then set Neon `AISE_PG_*` secrets on `spectra-api` and redeploy.
+**Manual (recommended):** follow [`docs/deploy/render-manual.md`](docs/deploy/render-manual.md).
+
+Or Blueprint: Render → **Blueprints** → this repo → `render.yaml`, then set Neon `AISE_PG_*` on the API (passwords **without** quotes) and redeploy.
 
 ## Publishing notes
 
