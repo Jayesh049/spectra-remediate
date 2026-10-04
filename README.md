@@ -86,9 +86,11 @@ Blueprint: [`render.yaml`](render.yaml) · step-by-step: [`docs/deploy/render.md
 
 | Service | URL (default) |
 | --- | --- |
-| Hero | https://spectra-remediate-site.onrender.com |
-| Console | https://spectra-remediate-web.onrender.com |
-| API | https://spectra-remediate-api.onrender.com |
+| Hero (marketing) | https://spectra-remediate-site.onrender.com |
+| Frontend (console login) | https://spectra-remediate-web-fxmi.onrender.com |
+| Backend (API) | https://spectra-api-ip1n.onrender.com |
+
+Flow: **Hero → Open the console → Frontend login → Backend**.
 
 **Manual (recommended):** follow [`docs/deploy/render-manual.md`](docs/deploy/render-manual.md).
 

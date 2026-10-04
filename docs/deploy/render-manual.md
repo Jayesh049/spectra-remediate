@@ -27,8 +27,8 @@ Use these exact names so URLs match the env values below.
 | `NODE_VERSION` | `20.18.0` |
 | `NODE_ENV` | `production` |
 | `PORT` | `3000` |
-| `NEXT_PUBLIC_API_URL` | `https://spectra-remediate-api.onrender.com` |
-| `NEXT_PUBLIC_MARKETING_URL` | `https://spectra-remediate-site.onrender.com` |
+| `NEXT_PUBLIC_API_URL` | your **real** API URL (see below if Render adds a suffix) |
+| `NEXT_PUBLIC_MARKETING_URL` | your **real** site URL |
 
 Deploy. Wait until status is **Live**. Open:
 
@@ -61,7 +61,7 @@ You should see **SPECTRA Remediate** sign-in (not the Render wake screen stuck f
 | `NODE_ENV` | `production` |
 | `PORT` | `4000` |
 | `ARTIFACTS_DIR` | `artifacts` |
-| `CORS_ORIGIN` | `https://spectra-remediate-web.onrender.com,https://spectra-remediate-site.onrender.com` |
+| `CORS_ORIGIN` | your **exact** console URL + site URL, comma-separated (must match the browser Origin) |
 | `JWT_SECRET` | *(Generate)* |
 | `AISE_SCAN_RUNNER` | `1` |
 | `AISE_PG_HOST` | `ep-example.c-7.us-east-2.aws.neon.tech` |
@@ -97,7 +97,7 @@ Demo login: `owner@demo.aisecurity` / `demo-password`
 
 | Key | Value |
 | --- | --- |
-| `SPECTRA_APP_ORIGIN` | `https://spectra-remediate-web.onrender.com` |
+| `SPECTRA_APP_ORIGIN` | `https://spectra-remediate-web-fxmi.onrender.com` (your live frontend URL) |
 | `NODE_VERSION` | `20.18.0` |
 
 Open: `https://spectra-remediate-site.onrender.com`
