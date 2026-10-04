@@ -1,0 +1,1557 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPECTRA Remediate · a finding is not fixed until it is proven fixed</title>
+<meta name="description" content="SPECTRA Remediate finds injection and cross-site scripting in your code, writes the fix you picked, and runs the check again to prove the hole is shut. Node, React, Angular, .NET.">
+<meta name="theme-color" content="#0B0A09">
+<meta property="og:title" content="SPECTRA Remediate">
+<meta property="og:description" content="A finding is not fixed until it is proven fixed.">
+<meta property="og:type" content="website">
+<!-- DEPLOY STEP: patch og:url and og:image with the live absolute URL at deploy time -->
+<meta property="og:url" content="">
+<meta property="og:image" content="">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230B0A09'/><path d='M21.5 10.6c-1.7-1.3-3.6-1.9-5.6-1.9-3 0-4.8 1.4-4.8 3.4 0 1.8 1.3 2.7 4.4 3.4 4 1 5.9 2.5 5.9 5.4 0 3.2-2.8 5.3-7 5.3-2.4 0-4.6-.8-6.4-2.1' fill='none' stroke='%23DBB498' stroke-width='2.2' stroke-linecap='round'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira:wght@200;300;600&family=Manrope:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   SPECTRA Remediate
+   Tokens sampled from theme2.mp4: see site-review/DESIGN-PACKAGE.md
+   ============================================================ */
+:root{
+  --void:#070605;
+  --canvas:#0B0A09;
+  --canvas-2:#100E0D;
+  --panel:#161413;
+  --panel-2:#201D1B;
+  --line:#2B2826;
+  --line-interactive:#6B635A;
+  --text:#F2EDE6;
+  --text-2:#B8B0A6;
+  --text-muted:#8B8379;
+  --gold:#DBB498;
+  --gold-hot:#F0D2B4;
+  --gold-deep:#8A6A4B;
+  --gold-whisper:rgba(219,180,152,.16);
+  --alert:#E57F81;
+  --verify:#6BCFF2;
+
+  --display:"Saira","Segoe UI",system-ui,sans-serif;
+  --body:"Manrope","Segoe UI",system-ui,sans-serif;
+  --mono:"JetBrains Mono","Cascadia Code",Consolas,monospace;
+
+  --ease:cubic-bezier(.22,.61,.36,1);
+  --ease-soft:cubic-bezier(.4,0,.2,1);
+  --tshadow:0 1px 2px rgba(5,4,3,.9),0 3px 14px rgba(5,4,3,.6);
+
+  --pad:clamp(20px,5vw,72px);
+  --maxw:1240px;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html,body{overflow-x:hidden;overflow-x:clip}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--canvas);color:var(--text);
+  font-family:var(--body);font-size:16px;line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+img,svg,video{display:block;max-width:100%}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:2px}
+
+.skip{position:absolute;left:-9999px;top:0;z-index:200;background:var(--gold);color:#1B1410;padding:12px 18px;font-weight:600}
+.skip:focus{left:12px;top:12px}
+
+/* ---------- the environment: one place, behind everything ---------- */
+.env{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.env-glow{
+  position:absolute;inset:-20%;
+  background:
+    radial-gradient(60% 45% at 70% 8%,rgba(219,180,152,.10) 0%,transparent 62%),
+    radial-gradient(55% 40% at 18% 82%,rgba(219,180,152,.055) 0%,transparent 65%),
+    radial-gradient(90% 70% at 50% 50%,transparent 40%,var(--void) 100%);
+  animation:drift 90s var(--ease-soft) -22s infinite alternate;
+}
+@keyframes drift{from{transform:translate3d(-1.4%,-1%,0) scale(1.02)}to{transform:translate3d(1.6%,1.4%,0) scale(1.06)}}
+.env-grain{
+  position:absolute;inset:0;opacity:.05;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.env-dust{position:absolute;inset:0;width:100%;height:100%}
+.env-dust circle{fill:var(--gold);opacity:.16;animation:dust linear infinite}
+@keyframes dust{from{transform:translateY(6vh)}to{transform:translateY(-106vh)}}
+
+/* ---------- nav ---------- */
+.nav{
+  position:fixed;top:0;left:0;right:0;z-index:60;
+  display:flex;align-items:center;gap:28px;
+  padding:14px var(--pad);
+  background:linear-gradient(180deg,rgba(11,10,9,.94),rgba(11,10,9,.6) 70%,transparent);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid transparent;
+  transition:border-color .5s var(--ease),background .5s var(--ease);
+}
+.nav.stuck{border-bottom-color:var(--line);background:rgba(11,10,9,.93)}
+.brandlink{display:flex;align-items:baseline;gap:10px;flex-shrink:0}
+.mark{width:26px;height:26px;flex:0 0 26px;align-self:center}
+.wordmark{font-family:var(--display);font-weight:600;font-size:15px;letter-spacing:.22em}
+.wordsub{font-family:var(--mono);font-size:11px;color:var(--text-muted);letter-spacing:.06em}
+.navlinks{display:flex;gap:26px;list-style:none;margin:0;padding:0;flex:1}
+.navlinks a{
+  font-family:var(--mono);font-size:12px;letter-spacing:.04em;color:var(--text-muted);
+  padding:4px 0;border-bottom:1px solid transparent;transition:color .35s var(--ease),border-color .35s var(--ease);
+}
+.navlinks a:hover{color:var(--text);border-bottom-color:var(--gold-deep)}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  font-family:var(--display);font-weight:600;font-size:13px;letter-spacing:.09em;text-transform:uppercase;
+  background:var(--gold);color:#1B1410;border:1px solid var(--gold);
+  padding:12px 22px;cursor:pointer;text-shadow:none;
+  transition:background .35s var(--ease),transform .35s var(--ease),box-shadow .35s var(--ease);
+}
+.btn:hover{background:var(--gold-hot);border-color:var(--gold-hot);transform:translateY(-1px);box-shadow:0 8px 26px rgba(219,180,152,.22)}
+.btn-sm{padding:9px 16px;font-size:11px}
+.btn-ghost{
+  background:transparent;color:var(--text);border:1px solid var(--line-interactive);
+}
+.btn-ghost:hover{background:rgba(219,180,152,.08);border-color:var(--gold);color:var(--gold-hot);box-shadow:none}
+
+/* ---------- shared section furniture ---------- */
+main{position:relative;z-index:1}
+.sec{padding:clamp(88px,13vh,160px) var(--pad);position:relative}
+.wrap{max-width:var(--maxw);margin:0 auto}
+.kicker{
+  font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--gold-deep);display:flex;align-items:center;gap:10px;margin:0 0 18px;
+}
+.kicker::before{content:"";width:26px;height:1px;background:var(--gold-deep);flex:0 0 26px}
+h1,h2,h3{font-family:var(--display);font-weight:200;margin:0;line-height:1.1;letter-spacing:-.012em}
+h2{font-size:clamp(30px,4.6vw,54px);text-wrap:balance}
+h3{font-size:clamp(19px,2vw,23px);font-weight:300;letter-spacing:0}
+.lede{font-size:clamp(16px,1.45vw,18.5px);color:var(--text-2);max-width:62ch;margin:20px 0 0}
+.small{font-family:var(--mono);font-size:11.5px;color:var(--text-muted);letter-spacing:.03em;line-height:1.75}
+.em{color:var(--gold);font-weight:inherit}
+
+/* corner ticks: the repo's own motif, reused as connective tissue */
+.ticked{position:relative}
+.ticked::before,.ticked::after{
+  content:"";position:absolute;width:9px;height:9px;pointer-events:none;
+  border:1px solid var(--gold-deep);opacity:.5;
+}
+.ticked::before{top:7px;left:7px;border-right:0;border-bottom:0}
+.ticked::after{bottom:7px;right:7px;border-left:0;border-top:0}
+
+/* ============================================================
+   HERO
+   ============================================================ */
+.hero{height:1150vh;position:relative;z-index:1}
+.stage{position:sticky;top:0;height:100vh;overflow:hidden;display:grid;grid-template-rows:1fr auto;align-content:center}
+
+.console-wrap{display:flex;align-items:center;justify-content:center;padding-top:52px;min-height:0}
+.console{
+  position:relative;
+  height:min(58vh,825px);aspect-ratio:4/3;max-width:min(1100px,88vw);width:auto;
+}
+.bezel{
+  position:absolute;inset:0;overflow:hidden;
+  border:1px solid var(--line);
+  background:var(--void);
+  box-shadow:0 40px 120px rgba(0,0,0,.8),0 0 0 1px rgba(219,180,152,.05);
+}
+.bezel::after{ /* layer 1: dissolve the console's own edges into the canvas */
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:3;
+  background:radial-gradient(ellipse 82% 80% at 50% 48%,transparent 52%,rgba(11,10,9,.86) 100%);
+}
+.poster{position:absolute;inset:0;background-size:cover;background-position:center;z-index:1;transition:opacity .9s var(--ease)}
+#hero{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;opacity:0;transition:opacity .9s var(--ease);will-change:transform;transform:translateZ(0)}
+.stage.video-ready #hero{opacity:1}
+.stage.video-ready .poster{opacity:0}
+.stage.video-failed #hero{display:none}
+
+/* the bloom that ties the console to the caption lane below it */
+.bloom{
+  position:absolute;left:50%;bottom:-14%;transform:translateX(-50%);
+  width:76%;height:34%;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse 50% 50% at 50% 50%,rgba(219,180,152,.22),transparent 70%);
+  filter:blur(26px);
+  animation:bloompulse 7s var(--ease-soft) -2.4s infinite alternate;
+}
+@keyframes bloompulse{from{opacity:.55}to{opacity:1}}
+
+.tick{position:absolute;width:12px;height:12px;border:1px solid var(--gold-deep);opacity:.7;z-index:4;pointer-events:none}
+.tick.tl{top:-1px;left:-1px;border-right:0;border-bottom:0}
+.tick.tr{top:-1px;right:-1px;border-left:0;border-bottom:0}
+.tick.bl{bottom:-1px;left:-1px;border-right:0;border-top:0}
+.tick.br{bottom:-1px;right:-1px;border-left:0;border-top:0}
+
+.ring{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:48px;height:48px;color:var(--gold);z-index:5;opacity:1;transition:opacity .5s var(--ease)}
+.ring circle{transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset .18s linear}
+.stage.video-ready .ring{opacity:0;pointer-events:none}
+.chev{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:5;color:var(--gold);animation:chev 2.4s var(--ease-soft) infinite}
+@keyframes chev{0%,100%{transform:translate(-50%,-50%)}50%{transform:translate(-50%,-30%)}}
+
+/* layer 4: chip scrim: the only type over live footage */
+.hud{
+  position:absolute;left:14px;top:14px;z-index:6;display:flex;align-items:center;gap:10px;
+  padding:7px 12px;background:rgba(7,6,5,.62);border:1px solid rgba(219,180,152,.24);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--text-2);
+  text-shadow:0 1px 3px rgba(5,4,3,.9);
+}
+.hud b{color:var(--gold);font-weight:500}
+.hud-dot{width:5px;height:5px;background:var(--alert);border-radius:50%;box-shadow:0 0 7px var(--alert)}
+
+/* the loop rail */
+.rail{
+  position:absolute;left:var(--pad);top:50%;transform:translateY(-50%);z-index:5;
+  display:flex;flex-direction:column;gap:20px;
+}
+.rail li{display:flex;align-items:center;gap:11px;list-style:none;font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--text-muted);transition:color .6s var(--ease)}
+.rail-dot{width:7px;height:7px;border:1px solid var(--line-interactive);flex:0 0 7px;transition:all .6s var(--ease)}
+.rail li.on{color:var(--gold)}
+.rail li.on .rail-dot{border-color:var(--gold);background:var(--gold);box-shadow:0 0 10px rgba(219,180,152,.7)}
+.rail ul{margin:0;padding:0}
+
+/* ---------- the caption lane ---------- */
+.lane{position:relative;height:clamp(180px,25vh,250px);margin:0 var(--pad) clamp(30px,6vh,58px)}
+.band{
+  position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-start;
+  text-align:center;align-items:center;opacity:0;will-change:opacity;text-shadow:var(--tshadow);
+}
+.band h1,.band .bandline{
+  font-family:var(--display);font-weight:200;
+  font-size:clamp(27px,4.3vw,52px);line-height:1.08;letter-spacing:-.015em;margin:0;
+  max-width:22ch;text-wrap:balance;
+}
+.band .sub{
+  font-family:var(--mono);font-size:clamp(11.5px,1.15vw,13.5px);letter-spacing:.1em;
+  color:var(--text-2);margin-top:18px;max-width:56ch;text-transform:uppercase;
+}
+.band .cta{margin-top:26px;display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.w{display:inline-block;white-space:pre}
+.c{display:inline-block;will-change:transform,opacity}
+
+/* --- entrances, all transform + opacity, scrubbed off --k --- */
+[data-entrance="scatter"] .c,[data-entrance="grid"] .c{
+  --kc:clamp(0,(var(--k,0) - var(--th,0))*2.6,1);opacity:var(--kc);
+  transform:translate(calc((1 - var(--kc))*var(--jx,0px)),calc((1 - var(--kc))*var(--jy,0px))) rotate(calc((1 - var(--kc))*var(--jr,0deg)));
+}
+[data-entrance="drift"] .w{
+  --kc:clamp(0,(var(--k,0) - var(--th,0))*2.8,1);opacity:var(--kc);
+  transform:translateY(calc((1 - var(--kc))*-26px));
+}
+[data-entrance="depth"] .bandline,[data-entrance="depth"] .sub{
+  --kc:clamp(0,var(--k,0)*1.5,1);opacity:var(--kc);
+  transform:scale(calc(.84 + .16*var(--kc)));
+}
+[data-entrance="blur"] .soft{
+  position:absolute;left:0;right:0;filter:blur(11px);opacity:calc(1 - clamp(0,var(--k,0)*1.4,1));
+}
+[data-entrance="blur"] .sharp{opacity:clamp(0,(var(--k,0) - .12)*1.7,1)}
+[data-entrance="blur"] .bandline{position:relative}
+[data-entrance="settle"] .w{
+  --kc:clamp(0,(var(--k,0) - var(--th,0))*2.6,1);opacity:var(--kc);
+  transform:translateY(calc((1 - var(--kc))*22px));
+}
+[data-entrance="settle"] .sub{--ks:clamp(0,(var(--k,0) - .66)*4,1);opacity:var(--ks);transform:translateY(calc((1 - var(--ks))*14px))}
+[data-entrance="settle"] .cta{--kb:clamp(0,(var(--k,0) - .78)*5,1);opacity:var(--kb);transform:translateY(calc((1 - var(--kb))*14px))}
+
+.cue{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:5;display:flex;flex-direction:column;align-items:center;gap:7px;font-family:var(--mono);font-size:10px;letter-spacing:.22em;color:var(--text-muted);text-transform:uppercase;transition:opacity .6s var(--ease)}
+.cue-line{width:1px;height:30px;background:linear-gradient(var(--gold-deep),transparent);animation:cueline 2.6s var(--ease-soft) infinite}
+@keyframes cueline{0%,100%{transform:scaleY(.4);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}}
+
+/* ---------- the static hero (the five gates) ---------- */
+.hero-static{display:none;min-height:100svh;padding:110px var(--pad) 60px;position:relative;z-index:1;align-content:center}
+.hero-static .shot{position:relative;border:1px solid var(--line);overflow:hidden;margin-bottom:34px;box-shadow:0 30px 90px rgba(0,0,0,.7)}
+.hero-static .shot img{width:100%;height:auto}
+.hero-static .shot::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 85% 85% at 50% 45%,transparent 45%,rgba(11,10,9,.8) 100%)}
+.hero-static h1{font-size:clamp(31px,7.4vw,52px);font-weight:200;max-width:17ch;text-wrap:balance}
+.hero-static .sub{color:var(--text-2);margin:20px 0 30px;max-width:46ch;font-size:16.5px}
+.hero-static .cta{display:flex;gap:12px;flex-wrap:wrap}
+
+/* ============================================================
+   SECTIONS
+   ============================================================ */
+
+/* 1. the statement: centred, single column, no cards */
+.statement{text-align:center}
+.statement h2{max-width:16ch;margin:0 auto;font-size:clamp(32px,5.6vw,66px)}
+.statement .lede{margin:30px auto 0;text-align:left;max-width:58ch}
+.statement-rule{width:1px;height:70px;background:linear-gradient(transparent,var(--gold-deep),transparent);margin:0 auto 44px}
+
+/* 2. the loop: four equal cards on a drawn line */
+.loop-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-top:52px}
+.stage-card{background:var(--canvas-2);padding:30px 26px 34px;position:relative;transition:background .5s var(--ease)}
+.stage-card:hover{background:var(--panel)}
+.stage-num{font-family:var(--mono);font-size:11px;color:var(--gold-deep);letter-spacing:.18em}
+.stage-card h3{margin:16px 0 12px}
+.stage-card p{font-size:14.5px;color:var(--text-2);margin:0;line-height:1.62}
+.stage-noise{margin-top:22px;height:26px;width:100%}
+.stage-noise rect{fill:var(--gold-deep);opacity:.5}
+.stage-card:last-child .stage-noise rect{fill:var(--verify);opacity:.55}
+.stage-card:last-child .stage-num{color:var(--verify)}
+.loop-line{width:100%;height:1px;margin-top:0;background:linear-gradient(90deg,transparent,var(--gold-deep),transparent);opacity:.5}
+.statrow{display:flex;flex-wrap:wrap;gap:0;border:1px solid var(--line);border-top:0}
+.statrow div{flex:1 1 140px;padding:22px 24px;border-right:1px solid var(--line);background:var(--canvas-2)}
+.statrow div:last-child{border-right:0}
+.statnum{font-family:var(--display);font-weight:200;font-size:clamp(30px,3.4vw,42px);line-height:1;color:var(--text)}
+.statnum span{font-family:var(--mono);font-size:12px;color:var(--text-muted);margin-left:6px;letter-spacing:.05em}
+.statlab{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-muted);margin-top:9px}
+
+/* 3. the topology: the signature. full-bleed dark stage */
+.map-sec{background:var(--void);border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden}
+.map-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:26px}
+.map-canvas{position:relative;margin-top:46px;background:radial-gradient(ellipse 60% 60% at 38% 45%,rgba(40,26,16,.5),transparent 70%);overflow-x:auto;overflow-y:hidden}
+.map-svg{display:block;width:100%;min-width:860px;height:auto}
+.edge{fill:none;stroke:var(--line-interactive);stroke-width:1.15;opacity:.75;stroke-dasharray:var(--len);stroke-dashoffset:var(--len);transition:stroke-dashoffset 1.5s var(--ease),stroke .8s var(--ease)}
+.map-canvas.in .edge{stroke-dashoffset:0}
+.edge.hot{stroke:var(--gold);opacity:.95}
+.edge.done{stroke:var(--verify);opacity:.95}
+.joint{fill:var(--text-2);opacity:0;transition:opacity .5s var(--ease) .9s}
+.map-canvas.in .joint{opacity:.75}
+.spark{fill:var(--gold-hot);opacity:0}
+.map-canvas.in .spark{opacity:.9;animation:none}
+.node-card rect.body{fill:var(--panel);stroke:var(--line);stroke-width:1}
+.node-card.alert rect.body{stroke:rgba(229,127,129,.5)}
+.node-card text.nm{fill:var(--text);font-family:var(--body);font-size:12.5px}
+.node-card text.mt{fill:var(--text-muted);font-family:var(--mono);font-size:10px;letter-spacing:.06em}
+.node-card text.sv{font-family:var(--mono);font-size:10px;letter-spacing:.08em;fill:var(--alert)}
+.node-card .gauge-bg{fill:none;stroke:var(--line);stroke-width:2}
+.node-card .gauge-fg{fill:none;stroke:var(--gold-deep);stroke-width:2;stroke-linecap:round}
+.node-card{opacity:0;transform:translateY(10px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
+.map-canvas.in .node-card{opacity:1;transform:none}
+
+#holdNode rect.body{stroke:var(--alert);stroke-width:1.4;filter:drop-shadow(0 0 16px rgba(229,127,129,.22))}
+#holdNode.s1 rect.body,#holdNode.s2 rect.body{stroke:var(--gold);filter:drop-shadow(0 0 18px rgba(219,180,152,.28))}
+#holdNode.s3 rect.body{stroke:var(--verify);filter:drop-shadow(0 0 22px rgba(107,207,242,.35))}
+#holdNode rect.fill{fill:var(--gold);opacity:.14}
+#holdNode.s3 rect.fill{fill:var(--verify);opacity:.16}
+#holdNode text.state{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;fill:var(--alert)}
+#holdNode.s1 text.state,#holdNode.s2 text.state{fill:var(--gold)}
+#holdNode.s3 text.state{fill:var(--verify)}
+.holdbtn{cursor:pointer}
+.holdbtn:focus-visible rect.body{stroke:var(--gold-hot);stroke-width:2}
+.hold-hint{display:flex;align-items:center;gap:12px;margin-top:26px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-muted)}
+.hold-hint .pip{width:9px;height:9px;border:1px solid var(--gold);animation:pip 2.4s var(--ease-soft) infinite}
+@keyframes pip{0%,100%{opacity:.3;transform:scale(.8)}50%{opacity:1;transform:scale(1)}}
+.hold-done{color:var(--verify);opacity:0;transition:opacity .6s var(--ease)}
+.hold-done.on{opacity:1}
+
+/* 4. the rules: two mono columns, no cards */
+.rules-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(30px,5vw,72px);margin-top:52px}
+.rule-head{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.rule-head h3{font-size:19px}
+.sev{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;padding:3px 9px;border:1px solid}
+.sev-crit{color:var(--alert);border-color:rgba(229,127,129,.45)}
+.sev-high{color:var(--gold);border-color:rgba(219,180,152,.45)}
+.rules-grid ul{list-style:none;margin:0;padding:0}
+.rules-grid li{
+  font-family:var(--mono);font-size:13px;color:var(--text-2);
+  padding:13px 0 13px 20px;border-bottom:1px solid rgba(43,40,38,.6);position:relative;
+  transition:color .4s var(--ease),padding-left .4s var(--ease);word-break:break-word;
+}
+.rules-grid li::before{content:"";position:absolute;left:0;top:20px;width:7px;height:1px;background:var(--gold-deep);transition:width .4s var(--ease)}
+.rules-grid li:hover{color:var(--text);padding-left:26px}
+.rules-grid li:hover::before{width:13px;background:var(--gold)}
+
+/* 5. the fixes: asymmetric split, tabs + real diff */
+.fix-split{display:grid;grid-template-columns:.85fr 1.15fr;gap:clamp(28px,4vw,56px);margin-top:48px;align-items:start}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.tab{
+  background:transparent;border:1px solid var(--line);color:var(--text-muted);
+  padding:8px 14px;font-family:var(--mono);font-size:11px;letter-spacing:.08em;cursor:pointer;
+  transition:all .35s var(--ease);
+}
+.tab:hover{border-color:var(--line-interactive);color:var(--text)}
+.tab[aria-selected="true"]{border-color:var(--gold);color:var(--gold-hot);background:rgba(219,180,152,.09)}
+.vlist{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.vlist li{padding:15px 2px;border-bottom:1px solid var(--line);display:flex;gap:14px;align-items:baseline}
+.vlist .vi{font-family:var(--mono);font-size:10.5px;color:var(--gold-deep);flex:0 0 24px}
+.vlist .vt{font-size:14.5px;color:var(--text)}
+.vlist .vs{display:block;font-size:13px;color:var(--text-muted);margin-top:3px;line-height:1.55}
+.code{
+  background:var(--void);border:1px solid var(--line);padding:20px 22px;
+  font-family:var(--mono);font-size:12.5px;line-height:1.85;overflow-x:auto;
+}
+.code .fn{color:var(--text-muted);display:block;margin-bottom:12px;font-size:11px;letter-spacing:.06em}
+.code .del{color:var(--alert);display:block;white-space:pre-wrap}
+.code .add{color:var(--verify);display:block;white-space:pre-wrap}
+.code .ctx{color:var(--text-muted);display:block;white-space:pre-wrap}
+
+/* 6. the receipt: off-centre document */
+.receipt-sec .wrap{display:grid;grid-template-columns:1fr .9fr;gap:clamp(30px,5vw,70px);align-items:center}
+.receipt{border:1px solid var(--line);background:var(--panel);padding:0;position:relative}
+.receipt-top{display:flex;align-items:center;justify-content:space-between;padding:15px 20px;border-bottom:1px solid var(--line);background:var(--canvas-2)}
+.receipt-top span{font-family:var(--mono);font-size:10.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--text-muted)}
+.pill{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;padding:4px 11px;border:1px solid rgba(107,207,242,.45);color:var(--verify)}
+.receipt dl{margin:0;padding:8px 20px 18px}
+.receipt div.row{display:flex;justify-content:space-between;gap:20px;padding:11px 0;border-bottom:1px solid rgba(43,40,38,.55)}
+.receipt div.row:last-child{border-bottom:0}
+.receipt dt{font-family:var(--mono);font-size:11.5px;color:var(--text-muted);letter-spacing:.04em}
+.receipt dd{margin:0;font-family:var(--mono);font-size:11.5px;color:var(--text-2);text-align:right;word-break:break-all}
+.receipt dd.ok{color:var(--verify)}
+
+/* 7. ship: two wide panels */
+.ship-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);margin-top:48px}
+.ship-panel{background:var(--canvas-2);padding:clamp(28px,3.4vw,44px);transition:background .5s var(--ease)}
+.ship-panel:hover{background:var(--panel)}
+.ship-panel h3{margin:0 0 14px}
+.ship-panel p{color:var(--text-2);font-size:15px;margin:0 0 22px}
+.ship-panel ul{list-style:none;margin:0;padding:0}
+.ship-panel li{font-family:var(--mono);font-size:12px;color:var(--text-muted);padding:8px 0 8px 18px;position:relative}
+.ship-panel li::before{content:"";position:absolute;left:0;top:15px;width:5px;height:5px;background:var(--gold-deep)}
+
+/* 8. local: narrow, quiet, centred */
+.local-sec{text-align:center}
+.local-sec .wrap{max-width:640px}
+.local-sec .lede{margin-left:auto;margin-right:auto;text-align:center}
+.term{
+  margin-top:36px;text-align:left;background:var(--void);border:1px solid var(--line);
+  font-family:var(--mono);font-size:12.5px;line-height:2;padding:20px 22px;overflow-x:auto;
+}
+.term .p{color:var(--gold-deep)}
+.term .o{color:var(--text-muted)}
+
+/* 9. faq */
+.faq-list{margin-top:44px;border-top:1px solid var(--line)}
+.faq-item{border-bottom:1px solid var(--line)}
+.faq-q{
+  width:100%;background:transparent;border:0;text-align:left;cursor:pointer;
+  padding:24px 44px 24px 0;position:relative;
+  font-family:var(--display);font-weight:300;font-size:clamp(17px,1.85vw,21px);color:var(--text);
+  transition:color .35s var(--ease);
+}
+.faq-q:hover{color:var(--gold-hot)}
+.faq-q::after{content:"";position:absolute;right:8px;top:50%;width:11px;height:1px;background:var(--gold);transition:transform .4s var(--ease)}
+.faq-q::before{content:"";position:absolute;right:8px;top:50%;width:11px;height:1px;background:var(--gold);transform:rotate(90deg);transition:transform .4s var(--ease),opacity .4s var(--ease)}
+.faq-item.open .faq-q::before{transform:rotate(0);opacity:0}
+.faq-a{max-height:0;overflow:hidden;transition:max-height .55s var(--ease)}
+.faq-a p{margin:0 0 26px;color:var(--text-2);max-width:68ch;font-size:15px}
+
+/* 10. the close */
+.start-sec{text-align:center;border-top:1px solid var(--line);background:linear-gradient(180deg,var(--canvas),var(--void))}
+.start-sec .wrap{max-width:660px}
+.form{display:flex;gap:12px;margin-top:36px;flex-wrap:wrap;justify-content:center}
+.form input{
+  flex:1 1 280px;background:var(--panel);border:1px solid var(--line-interactive);color:var(--text);
+  padding:14px 16px;font-family:var(--body);font-size:15px;min-width:0;
+  transition:border-color .35s var(--ease);
+}
+.form input:focus{border-color:var(--gold);outline:none}
+.form input::placeholder{color:var(--text-muted)}
+.formnote{margin-top:18px;color:var(--text-muted);font-size:13px;font-family:var(--mono);letter-spacing:.03em}
+.formok{margin-top:22px;color:var(--verify);font-family:var(--mono);font-size:13px;letter-spacing:.06em;opacity:0;transition:opacity .5s var(--ease)}
+.formok.on{opacity:1}
+.altpath{margin-top:30px;font-size:14px;color:var(--text-2)}
+.altpath a{color:var(--gold);border-bottom:1px solid var(--gold-deep);padding-bottom:1px}
+.altpath a:hover{color:var(--gold-hot)}
+
+footer{border-top:1px solid var(--line);padding:46px var(--pad);background:var(--void);position:relative;z-index:1}
+footer .wrap{display:flex;flex-wrap:wrap;gap:22px;justify-content:space-between;align-items:center}
+footer p{margin:0;font-family:var(--mono);font-size:11px;color:var(--text-muted);letter-spacing:.04em;line-height:2}
+
+/* ---------- entrances ---------- */
+.rv .part{opacity:0;transform:translateY(18px);transition:opacity .8s var(--ease),transform .8s var(--ease)}
+.rv.in .part{opacity:1;transform:none}
+.rv.in .part:nth-child(1){transition-delay:0ms}
+.rv.in .part:nth-child(2){transition-delay:90ms}
+.rv.in .part:nth-child(3){transition-delay:180ms}
+.rv.in .part:nth-child(4){transition-delay:270ms}
+.rv.in .part:nth-child(5){transition-delay:360ms}
+.rv.done .part,.rv.done .part:nth-child(n){transition-delay:0ms}
+
+/* ---------- responsive ---------- */
+@media (max-width:1100px){
+  .rail{display:none}
+  .loop-grid{grid-template-columns:1fr 1fr}
+  .receipt-sec .wrap{grid-template-columns:1fr}
+  .fix-split{grid-template-columns:1fr}
+}
+@media (max-width:900px){
+  .navlinks{display:none}
+  .nav .btn-sm{white-space:nowrap}
+  .rules-grid{grid-template-columns:1fr}
+  .ship-grid{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+  .nav .btn-sm{display:none}
+  .loop-grid{grid-template-columns:1fr}
+  .statrow div{flex:1 1 50%;border-bottom:1px solid var(--line)}
+}
+@media (max-height:560px){
+  .rail,.cue,.hud{display:none}
+}
+@media (pointer:coarse){
+  .btn{min-height:44px}
+  .faq-q{min-height:44px}
+  .tab{min-height:44px}
+}
+
+/* ============================================================
+   THE FIVE STATIC-HERO GATES
+   These five strings are character-for-character identical to the
+   GATES array in JS. Change one, change both.
+   ============================================================ */
+@media (max-width: 720px){ .hero{display:none} .hero-static{display:grid} }
+@media (orientation: portrait) and (max-width: 1024px){ .hero{display:none} .hero-static{display:grid} }
+@media (orientation: portrait) and (pointer: coarse){ .hero{display:none} .hero-static{display:grid} }
+@media (orientation: landscape) and (pointer: coarse) and (max-height: 560px){ .hero{display:none} .hero-static{display:grid} }
+@media (prefers-reduced-motion: reduce){ .hero{display:none} .hero-static{display:grid} }
+
+/* ---------- reduced motion, honoured completely ---------- */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{
+    animation-duration:.001ms !important;animation-iteration-count:1 !important;
+    transition-duration:.001ms !important;transition-delay:0ms !important;scroll-behavior:auto !important;
+  }
+  .rv .part{opacity:1;transform:none}
+  .map-canvas .edge{stroke-dashoffset:0}
+  .map-canvas .joint{opacity:.75}
+  .map-canvas .node-card{opacity:1;transform:none}
+}
+/* hidden tabs and off-screen sections stop everything, pseudo-elements included */
+body.paused *,body.paused *::before,body.paused *::after{animation-play-state:paused !important}
+</style>
+<noscript><style>
+  /* without JS the entrance drives never run, so show every final state */
+  .rv .part{opacity:1;transform:none}
+  .map-canvas .edge{stroke-dashoffset:0}
+  .map-canvas .joint{opacity:.75}
+  .map-canvas .node-card{opacity:1;transform:none}
+  .hero{display:none}.hero-static{display:grid}
+</style></noscript>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="env" aria-hidden="true">
+  <div class="env-glow"></div>
+  <svg class="env-dust" viewBox="0 0 100 100" preserveAspectRatio="none">
+    <circle cx="8"  cy="100" r=".16" style="animation-duration:44s;animation-delay:-3s"/>
+    <circle cx="19" cy="100" r=".1"  style="animation-duration:61s;animation-delay:-19s"/>
+    <circle cx="27" cy="100" r=".2"  style="animation-duration:52s;animation-delay:-31s"/>
+    <circle cx="38" cy="100" r=".12" style="animation-duration:68s;animation-delay:-8s"/>
+    <circle cx="46" cy="100" r=".17" style="animation-duration:49s;animation-delay:-25s"/>
+    <circle cx="55" cy="100" r=".1"  style="animation-duration:73s;animation-delay:-41s"/>
+    <circle cx="63" cy="100" r=".19" style="animation-duration:56s;animation-delay:-13s"/>
+    <circle cx="71" cy="100" r=".13" style="animation-duration:64s;animation-delay:-37s"/>
+    <circle cx="79" cy="100" r=".16" style="animation-duration:47s;animation-delay:-21s"/>
+    <circle cx="88" cy="100" r=".11" style="animation-duration:70s;animation-delay:-5s"/>
+    <circle cx="94" cy="100" r=".18" style="animation-duration:58s;animation-delay:-46s"/>
+  </svg>
+  <div class="env-grain"></div>
+</div>
+
+<nav class="nav" aria-label="Primary">
+  <a class="brandlink" href="#top">
+    <span class="mark" aria-hidden="true">
+      <svg viewBox="0 0 32 32" width="26" height="26"><rect width="32" height="32" rx="7" fill="none" stroke="#8A6A4B"/><path d="M21.5 10.6c-1.7-1.3-3.6-1.9-5.6-1.9-3 0-4.8 1.4-4.8 3.4 0 1.8 1.3 2.7 4.4 3.4 4 1 5.9 2.5 5.9 5.4 0 3.2-2.8 5.3-7 5.3-2.4 0-4.6-.8-6.4-2.1" fill="none" stroke="#DBB498" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </span>
+    <span class="wordmark">SPECTRA</span>
+    <span class="wordsub">Remediate</span>
+  </a>
+  <ul class="navlinks">
+    <li><a href="#loop">The loop</a></li>
+    <li><a href="#map">The map</a></li>
+    <li><a href="#rules">Rules</a></li>
+    <li><a href="#fixes">Fixes</a></li>
+    <li><a href="#faq">Questions</a></li>
+  </ul>
+  <a class="btn btn-sm" href="#start">Run it on your repo</a>
+</nav>
+
+<!-- ============ HERO: the scroll journey ============ -->
+<header class="hero" id="top">
+  <div class="stage">
+    <div class="rail" aria-hidden="true">
+      <ul>
+        <li data-stage="0"><span class="rail-dot"></span>Detect</li>
+        <li data-stage="1"><span class="rail-dot"></span>Fix</li>
+        <li data-stage="2"><span class="rail-dot"></span>Review</li>
+        <li data-stage="3"><span class="rail-dot"></span>Verify</li>
+      </ul>
+    </div>
+
+    <div class="console-wrap">
+      <div class="console">
+        <div class="bloom" aria-hidden="true"></div>
+        <div class="bezel">
+          <div class="poster"></div>
+          <video id="hero" preload="none" muted playsinline aria-hidden="true" tabindex="-1"></video>
+          <svg class="ring" viewBox="0 0 48 48" aria-hidden="true">
+            <circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" stroke-width="2.5"
+                    stroke-dasharray="126" style="stroke-dashoffset:var(--ld,126)"/>
+          </svg>
+          <div class="hud" id="hud" aria-hidden="true">
+            <span class="hud-dot"></span><span id="hudText">SCANNING</span> · <b id="hudNum">00</b>
+          </div>
+        </div>
+        <span class="tick tl" aria-hidden="true"></span><span class="tick tr" aria-hidden="true"></span>
+        <span class="tick bl" aria-hidden="true"></span><span class="tick br" aria-hidden="true"></span>
+      </div>
+    </div>
+
+    <div class="lane">
+      <div class="band" data-a="0"    data-b="0.13" data-entrance="blur">
+        <h1><span class="vh">Finding it was never the hard part.</span><span class="soft" aria-hidden="true">Finding it was never the hard part.</span><span class="sharp" aria-hidden="true">Finding it was never the hard part.</span></h1>
+        <p class="sub">Every scanner hands you a list.</p>
+      </div>
+      <div class="band" data-a="0.16" data-b="0.30" data-entrance="depth">
+        <p class="bandline"><span class="vh">The list becomes a backlog.</span><span aria-hidden="true">The list becomes a backlog.</span></p>
+        <p class="sub">Found fast. Fixed slowly. Forgotten quietly.</p>
+      </div>
+      <div class="band" data-a="0.34" data-b="0.50" data-entrance="scatter" data-spread="0.5">
+        <p class="bandline" data-split><span class="vh">So we built the other half.</span></p>
+      </div>
+      <div class="band" data-a="0.54" data-b="0.67" data-entrance="grid" data-spread="0.62">
+        <p class="bandline" data-split><span class="vh">Detect. Fix. Review. Verify.</span></p>
+        <p class="sub">One loop. It does not end at a ticket.</p>
+      </div>
+      <div class="band" data-a="0.71" data-b="0.85" data-entrance="drift">
+        <p class="bandline" data-split-words><span class="vh">You choose the fix.</span></p>
+        <p class="sub">Thirteen ways to close one hole.</p>
+      </div>
+      <div class="band" data-a="0.88" data-b="1" data-entrance="settle" data-ramp="0.05">
+        <p class="bandline" data-split-words><span class="vh">A finding is not fixed until it is proven fixed.</span></p>
+        <p class="sub">It finds the hole, writes the fix you picked, and proves it closed.</p>
+        <div class="cta"><a class="btn" href="#start">Run it on your own repo</a><a class="btn btn-ghost" href="#loop">See the loop</a></div>
+      </div>
+    </div>
+
+    <div class="cue" id="cue" aria-hidden="true"><span class="cue-line"></span>Scroll</div>
+  </div>
+</header>
+
+<!-- ============ the static hero, for the five gates ============ -->
+<div class="hero-static">
+  <div class="wrap">
+    <div class="shot"><img src="assets/hero-ending.jpg" alt="The SPECTRA Remediate console showing a codebase health map, findings and verification status." width="800" height="600"></div>
+    <h1>A finding is not fixed until it is proven fixed.</h1>
+    <p class="sub">SPECTRA finds the hole in your code, writes the fix you picked, and runs the check again to prove it shut.</p>
+    <div class="cta"><a class="btn" href="#start">Run it on your own repo</a><a class="btn btn-ghost" href="#loop">See the loop</a></div>
+  </div>
+</div>
+
+<main id="main" tabindex="-1">
+
+  <!-- 1. the statement -->
+  <section class="sec statement">
+    <div class="wrap rv">
+      <div class="statement-rule part" aria-hidden="true"></div>
+      <h2 class="part">Every scanner is good at the first half.</h2>
+      <p class="lede part">It finds the hole, writes it on a list, and hands you the list. Seventeen turn up in a month and six get closed. The rest become a backlog with your name on it. SPECTRA is built for the half that nobody automates: the part where the hole actually shuts.</p>
+    </div>
+  </section>
+
+  <!-- 2. the loop -->
+  <section class="sec" id="loop">
+    <div class="wrap rv">
+      <p class="kicker part">The loop</p>
+      <h2 class="part">Four stages. It ends in proof.</h2>
+      <div class="loop-grid part">
+        <article class="stage-card ticked">
+          <p class="stage-num">01 / DETECT</p>
+          <h3>It reads your source</h3>
+          <p>Pattern rules and a Semgrep pack read your source for injection and cross-site scripting. Every finding carries a CWE id and a severity.</p>
+          <svg class="stage-noise" viewBox="0 0 120 26" data-noise="7" aria-hidden="true"></svg>
+        </article>
+        <article class="stage-card ticked">
+          <p class="stage-num">02 / FIX</p>
+          <h3>You pick the patch</h3>
+          <p>Pick the strategy. Thirteen of them, written per stack, so the patch matches how your team already writes code.</p>
+          <svg class="stage-noise" viewBox="0 0 120 26" data-noise="13" aria-hidden="true"></svg>
+        </article>
+        <article class="stage-card ticked">
+          <p class="stage-num">03 / REVIEW</p>
+          <h3>A human says yes</h3>
+          <p>One pull request per finding, and nothing merges itself. Or take a zip with the fixed project, the diffs, and a SECURITY_CHANGES.md.</p>
+          <svg class="stage-noise" viewBox="0 0 120 26" data-noise="21" aria-hidden="true"></svg>
+        </article>
+        <article class="stage-card ticked">
+          <p class="stage-num">04 / VERIFY</p>
+          <h3>The check runs again</h3>
+          <p>The check runs again against the patched code. The finding becomes verified_fixed, or it becomes verification_failed and stays open.</p>
+          <svg class="stage-noise" viewBox="0 0 120 26" data-noise="31" aria-hidden="true"></svg>
+        </article>
+      </div>
+      <div class="statrow part">
+        <div><p class="statnum" data-count="12">0</p><p class="statlab">Named patterns</p></div>
+        <div><p class="statnum" data-count="13">0</p><p class="statlab">Fix strategies</p></div>
+        <div><p class="statnum" data-count="4">0</p><p class="statlab">Stacks covered</p></div>
+        <div><p class="statnum" data-count="0">0</p><p class="statlab">Automatic merges</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. the topology: the signature -->
+  <section class="sec map-sec" id="map">
+    <div class="wrap">
+      <div class="map-head rv">
+        <div class="part">
+          <p class="kicker">Your codebase, as a map</p>
+          <h2>Hold a node to close the loop.</h2>
+        </div>
+        <p class="small part" style="max-width:36ch">Running on <span class="em">samples/vulnerable-mern</span> and its two siblings, the deliberately broken apps that ship in the repo.</p>
+      </div>
+
+      <div class="map-canvas" id="mapCanvas">
+        <svg class="map-svg" viewBox="0 0 1040 540" role="img" aria-label="A topology map of source files. Holding the VulnerableQueries.cs node moves it from open to patched, in review, and verified.">
+          <g id="edges"></g>
+          <g id="joints"></g>
+
+          <g transform="translate(30,46)"><g class="node-card alert">
+            <rect class="body" width="190" height="62"/>
+            <text class="nm" x="14" y="25">server.js</text>
+            <text class="mt" x="14" y="44">mern · CWE-89</text>
+            <text class="sv" x="176" y="25" text-anchor="end">41%</text>
+          </g></g>
+          <g transform="translate(30,316)"><g class="node-card alert">
+            <rect class="body" width="190" height="62"/>
+            <text class="nm" x="14" y="25">src/Comment.jsx</text>
+            <text class="mt" x="14" y="44">mern · CWE-79</text>
+            <text class="sv" x="176" y="25" text-anchor="end">63%</text>
+          </g></g>
+          <g transform="translate(330,430)"><g class="node-card alert">
+            <rect class="body" width="190" height="62"/>
+            <text class="nm" x="14" y="25">banner.component.ts</text>
+            <text class="mt" x="14" y="44">angular · CWE-79</text>
+            <text class="sv" x="176" y="25" text-anchor="end">71%</text>
+          </g></g>
+          <g transform="translate(700,46)"><g class="node-card alert">
+            <rect class="body" width="190" height="62"/>
+            <text class="nm" x="14" y="25">unsafe.component.ts</text>
+            <text class="mt" x="14" y="44">mean · CWE-79</text>
+            <text class="sv" x="176" y="25" text-anchor="end">58%</text>
+          </g></g>
+          <g transform="translate(700,316)"><g class="node-card alert">
+            <rect class="body" width="190" height="62"/>
+            <text class="nm" x="14" y="25">server.js</text>
+            <text class="mt" x="14" y="44">mean · CWE-89</text>
+            <text class="sv" x="176" y="25" text-anchor="end">47%</text>
+          </g></g>
+
+          <g transform="translate(320,174)"><g class="node-card holdbtn" id="holdNode" role="button" tabindex="0"
+             aria-label="Press and hold to run the loop on VulnerableQueries.cs">
+            <rect class="body" width="210" height="76"/>
+            <rect class="fill" id="holdFill" x="1" y="1" width="0" height="74"/>
+            <text class="nm" x="16" y="29" style="font-size:13.5px">VulnerableQueries.cs</text>
+            <text class="mt" x="16" y="48">dotnet · CWE-89 · FromSqlRaw</text>
+            <text class="state" id="holdState" x="194" y="64" text-anchor="end">OPEN</text>
+            <circle class="gauge-bg" cx="26" cy="62" r="9"/>
+            <circle class="gauge-fg" id="holdGauge" cx="26" cy="62" r="9" stroke-dasharray="56.5" stroke-dashoffset="35" transform="rotate(-90 26 62)"/>
+          </g></g>
+          <g id="sparks"></g>
+        </svg>
+          <div class="hud" id="hud" aria-hidden="true">
+            <span class="hud-dot"></span><span id="hudText">SCANNING</span> · <b id="hudNum">00</b>
+          </div>
+        </div>
+        <span class="tick tl" aria-hidden="true"></span><span class="tick tr" aria-hidden="true"></span>
+        <span class="tick bl" aria-hidden="true"></span><span class="tick br" aria-hidden="true"></span>
+      </div>
+    </div>
+
+    <div class="lane">
+      <div class="band" data-a="0"    data-b="0.13" data-entrance="blur">
+        <h1><span class="vh">Finding it was never the hard part.</span><span class="soft" aria-hidden="true">Finding it was never the hard part.</span><span class="sharp" aria-hidden="true">Finding it was never the hard part.</span></h1>
+        <p class="sub">Every scanner hands you a list.</p>
+      </div>
+      <div class="band" data-a="0.16" data-b="0.30" data-entrance="depth">
+        <p class="bandline"><span class="vh">The list becomes a backlog.</span><span aria-hidden="true">The list becomes a backlog.</span></p>
+        <p class="sub">Found fast. Fixed slowly. Forgotten quietly.</p>
+      </div>
+      <div class="band" data-a="0.34" data-b="0.50" data-entrance="scatter" data-spread="0.5">
+        <p class="bandline" data-split><span class="vh">So we built the other half.</span></p>
+      </div>
+      <div class="band" data-a="0.54" data-b="0.67" data-entrance="grid" data-spread="0.62">
+        <p class="bandline" data-split><span class="vh">Detect. Fix. Review. Verify.</span></p>
+        <p class="sub">One loop. It does not end at a ticket.</p>
+      </div>
+      <div class="band" data-a="0.71" data-b="0.85" data-entrance="drift">
+        <p class="bandline" data-split-words><span class="vh">You choose the fix.</span></p>
+        <p class="sub">Thirteen ways to close one hole.</p>
+      </div>
+      <div class="band" data-a="0.88" data-b="1" data-entrance="settle" data-ramp="0.05">
+        <p class="bandline" data-split-words><span class="vh">A finding is not fixed until it is proven fixed.</span></p>
+        <p class="sub">It finds the hole, writes the fix you picked, and proves it closed.</p>
+        <div class="cta"><a class="btn" href="#start">Run it on your own repo</a><a class="btn btn-ghost" href="#loop">See the loop</a></div>
+      </div>
+    </div>
+
+    <div class="cue" id="cue" aria-hidden="true"><span class="cue-line"></span>Scroll</div>
+  </div>
+</header>
+
+<!-- ============ the static hero, for the five gates ============ -->
+<div class="hero-static">
+  <div class="wrap">
+    <div class="shot"><img src="assets/hero-ending.jpg" alt="The SPECTRA Remediate console showing a codebase health map, findings and verification status." width="800" height="600"></div>
+    <h1>A finding is not fixed until it is proven fixed.</h1>
+    <p class="sub">SPECTRA finds the hole in your code, writes the fix you picked, and runs the check again to prove it shut.</p>
+    <div class="cta"><a class="btn" href="#start">Run it on your own repo</a><a class="btn btn-ghost" href="#loop">See the loop</a></div>
+  </div>
+</div>
+
+<main id="main" tabindex="-1">
+
+  <!-- 1. the statement -->
+  <section class="sec statement">
+    <div class="wrap rv">
+      <div class="statement-rule part" aria-hidden="true"></div>
+      <h2 class="part">Every scanner is good at the first half.</h2>
+      <p class="lede part">It finds the hole, writes it on a list, and hands you the list. Seventeen turn up in a month and six get closed. The rest become a backlog with your name on it. SPECTRA is built for the half that nobody automates: the part where the hole actually shuts.</p>
+    </div>
+  </section>
+
+  <!-- 2. the loop -->
+  <section class="sec" id="loop">
+    <div class="wrap rv">
+      <p class="kicker part">The loop</p>
+      <h2 class="part">Four stages. It ends in proof.</h2>
+      <div class="loop-grid part">
+        <article class="stage-card ticked">
+          <p class="stage-num">01 / DETECT</p>
+          <h3>It reads your source</h3>
+          <p>Pattern rules and a Semgrep pack read your source for injection and cross-site scripting. Every finding carries a CWE id and a severity.</p>
+          <svg class="stage-noise" viewBox="0 0 120 26" data-noise="7" aria-hidden="true"></svg>
+        </article>
+        <article class="stage-card ticked">
+          <p class="stage-num">02 / FIX</p>
+          <h3>You pick the patch</h3>
+          <p>Pick the strategy. Thirteen of them, written per stack, so the patch matches how your team already writes code.</p>
+          <svg class="stage-noise" viewBox="0 0 120 26" data-noise="13" aria-hidden="true"></svg>
+        </article>
+        <article class="stage-card ticked">
+          <p class="stage-num">03 / REVIEW</p>
+          <h3>A human says yes</h3>
+          <p>One pull request per finding, and nothing merges itself. Or take a zip with the fixed project, the diffs, and a SECURITY_CHANGES.md.</p>
+          <svg class="stage-noise" viewBox="0 0 120 26" data-noise="21" aria-hidden="true"></svg>
+        </article>
+        <article class="stage-card ticked">
+          <p class="stage-num">04 / VERIFY</p>
+          <h3>The check runs again</h3>
+          <p>The check runs again against the patched code. The finding becomes verified_fixed, or it becomes verification_failed and stays open.</p>
+          <svg class="stage-noise" viewBox="0 0 120 26" data-noise="31" aria-hidden="true"></svg>
+        </article>
+      </div>
+      <div class="statrow part">
+        <div><p class="statnum" data-count="12">0</p><p class="statlab">Named patterns</p></div>
+        <div><p class="statnum" data-count="13">0</p><p class="statlab">Fix strategies</p></div>
+        <div><p class="statnum" data-count="4">0</p><p class="statlab">Stacks covered</p></div>
+        <div><p class="statnum" data-count="0">0</p><p class="statlab">Automatic merges</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. the topology: the signature -->
+  <section class="sec map-sec" id="map">
+    <div class="wrap">
+      <div class="map-head rv">
+        <div class="part">
+          <p class="kicker">Your codebase, as a map</p>
+          <h2>Hold a node to close the loop.</h2>
+        </div>
+        <p class="small part" style="max-width:36ch">Running on <span class="em">samples/vulnerable-mern</span> and its two siblings, the deliberately broken apps that ship in the repo.</p>
+      </div>
+
+      <div class="map-canvas" id="mapCanvas">
+              </div>
+
+      <p class="hold-hint"><span class="pip" aria-hidden="true"></span><span id="holdHint">Press and hold the centre node</span>
+        <span class="hold-done" id="holdDone">Verified. That is the whole product in one gesture.</span></p>
+      <p class="small" style="margin-top:10px">Let go and it eases back. Nothing here snaps.</p>
+    </div>
+  </section>
+
+  <!-- 4. the rules -->
+  <section class="sec" id="rules">
+    <div class="wrap rv">
+      <p class="kicker part">The rule list</p>
+      <h2 class="part">Named patterns, not a confidence score.</h2>
+      <p class="lede part">Here is the whole detection surface, written out. If a rule is not on this list, the scanner does not claim it.</p>
+      <div class="rules-grid part">
+        <div>
+          <div class="rule-head"><h3>Injection</h3><span class="sev sev-crit">Critical · CWE-89</span></div>
+          <ul>
+            <li>find({ x: `…${input}` })</li>
+            <li>$where:</li>
+            <li>find(req.query)</li>
+            <li>… + req.query | req.params | req.body</li>
+            <li>FromSqlRaw(</li>
+            <li>ExecuteSqlRaw(</li>
+            <li>query(`…${input}`)</li>
+          </ul>
+        </div>
+        <div>
+          <div class="rule-head"><h3>Cross-site scripting</h3><span class="sev sev-high">High · CWE-79</span></div>
+          <ul>
+            <li>dangerouslySetInnerHTML</li>
+            <li>bypassSecurityTrustHtml(</li>
+            <li>.innerHTML =</li>
+            <li>[innerHTML]</li>
+            <li>@Html.Raw(</li>
+          </ul>
+          <p class="small" style="margin-top:26px">Short list on purpose. Everything on it is a pattern with a fix behind it.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. you choose the fix -->
+  <section class="sec" id="fixes">
+    <div class="wrap rv">
+      <p class="kicker part">Thirteen strategies</p>
+      <h2 class="part">The same hole, closed four different ways.</h2>
+      <p class="lede part">Most tools hand you one patch and hope. Pick the one that matches your codebase, then read the diff before anything moves.</p>
+
+      <div class="fix-split part">
+        <div>
+          <div class="tabs" role="tablist" aria-label="Fix strategies by stack">
+            <button class="tab" role="tab" aria-selected="true"  aria-controls="p-node" id="t-node">Node + Mongo</button>
+            <button class="tab" role="tab" aria-selected="false" aria-controls="p-web"  id="t-web">React + Angular</button>
+            <button class="tab" role="tab" aria-selected="false" aria-controls="p-net"  id="t-net">.NET + EF Core</button>
+          </div>
+
+          <ul class="vlist" id="p-node" role="tabpanel" aria-labelledby="t-node">
+            <li><span class="vi">01</span><span><span class="vt">Sanitize Mongo operators</span><span class="vs">Strip $-operators from req.query before find().</span></span></li>
+            <li><span class="vi">02</span><span><span class="vt">Allowlist query fields</span><span class="vs">Only copy known safe fields into the filter.</span></span></li>
+            <li><span class="vi">03</span><span><span class="vt">Deny-by-default filter</span><span class="vs">Reject requests that contain $-keys and return 400.</span></span></li>
+            <li><span class="vi">04</span><span><span class="vt">Explicit parameterized object</span><span class="vs">Replace raw req.query with an explicit filter.</span></span></li>
+            <li><span class="vi">05</span><span><span class="vt">Defense in depth</span><span class="vs">Operator strip and field allowlist in one guard.</span></span></li>
+          </ul>
+
+          <ul class="vlist" id="p-web" role="tabpanel" aria-labelledby="t-web" hidden>
+            <li><span class="vi">06</span><span><span class="vt">Render as text</span><span class="vs">Remove dangerouslySetInnerHTML and use textContent.</span></span></li>
+            <li><span class="vi">07</span><span><span class="vt">Sanitize HTML</span><span class="vs">Keep the HTML sink, but only through a sanitizer wrapper.</span></span></li>
+            <li><span class="vi">08</span><span><span class="vt">Remove HTML sink</span><span class="vs">Delete the unsafe injection and show a plain placeholder.</span></span></li>
+            <li><span class="vi">09</span><span><span class="vt">Text render plus CSP note</span><span class="vs">Text escaping with a Content-Security-Policy comment.</span></span></li>
+          </ul>
+
+          <ul class="vlist" id="p-net" role="tabpanel" aria-labelledby="t-net" hidden>
+            <li><span class="vi">10</span><span><span class="vt">EF FromSqlInterpolated</span><span class="vs">Replace the FromSqlRaw concat with FromSqlInterpolated.</span></span></li>
+            <li><span class="vi">11</span><span><span class="vt">EF LINQ Where</span><span class="vs">Prefer typed LINQ filters over raw SQL.</span></span></li>
+            <li><span class="vi">12</span><span><span class="vt">Explicit SqlParameter</span><span class="vs">Use parameterized SqlParameter values with raw APIs.</span></span></li>
+            <li><span class="vi">13</span><span><span class="vt">FromSqlRaw with placeholders</span><span class="vs">Keep FromSqlRaw, but bind {0} style parameters safely.</span></span></li>
+          </ul>
+        </div>
+
+        <div class="code ticked">
+          <span class="fn">samples/vulnerable-mern/server.js:9 · strategy 03, deny-by-default</span>
+<span class="del">- const users = await mongoose.connection.db
+-   .collection('users').find(req.query).toArray();</span>
+<span class="add">+ function denyOperatorQuery(input) {
++   if (!input || typeof input !== 'object') return {};
++   for (const k of Object.keys(input)) {
++     if (k.startsWith('$')) {
++       const err = new Error('Forbidden query operator');
++       err.statusCode = 400;
++       throw err;
++     }
++   }
++   return input;
++ }
++
++ const users = await mongoose.connection.db
++   .collection('users').find(denyOperatorQuery(req.query)).toArray();</span>
+<span class="ctx">  /* aisecurity:deny-$ */</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. the receipt -->
+  <section class="sec receipt-sec">
+    <div class="wrap rv">
+      <div class="part">
+        <p class="kicker">Proof</p>
+        <h2>Every close leaves a record.</h2>
+        <p class="lede">A verification run stores what was checked, what passed, and when. The audit log exports to CSV.</p>
+      </div>
+      <div class="receipt ticked part">
+        <div class="receipt-top"><span>verification_run</span><span class="pill">VERIFIED_FIXED</span></div>
+        <dl>
+          <div class="row"><dt>finding_id</dt><dd>1bA2QxMdwnfcHsNOQ01NN</dd></div>
+          <div class="row"><dt>dast_passed</dt><dd class="ok">true</dd></div>
+          <div class="row"><dt>functional_passed</dt><dd class="ok">true</dd></div>
+          <div class="row"><dt>strategy</dt><dd>deny_unknown_keys</dd></div>
+          <div class="row"><dt>preview_url</dt><dd>http://127.0.0.1:4000</dd></div>
+          <div class="row"><dt>created_at</dt><dd>2026-09-12T10:14:22Z</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. two ways to ship -->
+  <section class="sec">
+    <div class="wrap rv">
+      <p class="kicker part">Delivery</p>
+      <h2 class="part">Take a zip, or take pull requests.</h2>
+      <div class="ship-grid part">
+        <div class="ship-panel">
+          <h3>Upload</h3>
+          <p>Drop a folder or a zip. Get back the fixed project, the diffs, and a SECURITY_CHANGES.md you can read in one sitting.</p>
+          <ul>
+            <li>POST /projects/upload</li>
+            <li>POST /projects/:id/scan</li>
+            <li>POST /projects/:id/remediate/bundle</li>
+            <li>GET /bundles/:id/download</li>
+          </ul>
+        </div>
+        <div class="ship-panel">
+          <h3>GitHub</h3>
+          <p>Connect the app and take one pull request per finding. Nothing merges itself, ever.</p>
+          <ul>
+            <li>POST /github/installations</li>
+            <li>POST /github/repos</li>
+            <li>POST /projects/:id/remediate/prs</li>
+            <li>one PR per finding · no auto-merge</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. it stays on your machine -->
+  <section class="sec local-sec" id="local">
+    <div class="wrap rv">
+      <p class="kicker part" style="justify-content:center">Local first</p>
+      <h2 class="part">No account needed to try it.</h2>
+      <p class="lede part">It runs on SQLite through node's own driver, on localhost, from a clone. The AI layer is off by default and fails closed, so scanning and fixing work with no keys at all. Turn it on and point it at a local Ollama if you want the triage notes.</p>
+      <div class="term part">
+        <span class="p">$ npm install</span>
+        <span class="p">$ npm run db:migrate &amp;&amp; npm run seed</span>
+        <span class="p">$ npm run dev:api</span><span class="o">   → http://localhost:4000</span>
+        <span class="p">$ npm run dev:web</span><span class="o">   → http://localhost:3000</span>
+        <span class="o">&nbsp;</span>
+        <span class="o"># AI_TRIAGE_ENABLED=false · AI_PROVIDER=null · fails closed</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. faq -->
+  <section class="sec" id="faq">
+    <div class="wrap rv">
+      <p class="kicker part">Straight answers</p>
+      <h2 class="part">The questions people actually ask.</h2>
+      <div class="faq-list part">
+        <div class="faq-item">
+          <button class="faq-q" aria-expanded="false">Scanners cry wolf. Why is this different?</button>
+          <div class="faq-a"><p>It only reports named patterns, listed above in full, and each one has a fix behind it. A soft triage pass grades what it finds, and it is a heuristic by default, not a language model. There is no confidence score dressed up as certainty.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" aria-expanded="false">I am not merging a patch a bot wrote.</button>
+          <div class="faq-a"><p>Good. Nothing merges itself. You pick which of the thirteen strategies gets applied, you get one pull request per finding, and the diff is small enough to read.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" aria-expanded="false">What if the fix breaks something?</button>
+          <div class="faq-a"><p>That is what the fourth stage is for. The check runs again against the patched code, and a finding that does not pass comes back as verification_failed and stays open.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" aria-expanded="false">Do I have to send my source somewhere?</button>
+          <div class="faq-a"><p>No. Clone it, run two commands, and it works on localhost against a local database. The AI layer is off until you turn it on.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" aria-expanded="false">Which stacks does it cover?</button>
+          <div class="faq-a"><p>Node with Mongo, React, Angular, and .NET with EF Core. Three deliberately vulnerable sample apps ship in the repo so you can watch the loop run before you point it at anything real.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" aria-expanded="false">What is Shield?</button>
+          <div class="faq-a"><p>An edge IP blocker, and it is deferred. The engine and its test are in the repo, and the test expects a thousand safe addresses through and one attacker stopped with nothing caught in the crossfire. It is not part of the product yet and this page is not going to pretend otherwise.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10. the close -->
+  <section class="sec start-sec" id="start">
+    <div class="wrap rv">
+      <p class="kicker part" style="justify-content:center">Start</p>
+      <h2 class="part">Run it on your own repo.</h2>
+      <p class="lede part">Clone it, seed it, and upload one of the broken sample apps. You will see a finding go from open to proven in about a minute.</p>
+      <form class="form part" id="startForm" novalidate>
+        <label class="vh" for="email">Work email</label>
+        <input id="email" name="email" type="email" placeholder="you@company.com" autocomplete="email" required>
+        <button class="btn" type="submit">Send me the quick start</button>
+      </form>
+      <p class="formok" id="formOk" role="status">Got it. Nothing was sent anywhere.</p>
+      <p class="formnote part">This page is static, so the form does not post to a server. Your address stays in your browser.</p>
+      <p class="altpath part">Or read the quick start in the <a href="#local">README</a> and run it now.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>SPECTRA Remediate · version 0.1.0 · a private project, not a released product.</p>
+    <p>Shield is deferred. No customers, no case studies, nothing here is a testimonial.<br>Interface footage is the project's own design reference.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+'use strict';
+
+/* ============================================================
+   1. seeded rng, so "random" offsets are identical every load
+   ============================================================ */
+function rng(seed){let s=seed>>>0;return()=>(s=(s*1664525+1013904223)>>>0)/4294967296;}
+const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
+const smoothstep=(p,e0,e1)=>{const t=clamp((p-e0)/(e1-e0),0,1);return t*t*(3-2*t);};
+
+/* ============================================================
+   2. split headline text once, at load
+   ============================================================ */
+const rand=rng(0x5EC7A);
+function splitChars(el,spread){
+  const vh=el.querySelector('.vh'); if(!vh) return;
+  const text=vh.textContent;
+  const vis=document.createElement('span'); vis.setAttribute('aria-hidden','true');
+  const words=text.split(' ');
+  let idx=0; const total=text.replace(/ /g,'').length;
+  words.forEach((word,wi)=>{
+    const w=document.createElement('span'); w.className='w';
+    [...word].forEach(ch=>{
+      const c=document.createElement('span'); c.className='c'; c.textContent=ch;
+      const ordered=spread!=null;
+      const th=ordered?(idx/Math.max(1,total))*spread+rand()*0.06:rand()*0.55;
+      c.style.setProperty('--th',th.toFixed(3));
+      c.style.setProperty('--jx',(ordered?(-18-rand()*26):((rand()-0.5)*70)).toFixed(1)+'px');
+      c.style.setProperty('--jy',(ordered?0:((rand()-0.5)*54)).toFixed(1)+'px');
+      c.style.setProperty('--jr',(ordered?0:((rand()-0.5)*22)).toFixed(1)+'deg');
+      w.appendChild(c); idx++;
+    });
+    vis.appendChild(w);
+    if(wi<words.length-1) vis.appendChild(document.createTextNode(' '));
+  });
+  el.appendChild(vis);
+}
+function splitWords(el){
+  const vh=el.querySelector('.vh'); if(!vh) return;
+  const words=vh.textContent.split(' ');
+  const vis=document.createElement('span'); vis.setAttribute('aria-hidden','true');
+  words.forEach((word,i)=>{
+    const w=document.createElement('span'); w.className='w'; w.textContent=word;
+    w.style.setProperty('--th',((i/Math.max(1,words.length))*0.55).toFixed(3));
+    vis.appendChild(w);
+    if(i<words.length-1) vis.appendChild(document.createTextNode(' '));
+  });
+  el.appendChild(vis);
+}
+document.querySelectorAll('.band').forEach(b=>{
+  const spreadAttr=b.getAttribute('data-spread');
+  b.querySelectorAll('[data-split]').forEach(el=>splitChars(el,spreadAttr?parseFloat(spreadAttr):null));
+  b.querySelectorAll('[data-split-words]').forEach(splitWords);
+});
+
+/* ============================================================
+   3. the hero scrub
+   ============================================================ */
+const hero=document.querySelector('.hero');
+const stage=document.querySelector('.stage');
+const video=document.getElementById('hero');
+const ring=document.querySelector('.ring');
+const posterLayer=document.querySelector('.poster');
+const cue=document.getElementById('cue');
+const railItems=[...document.querySelectorAll('.rail li')];
+const hudText=document.getElementById('hudText');
+const hudNum=document.getElementById('hudNum');
+
+const VIDEO_URL='assets/hero-scrub.mp4';
+const VIDEO_BYTES=5899253;
+
+const bands=[...document.querySelectorAll('.band')].map(el=>({
+  el,
+  a:parseFloat(el.dataset.a),
+  b:parseFloat(el.dataset.b),
+  ramp:el.dataset.ramp?parseFloat(el.dataset.ramp):null,
+  op:-1,k:-1
+}));
+
+function heroProgress(){
+  if(!hero) return 0;
+  const range=hero.offsetHeight-window.innerHeight;
+  if(range<=0) return 0;
+  return clamp(-hero.getBoundingClientRect().top/range,0,1);
+}
+
+/* --- gated seeks, deadlock-safe --- */
+let seekBusy=false,pendingTime=null;
+function requestSeek(t){
+  if(!video.duration||!isFinite(t)) return;
+  if(seekBusy){pendingTime=t;return;}
+  seekBusy=true;
+  try{video.currentTime=t;}catch(e){seekBusy=false;}
+}
+video.addEventListener('seeked',()=>{
+  seekBusy=false;
+  if(pendingTime!==null){const t=pendingTime;pendingTime=null;requestSeek(t);}
+});
+video.addEventListener('error',()=>{seekBusy=false;pendingTime=null;failVideo();});
+
+/* --- the rAF loop that rests --- */
+let target=0,shown=0,rafId=null,lastTick=0,heroOnScreen=true,loadK=0,loadStart=0;
+function tick(now){
+  const dt=Math.min(100,now-(lastTick||now));
+  lastTick=now;
+  const k=0.16;
+  shown+=(target-shown)*(1-Math.pow(1-k,dt/16.667));
+  let resting=false;
+  if(Math.abs(target-shown)<0.0005){shown=target;resting=true;lastTick=0;}
+  if(loadStart&&loadK<1){
+    loadK=clamp((now-loadStart)/900,0,1);
+    resting=false;
+  }
+  if(resting){rafId=null;} else {rafId=requestAnimationFrame(tick);}
+  if(video.duration) requestSeek(shown*video.duration);
+  updateCaptions(shown,now);
+}
+function onScroll(){
+  target=heroProgress();
+  if(rafId===null&&heroOnScreen) rafId=requestAnimationFrame(tick);
+}
+
+/* --- captions, every write delta-gated --- */
+let lastHud='',lastHudAt=0,lastRail=-1;
+const HUD=[['SCANNING','12'],['TRIAGING','12'],['PATCHING','07'],['REVIEW','07'],['RE-CHECK','02'],['VERIFIED','00']];
+function updateCaptions(p,now){
+  now=now||performance.now();
+  bands.forEach((band,i)=>{
+    const {a,b,el}=band;
+    const f=Math.min(0.02,(b-a)/3);
+    const inFirst=i===0, inLast=i===bands.length-1;
+    const rise=inFirst?1:smoothstep(p,a,a+f);
+    const fall=inLast?1:(1-smoothstep(p,b-f,b));
+    let op=rise*fall;
+    if(p<a-0.001&&!inFirst) op=0;
+    if(p>b+0.001&&!inLast) op=0;
+    const ramp=band.ramp||Math.min(0.025,(b-a)*0.35);
+    let k=clamp((p-a)/ramp,0,1);
+    if(inFirst) k=Math.max(k,loadK);
+    if(Math.abs(op-band.op)>0.004){band.op=op;el.style.opacity=op.toFixed(3);}
+    if(Math.abs(k-band.k)>0.008){band.k=k;el.style.setProperty('--k',k.toFixed(3));}
+  });
+  // the loop rail, delta-gated
+  const stageIdx=Math.min(3,Math.floor(p*4.2));
+  if(stageIdx!==lastRail){
+    lastRail=stageIdx;
+    railItems.forEach((li,i)=>li.classList.toggle('on',i<=stageIdx));
+  }
+  // the hud readout, ~10Hz and only on change
+  if(now-lastHudAt>100){
+    lastHudAt=now;
+    const h=HUD[Math.min(HUD.length-1,Math.floor(p*HUD.length))];
+    if(h[0]!==lastHud){lastHud=h[0];hudText.textContent=h[0];hudNum.textContent=h[1];}
+  }
+  if(cue){const o=p>0.03?'0':'1';if(cue.style.opacity!==o)cue.style.opacity=o;}
+}
+
+/* --- the streamed blob, poster first, watchdog re-armed per chunk --- */
+let started=false,heroInit=false;
+function startBlobFetch(){if(started)return;started=true;loadHeroBlob().catch(failVideo);}
+async function loadHeroBlob(){
+  const ctrl=new AbortController();
+  let watchdog=setTimeout(()=>ctrl.abort(),20000);
+  const res=await fetch(VIDEO_URL,{signal:ctrl.signal});
+  if(!res.ok) throw new Error('http '+res.status);
+  const total=Number(res.headers.get('Content-Length'))||VIDEO_BYTES;
+  const reader=res.body.getReader();
+  const chunks=[];let got=0,lastRing=0;
+  for(;;){
+    const {done,value}=await reader.read();
+    if(done) break;
+    clearTimeout(watchdog);
+    watchdog=setTimeout(()=>ctrl.abort(),20000);
+    chunks.push(value); got+=value.length;
+    const frac=Math.min(1,got/total),now=performance.now();
+    if(now-lastRing>100||frac===1){lastRing=now;ring.style.setProperty('--ld',Math.round(126*(1-frac)));}
+  }
+  clearTimeout(watchdog);
+  ring.style.setProperty('--ld',0);
+  video.src=URL.createObjectURL(new Blob(chunks,{type:'video/mp4'}));
+  video.load();
+  video.addEventListener('canplay',()=>{
+    requestSeek(heroProgress()*video.duration);
+    stage.classList.add('video-ready');
+  },{once:true});
+}
+function failVideo(){
+  if(stage.classList.contains('video-failed'))return;
+  stage.classList.add('video-failed');
+  if(ring&&ring.parentNode){
+    const c=document.createElement('div');
+    c.className='chev';c.setAttribute('aria-hidden','true');
+    c.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 9l6 6 6-6"/></svg>';
+    ring.replaceWith(c);
+  }
+}
+function initHeroOnce(){
+  if(heroInit) return; heroInit=true;
+  posterLayer.style.backgroundImage="url('assets/hero-poster.jpg')";
+  loadStart=performance.now();
+  const img=new Image();
+  img.onload=startBlobFetch; img.onerror=startBlobFetch;
+  img.src='assets/hero-poster.jpg';
+  setTimeout(startBlobFetch,4000);
+  if('IntersectionObserver' in window){
+    new IntersectionObserver(es=>{
+      heroOnScreen=es[0].isIntersecting;
+      if(heroOnScreen&&rafId===null) rafId=requestAnimationFrame(tick);
+    },{rootMargin:'10px'}).observe(hero);
+  }
+}
+
+/* ============================================================
+   4. the five static-hero gates, decided live
+   ============================================================ */
+const GATES=[
+  '(max-width: 720px)',
+  '(orientation: portrait) and (max-width: 1024px)',
+  '(orientation: portrait) and (pointer: coarse)',
+  '(orientation: landscape) and (pointer: coarse) and (max-height: 560px)',
+  '(prefers-reduced-motion: reduce)'
+];
+let scrubOn=false;
+function enableScrub(){
+  if(scrubOn) return; scrubOn=true;
+  initHeroOnce();
+  window.addEventListener('scroll',onScroll,{passive:true});
+  bands.forEach(b=>{b.op=-1;b.k=-1;});
+  unpinFinalStates();
+  updateCaptions(heroProgress());
+  onScroll();
+}
+function disableScrub(){
+  if(!scrubOn) return; scrubOn=false;
+  window.removeEventListener('scroll',onScroll);
+  if(rafId!==null){cancelAnimationFrame(rafId);rafId=null;}
+}
+function applyHeroMode(){
+  if(GATES.some(q=>matchMedia(q).matches)) disableScrub(); else enableScrub();
+}
+const MQLS=GATES.map(q=>matchMedia(q));
+MQLS.forEach(m=>m.addEventListener('change',applyHeroMode));
+
+/* ============================================================
+   5. entrances, counters, self-drawing map
+   ============================================================ */
+const io='IntersectionObserver' in window?new IntersectionObserver(es=>{
+  es.forEach(e=>{
+    if(!e.isIntersecting) return;
+    e.target.classList.add('in');
+    if(e.target.classList.contains('rv')){
+      // retire the stagger delays once the entrance is finished, so hovers never lag
+      setTimeout(()=>e.target.classList.add('done'),1400);
+    }
+    if(e.target.dataset.count!==undefined) runCount(e.target);
+    io.unobserve(e.target);
+  });
+},{threshold:0.15,rootMargin:'0px 0px -8% 0px'}):null;
+
+function runCount(el){
+  const to=parseInt(el.dataset.count,10);
+  if(to===0){el.textContent='0';return;}
+  const dur=1100,t0=performance.now();
+  let last='';
+  (function step(now){
+    const p=clamp((now-t0)/dur,0,1);
+    const eased=1-Math.pow(1-p,3);
+    const s=String(Math.round(to*eased));
+    if(s!==last){last=s;el.textContent=s;}
+    if(p<1) requestAnimationFrame(step);
+  })(t0);
+}
+
+/* micro bar noise, seeded so it is identical every load */
+document.querySelectorAll('[data-noise]').forEach(svg=>{
+  const r=rng(parseInt(svg.dataset.noise,10)*7919);
+  let out='';
+  for(let i=0;i<30;i++){
+    const h=2+r()*22, y=26-h;
+    out+='<rect x="'+(i*4).toFixed(1)+'" y="'+y.toFixed(1)+'" width="2.1" height="'+h.toFixed(1)+'"/>';
+  }
+  svg.innerHTML=out;
+});
+
+/* the topology edges, drawn by hand then drawn by scroll */
+const EDGES=[
+  'M220,77 H275 V212 H320',
+  'M220,347 H275 V212 H320',
+  'M530,212 H615 V77 H700',
+  'M530,212 H615 V347 H700',
+  'M520,461 H615 V347 H700'
+];
+const JOINTS=[[275,212],[275,212],[615,77],[615,347],[615,461]];
+const edgesG=document.getElementById('edges'),jointsG=document.getElementById('joints');
+if(edgesG){
+  EDGES.forEach((d,i)=>{
+    const p=document.createElementNS('http://www.w3.org/2000/svg','path');
+    p.setAttribute('d',d); p.setAttribute('class','edge'); p.dataset.i=i;
+    edgesG.appendChild(p);
+    const len=p.getTotalLength();
+    p.style.setProperty('--len',len.toFixed(1));
+    p.style.transitionDelay=(i*140)+'ms';
+  });
+  JOINTS.forEach(([x,y])=>{
+    const r=document.createElementNS('http://www.w3.org/2000/svg','rect');
+    r.setAttribute('x',x-3);r.setAttribute('y',y-3);r.setAttribute('width',6);r.setAttribute('height',6);
+    r.setAttribute('class','joint');
+    jointsG.appendChild(r);
+  });
+}
+
+/* ============================================================
+   6. the one interactive moment: hold to close the loop
+   ============================================================ */
+const holdNode=document.getElementById('holdNode');
+const holdFill=document.getElementById('holdFill');
+const holdState=document.getElementById('holdState');
+const holdGauge=document.getElementById('holdGauge');
+const holdHint=document.getElementById('holdHint');
+const holdDone=document.getElementById('holdDone');
+const STATES=['OPEN','PATCHED','IN REVIEW','VERIFIED'];
+const GAUGE_LEN=56.5;
+let holding=false,hp=0,hraf=null,hlast=0,hstate=-1,completed=false;
+
+function holdFrame(now){
+  const dt=Math.min(100,now-(hlast||now)); hlast=now;
+  const dir=holding?1:-1;
+  hp=clamp(hp+dir*dt/(holding?1500:900),0,1);
+  const w=(208*hp);
+  holdFill.setAttribute('width',w.toFixed(1));
+  holdGauge.setAttribute('stroke-dashoffset',(GAUGE_LEN*(1-(0.38+0.62*hp))).toFixed(1));
+  const si=hp>=1?3:Math.min(2,Math.floor(hp*3.2));
+  if(si!==hstate){
+    hstate=si;
+    holdState.textContent=STATES[si];
+    holdNode.classList.remove('s1','s2','s3');
+    if(si>0) holdNode.classList.add('s'+si);
+    const hot=si>0&&si<3, done=si===3;
+    document.querySelectorAll('.edge').forEach(e=>{
+      e.classList.toggle('hot',hot);
+      e.classList.toggle('done',done);
+    });
+  }
+  if(hp>=1&&!completed){
+    completed=true;
+    holdDone.classList.add('on');
+    holdHint.textContent='Done';
+  }
+  if((holding&&hp<1)||(!holding&&hp>0)) hraf=requestAnimationFrame(holdFrame);
+  else {hraf=null;hlast=0;}
+}
+function holdStart(e){
+  if(e&&e.type==='pointerdown'&&e.button!==0) return;
+  holding=true; if(hraf===null) hraf=requestAnimationFrame(holdFrame);
+}
+function holdEnd(){holding=false;if(hraf===null&&hp>0)hraf=requestAnimationFrame(holdFrame);}
+if(holdNode){
+  holdNode.addEventListener('pointerdown',holdStart);
+  window.addEventListener('pointerup',holdEnd);
+  window.addEventListener('pointercancel',holdEnd);
+  holdNode.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();holdStart();}});
+  holdNode.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();holdEnd();}});
+}
+
+/* ============================================================
+   7. reduced motion, honoured live in BOTH directions
+   ============================================================ */
+function pinToFinalStates(){
+  document.querySelectorAll('.rv').forEach(el=>el.classList.add('in','done'));
+  document.querySelectorAll('.map-canvas').forEach(el=>el.classList.add('in'));
+  document.querySelectorAll('[data-count]').forEach(el=>{el.textContent=el.dataset.count;});
+  bands.forEach(b=>{b.el.style.opacity='';b.el.style.removeProperty('--k');});
+  if(hraf!==null){cancelAnimationFrame(hraf);hraf=null;}
+  holding=false;hp=1;
+  if(holdFill){
+    holdFill.setAttribute('width','208');
+    holdGauge.setAttribute('stroke-dashoffset','0');
+    holdState.textContent='VERIFIED';
+    holdNode.classList.remove('s1','s2');holdNode.classList.add('s3');
+    holdDone.classList.add('on');holdHint.textContent='Done';
+    completed=true;
+  }
+}
+function unpinFinalStates(){
+  if(!holdFill) return;
+  if(!completed){
+    hp=0;holdFill.setAttribute('width','0');
+    holdGauge.setAttribute('stroke-dashoffset','35');
+    holdState.textContent='OPEN';
+    holdNode.classList.remove('s1','s2','s3');
+    holdDone.classList.remove('on');holdHint.textContent='Press and hold the centre node';
+  }
+}
+const rmq=matchMedia('(prefers-reduced-motion: reduce)');
+rmq.addEventListener('change',e=>{ if(e.matches) pinToFinalStates(); else applyHeroMode(); });
+
+/* ============================================================
+   8. page furniture
+   ============================================================ */
+// nav border on scroll, delta-gated
+let navStuck=false;
+const nav=document.querySelector('.nav');
+window.addEventListener('scroll',()=>{
+  const s=window.scrollY>24;
+  if(s!==navStuck){navStuck=s;nav.classList.toggle('stuck',s);}
+},{passive:true});
+
+// tabs
+const tabs=[...document.querySelectorAll('.tab')];
+tabs.forEach(t=>t.addEventListener('click',()=>{
+  tabs.forEach(o=>{
+    const sel=o===t;
+    o.setAttribute('aria-selected',sel?'true':'false');
+    document.getElementById(o.getAttribute('aria-controls')).hidden=!sel;
+  });
+}));
+
+// faq
+document.querySelectorAll('.faq-q').forEach(q=>{
+  const item=q.closest('.faq-item'), a=item.querySelector('.faq-a');
+  q.addEventListener('click',()=>{
+    const open=item.classList.toggle('open');
+    q.setAttribute('aria-expanded',open?'true':'false');
+    a.style.maxHeight=open?a.scrollHeight+'px':'0px';
+  });
+});
+
+// the form: a JS-only success state, exactly as the microcopy says
+const form=document.getElementById('startForm'),formOk=document.getElementById('formOk');
+form.addEventListener('submit',e=>{
+  e.preventDefault();
+  const email=document.getElementById('email');
+  if(!email.value||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.value)){
+    email.focus(); email.style.borderColor='var(--alert)';
+    setTimeout(()=>{email.style.borderColor='';},1600);
+    return;
+  }
+  formOk.classList.add('on');
+  form.querySelector('button').textContent='Sent';
+  email.disabled=true;
+});
+
+// pause everything on a hidden tab
+document.addEventListener('visibilitychange',()=>{
+  document.body.classList.toggle('paused',document.hidden);
+});
+
+// observe everything that animates in
+if(io){
+  document.querySelectorAll('.rv,.map-canvas,[data-count]').forEach(el=>io.observe(el));
+}else{
+  pinToFinalStates();
+}
+
+// go
+applyHeroMode();
+})();
+</script>
+</body>
+</html>

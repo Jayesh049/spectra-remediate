@@ -1,0 +1,73 @@
+{
+  "control.go": {
+    "Branches": {
+      "edges": [
+        ["ENTRY", "1:short_var_declaration", "FALLTHROUGH"],
+        ["1:short_var_declaration", "1:if_statement", "FALLTHROUGH"],
+        ["1:if_statement", "2:return_statement", "TRUE"],
+        ["2:return_statement", "EXIT", "RETURN"],
+        ["1:if_statement", "3:if_statement", "FALSE"],
+        ["3:if_statement", "4:return_statement", "TRUE"],
+        ["4:return_statement", "EXIT", "RETURN"],
+        ["3:if_statement", "6:return_statement", "FALSE"],
+        ["6:return_statement", "EXIT", "RETURN"]
+      ]
+    },
+    "Loops": {
+      "edges": [
+        ["ENTRY", "1:short_var_declaration", "FALLTHROUGH"],
+        ["1:short_var_declaration", "2:short_var_declaration", "FALLTHROUGH"],
+        ["2:short_var_declaration", "2:for_statement", "FALLTHROUGH"],
+        ["2:for_statement", "3:assignment_statement", "TRUE"],
+        ["3:assignment_statement", "2:inc_statement", "FALLTHROUGH"],
+        ["2:inc_statement", "2:for_statement", "BACK"],
+        ["2:for_statement", "5:for_statement", "FALSE"],
+        ["5:for_statement", "6:if_statement", "TRUE"],
+        ["6:if_statement", "7:continue_statement", "TRUE"],
+        ["7:continue_statement", "5:for_statement", "CONTINUE"],
+        ["6:if_statement", "9:assignment_statement", "FALSE"],
+        ["9:assignment_statement", "5:for_statement", "BACK"],
+        ["5:for_statement", "11:for_statement", "FALSE"],
+        ["11:for_statement", "12:assignment_statement", "TRUE"],
+        ["12:assignment_statement", "11:for_statement", "BACK"],
+        ["11:for_statement", "14:labeled_statement", "FALSE"],
+        ["14:labeled_statement", "15:for_statement", "FALLTHROUGH"],
+        ["15:for_statement", "16:for_statement", "TRUE"],
+        ["16:for_statement", "17:break_statement", "TRUE"],
+        ["17:break_statement", "20:return_statement", "BREAK"],
+        ["20:return_statement", "EXIT", "RETURN"]
+      ]
+    },
+    "Switches": {
+      "edges": [
+        ["ENTRY", "1:expression_switch_statement", "FALLTHROUGH"],
+        ["1:expression_switch_statement", "2:expression_case", "CASE"],
+        ["1:expression_switch_statement", "5:expression_case", "CASE"],
+        ["1:expression_switch_statement", "8:type_switch_statement", "DEFAULT"],
+        ["2:expression_case", "3:expression_statement", "FALLTHROUGH"],
+        ["3:expression_statement", "4:fallthrough_statement", "FALLTHROUGH"],
+        ["4:fallthrough_statement", "5:expression_case", "FALLTHROUGH"],
+        ["5:expression_case", "6:expression_statement", "FALLTHROUGH"],
+        ["6:expression_statement", "8:type_switch_statement", "FALLTHROUGH"],
+        ["8:type_switch_statement", "9:type_case", "CASE"],
+        ["8:type_switch_statement", "11:default_case", "DEFAULT"],
+        ["9:type_case", "10:expression_statement", "FALLTHROUGH"],
+        ["10:expression_statement", "14:select_statement", "FALLTHROUGH"],
+        ["11:default_case", "12:expression_statement", "FALLTHROUGH"],
+        ["12:expression_statement", "14:select_statement", "FALLTHROUGH"],
+        ["14:select_statement", "15:communication_case", "CASE"],
+        ["15:communication_case", "16:expression_statement", "FALLTHROUGH"],
+        ["16:expression_statement", "EXIT", "FALLTHROUGH"]
+      ]
+    },
+    "Server.Close": {
+      "edges": [
+        ["ENTRY", "1:defer_statement", "FALLTHROUGH"],
+        ["1:defer_statement", "2:goto_statement", "FALLTHROUGH"],
+        ["2:goto_statement", "3:labeled_statement", "GOTO"],
+        ["3:labeled_statement", "4:expression_statement", "FALLTHROUGH"],
+        ["4:expression_statement", "EXIT", "FALLTHROUGH"]
+      ]
+    }
+  }
+}

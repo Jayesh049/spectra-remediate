@@ -1,0 +1,168 @@
+{
+  "corpus": "railsgoat",
+  "language": "ruby",
+  "labelledOn": "2026-09-27",
+  "method": "Read from the application code and its own documentation before the scanner was run on it.",
+  "claims": [
+    89,
+    78,
+    22,
+    918,
+    79,
+    94,
+    502,
+    611,
+    295,
+    916
+  ],
+  "fullyLabelled": [
+    "app/controllers/admin_controller.rb",
+    "app/controllers/application_controller.rb",
+    "app/controllers/benefit_forms_controller.rb",
+    "app/controllers/dashboard_controller.rb",
+    "app/controllers/messages_controller.rb",
+    "app/controllers/paid_time_off_controller.rb",
+    "app/controllers/password_resets_controller.rb",
+    "app/controllers/pay_controller.rb",
+    "app/controllers/performance_controller.rb",
+    "app/controllers/retirement_controller.rb",
+    "app/controllers/schedule_controller.rb",
+    "app/controllers/sessions_controller.rb",
+    "app/controllers/tutorials_controller.rb",
+    "app/controllers/users_controller.rb",
+    "app/controllers/work_info_controller.rb",
+    "app/controllers/api/v1/mobile_controller.rb",
+    "app/controllers/api/v1/users_controller.rb",
+    "app/models/analytics.rb",
+    "app/models/benefits.rb",
+    "app/models/key_management.rb",
+    "app/models/message.rb",
+    "app/models/paid_time_off.rb",
+    "app/models/pay.rb",
+    "app/models/performance.rb",
+    "app/models/retirement.rb",
+    "app/models/schedule.rb",
+    "app/models/user.rb",
+    "app/models/work_info.rb",
+    "lib/encryption.rb"
+  ],
+  "expectations": [
+    {
+      "id": "e1",
+      "file": "app/controllers/users_controller.rb",
+      "start": 29,
+      "end": 29,
+      "cwe": 89,
+      "mustDetect": true,
+      "why": "User.where(\"id = '#{params[:user][:id]}'\")"
+    },
+    {
+      "id": "e2",
+      "file": "app/models/analytics.rb",
+      "start": 3,
+      "end": 3,
+      "cwe": 89,
+      "mustDetect": true,
+      "why": "select(\"#{col}\") with columns from the admin request (crosses functions)"
+    },
+    {
+      "id": "e3",
+      "file": "app/models/benefits.rb",
+      "start": 15,
+      "end": 15,
+      "cwe": 78,
+      "mustDetect": true,
+      "why": "system(\"cp ... #{file.original_filename}\") with an uploaded name (crosses functions)"
+    },
+    {
+      "id": "e4",
+      "file": "app/models/benefits.rb",
+      "start": 6,
+      "end": 7,
+      "cwe": 22,
+      "mustDetect": true,
+      "why": "File.open of a path built from the uploaded file name (crosses functions)"
+    },
+    {
+      "id": "e5",
+      "file": "app/models/user.rb",
+      "start": 45,
+      "end": 45,
+      "cwe": 916,
+      "mustDetect": true,
+      "why": "Digest::MD5.hexdigest(password)"
+    },
+    {
+      "id": "e6",
+      "file": "app/models/user.rb",
+      "start": 55,
+      "end": 55,
+      "cwe": 916,
+      "mustDetect": true,
+      "why": "Digest::MD5.hexdigest(self.password)"
+    },
+    {
+      "id": "e7",
+      "file": "app/controllers/password_resets_controller.rb",
+      "start": 6,
+      "end": 6,
+      "cwe": 502,
+      "mustDetect": true,
+      "why": "Marshal.load(Base64.decode64(params[:user]))"
+    },
+    {
+      "id": "e8",
+      "file": "app/controllers/password_resets_controller.rb",
+      "start": 36,
+      "end": 36,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "\"...#{params[:email]}\".html_safe"
+    },
+    {
+      "id": "e9",
+      "file": "app/controllers/api/v1/mobile_controller.rb",
+      "start": 10,
+      "end": 10,
+      "cwe": 94,
+      "mustDetect": true,
+      "why": "params[:class].classify.constantize"
+    },
+    {
+      "id": "e10",
+      "file": "app/controllers/api/v1/mobile_controller.rb",
+      "start": 17,
+      "end": 17,
+      "cwe": 94,
+      "mustDetect": true,
+      "why": "params[:class].classify.constantize"
+    },
+    {
+      "id": "e11",
+      "file": "app/controllers/benefit_forms_controller.rb",
+      "start": 12,
+      "end": 12,
+      "cwe": 94,
+      "mustDetect": true,
+      "why": "params[:type].constantize.new(path)"
+    },
+    {
+      "id": "e12",
+      "file": "app/controllers/benefit_forms_controller.rb",
+      "start": 13,
+      "end": 13,
+      "cwe": 22,
+      "mustDetect": true,
+      "why": "send_file of an object built from params[:name]"
+    },
+    {
+      "id": "e13",
+      "file": "app/controllers/dashboard_controller.rb",
+      "start": 16,
+      "end": 16,
+      "cwe": 94,
+      "mustDetect": true,
+      "why": "self.try(params[:graph])"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "recorded_with": {
+    "python": "3.14.5",
+    "cpu_count": 12,
+    "roots": [
+      "samples",
+      "requests",
+      "express",
+      "ky",
+      "gson",
+      "newtonsoft-json",
+      "curl",
+      "fmt",
+      "gin",
+      "guzzle"
+    ]
+  },
+  "loc_per_s": {
+    "c": 63254,
+    "cpp": 18701,
+    "csharp": 4980,
+    "go": 4830,
+    "java": 5763,
+    "javascript": 2508,
+    "php": 2772,
+    "python": 8806,
+    "typescript": 3977
+  }
+}

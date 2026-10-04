@@ -1,0 +1,11 @@
+{{!-- Fixture: Handlebars writes {{{ }}} out unescaped; {{ }} escapes. --}}
+<html>
+<body>
+{{!-- // ok: aise.javascript.xss.template-unescaped --}}
+{{{body}}}
+{{!-- // ruleid: aise.javascript.xss.template-unescaped --}}
+<div class="comment">{{{comment.html}}}</div>
+{{!-- // ok: aise.javascript.xss.template-unescaped --}}
+<p>{{comment.text}}</p>
+</body>
+</html>

@@ -1,0 +1,789 @@
+{
+  "": "Emitted by apps/dotnet-observer/Spectra.Observer against the xUnit test application in Spectra.Observer.Tests (run with SPECTRA_OBSERVER_DUMP). Real wire output, not hand-written. projectId is replaced by the test.",
+  "projectId": "replaced-by-test",
+  "applicationId": "lab-vulnerable",
+  "events": [
+    {
+      "observedAt": "2026-09-29T10:21:37.5602195+00:00",
+      "method": "GET",
+      "scheme": "http",
+      "host": "127.0.0.1",
+      "port": 52979,
+      "path": "/api/users/8",
+      "routeTemplate": "/api/users/{id:int}",
+      "handler": {
+        "className": "Spectra.Observer.Tests.UsersController",
+        "methodName": "Get",
+        "displayName": "Spectra.Observer.Tests.UsersController.Get (Spectra.Observer.Tests)"
+      },
+      "headers": {
+        "host": "127.0.0.1:52979"
+      },
+      "cookieNames": [],
+      "body": {
+        "kind": "none",
+        "bytes": 0
+      },
+      "boundParameters": [
+        {
+          "name": "id",
+          "bindingSource": "Path",
+          "location": "path",
+          "valueKind": "number",
+          "shape": {
+            "length": 1,
+            "digits": true,
+            "letters": false,
+            "symbols": false
+          }
+        },
+        {
+          "name": "fields",
+          "bindingSource": "Query",
+          "location": "query",
+          "valueKind": "string",
+          "shape": {
+            "length": 1,
+            "digits": false,
+            "letters": true,
+            "symbols": false
+          }
+        }
+      ],
+      "authentication": {
+        "scheme": "none",
+        "authenticated": false,
+        "tokenType": "none"
+      },
+      "clientHash": "a3d7ab4b075848b6742c86f8e20ebb5a",
+      "response": {
+        "statusCode": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "date": "Tue, 29 Sep 2026 10:21:37 GMT",
+          "server": "Kestrel",
+          "transfer-encoding": null
+        },
+        "contentType": "application/json; charset=utf-8",
+        "bytes": 21,
+        "durationMs": 27
+      }
+    },
+    {
+      "observedAt": "2026-09-29T10:21:37.8710437+00:00",
+      "method": "GET",
+      "scheme": "http",
+      "host": "127.0.0.1",
+      "port": 52985,
+      "path": "/api/users/boom",
+      "routeTemplate": "/api/users/boom",
+      "handler": {
+        "className": "Spectra.Observer.Tests.UsersController",
+        "methodName": "Boom",
+        "displayName": "Spectra.Observer.Tests.UsersController.Boom (Spectra.Observer.Tests)"
+      },
+      "headers": {
+        "host": "127.0.0.1:52985"
+      },
+      "cookieNames": [],
+      "body": {
+        "kind": "none",
+        "bytes": 0
+      },
+      "boundParameters": [],
+      "authentication": {
+        "scheme": "none",
+        "authenticated": false,
+        "tokenType": "none"
+      },
+      "clientHash": "a3d7ab4b075848b6742c86f8e20ebb5a",
+      "response": {
+        "statusCode": 500,
+        "headers": {},
+        "bytes": 0,
+        "durationMs": 1
+      }
+    },
+    {
+      "observedAt": "2026-09-29T10:21:38.0378088+00:00",
+      "method": "GET",
+      "scheme": "http",
+      "host": "127.0.0.1",
+      "port": 52991,
+      "path": "/api/users/me",
+      "routeTemplate": "/api/users/me",
+      "handler": {
+        "className": "Spectra.Observer.Tests.UsersController",
+        "methodName": "Me",
+        "displayName": "Spectra.Observer.Tests.UsersController.Me (Spectra.Observer.Tests)"
+      },
+      "headers": {
+        "host": "127.0.0.1:52991",
+        "cookie": null,
+        "x-test-user": null
+      },
+      "cookieNames": [
+        ".AspNetCore.Session",
+        "theme"
+      ],
+      "body": {
+        "kind": "none",
+        "bytes": 0
+      },
+      "boundParameters": [
+        {
+          "name": "x-test-user",
+          "bindingSource": "Header",
+          "location": "header",
+          "valueKind": "string",
+          "shape": {
+            "length": 5,
+            "digits": false,
+            "letters": true,
+            "symbols": false
+          }
+        }
+      ],
+      "authentication": {
+        "scheme": "cookie",
+        "authenticated": true,
+        "principalHash": "b65aaf31e9e8f7d60cd4671c1bffb8b9",
+        "claimNames": [
+          "name",
+          "nameidentifier",
+          "role",
+          "tenant"
+        ]
+      },
+      "sessionHash": "68c70937936df8f44a3d0d52e541ca31",
+      "clientHash": "a3d7ab4b075848b6742c86f8e20ebb5a",
+      "response": {
+        "statusCode": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "date": "Tue, 29 Sep 2026 10:21:38 GMT",
+          "server": "Kestrel",
+          "transfer-encoding": null
+        },
+        "contentType": "application/json; charset=utf-8",
+        "bytes": 16,
+        "durationMs": 5
+      }
+    },
+    {
+      "observedAt": "2026-09-29T10:21:38.2324185+00:00",
+      "method": "GET",
+      "scheme": "http",
+      "host": "127.0.0.1",
+      "port": 52996,
+      "path": "/api/users/5",
+      "routeTemplate": "/api/users/{id:int}",
+      "handler": {
+        "className": "Spectra.Observer.Tests.UsersController",
+        "methodName": "Get",
+        "displayName": "Spectra.Observer.Tests.UsersController.Get (Spectra.Observer.Tests)"
+      },
+      "headers": {
+        "host": "127.0.0.1:52996",
+        "authorization": null
+      },
+      "cookieNames": [],
+      "body": {
+        "kind": "none",
+        "bytes": 0
+      },
+      "boundParameters": [
+        {
+          "name": "id",
+          "bindingSource": "Path",
+          "location": "path",
+          "valueKind": "number",
+          "shape": {
+            "length": 1,
+            "digits": true,
+            "letters": false,
+            "symbols": false
+          }
+        },
+        {
+          "name": "fields",
+          "bindingSource": "Query",
+          "location": "query",
+          "valueKind": "string"
+        }
+      ],
+      "authentication": {
+        "scheme": "bearer",
+        "authenticated": false,
+        "principalHash": "c22823cc30a78041fc733b6a281fa8c4",
+        "claimNames": [
+          "exp",
+          "scope",
+          "sub"
+        ],
+        "tokenType": "jwt",
+        "jwt": {
+          "alg": "RS256",
+          "signed": true,
+          "expiresAt": "2030-03-17T17:46:40.0000000+00:00"
+        }
+      },
+      "clientHash": "a3d7ab4b075848b6742c86f8e20ebb5a",
+      "response": {
+        "statusCode": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "date": "Tue, 29 Sep 2026 10:21:38 GMT",
+          "server": "Kestrel",
+          "transfer-encoding": null
+        },
+        "contentType": "application/json; charset=utf-8",
+        "bytes": 22,
+        "durationMs": 1
+      }
+    },
+    {
+      "observedAt": "2026-09-29T10:21:38.3838545+00:00",
+      "method": "POST",
+      "scheme": "http",
+      "host": "127.0.0.1",
+      "port": 53000,
+      "path": "/api/users",
+      "routeTemplate": "/api/users",
+      "handler": {
+        "className": "Spectra.Observer.Tests.UsersController",
+        "methodName": "Create",
+        "displayName": "Spectra.Observer.Tests.UsersController.Create (Spectra.Observer.Tests)"
+      },
+      "headers": {
+        "host": "127.0.0.1:53000",
+        "content-type": "application/json; charset=utf-8",
+        "transfer-encoding": null
+      },
+      "cookieNames": [],
+      "contentType": "application/json; charset=utf-8",
+      "body": {
+        "kind": "json",
+        "bytes": 61
+      },
+      "boundParameters": [
+        {
+          "name": "body",
+          "bindingSource": "Body",
+          "location": "body",
+          "valueKind": "object"
+        }
+      ],
+      "authentication": {
+        "scheme": "none",
+        "authenticated": false,
+        "tokenType": "none"
+      },
+      "clientHash": "a3d7ab4b075848b6742c86f8e20ebb5a",
+      "response": {
+        "statusCode": 201,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "date": "Tue, 29 Sep 2026 10:21:38 GMT",
+          "server": "Kestrel",
+          "location": "/api/users/42?<redacted>",
+          "transfer-encoding": null
+        },
+        "contentType": "application/json; charset=utf-8",
+        "bytes": 9,
+        "durationMs": 15
+      }
+    },
+    {
+      "observedAt": "2026-09-29T10:21:38.5407865+00:00",
+      "method": "GET",
+      "scheme": "http",
+      "host": "127.0.0.1",
+      "port": 49738,
+      "path": "/api/users/17",
+      "routeTemplate": "/api/users/{id:int}",
+      "handler": {
+        "className": "Spectra.Observer.Tests.UsersController",
+        "methodName": "Get",
+        "displayName": "Spectra.Observer.Tests.UsersController.Get (Spectra.Observer.Tests)"
+      },
+      "headers": {
+        "host": "127.0.0.1:49738"
+      },
+      "cookieNames": [],
+      "body": {
+        "kind": "none",
+        "bytes": 0
+      },
+      "boundParameters": [
+        {
+          "name": "id",
+          "bindingSource": "Path",
+          "location": "path",
+          "valueKind": "number",
+          "shape": {
+            "length": 2,
+            "digits": true,
+            "letters": false,
+            "symbols": false
+          }
+        },
+        {
+          "name": "fields",
+          "bindingSource": "Query",
+          "location": "query",
+          "valueKind": "string",
+          "shape": {
+            "length": 10,
+            "digits": false,
+            "letters": true,
+            "symbols": true
+          }
+        }
+      ],
+      "authentication": {
+        "scheme": "none",
+        "authenticated": false,
+        "tokenType": "none"
+      },
+      "clientHash": "a3d7ab4b075848b6742c86f8e20ebb5a",
+      "response": {
+        "statusCode": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "date": "Tue, 29 Sep 2026 10:21:38 GMT",
+          "server": "Kestrel",
+          "transfer-encoding": null
+        },
+        "contentType": "application/json; charset=utf-8",
+        "bytes": 31,
+        "durationMs": 1
+      }
+    },
+    {
+      "observedAt": "2026-09-29T10:21:38.6813195+00:00",
+      "method": "GET",
+      "scheme": "http",
+      "host": "127.0.0.1",
+      "port": 49745,
+      "path": "/api/users/2",
+      "routeTemplate": "/api/users/{id:int}",
+      "handler": {
+        "className": "Spectra.Observer.Tests.UsersController",
+        "methodName": "Get",
+        "displayName": "Spectra.Observer.Tests.UsersController.Get (Spectra.Observer.Tests)"
+      },
+      "headers": {
+        "host": "127.0.0.1:49745",
+        "cookie": null
+      },
+      "cookieNames": [
+        ".AspNetCore.Session"
+      ],
+      "body": {
+        "kind": "none",
+        "bytes": 0
+      },
+      "boundParameters": [
+        {
+          "name": "id",
+          "bindingSource": "Path",
+          "location": "path",
+          "valueKind": "number",
+          "shape": {
+            "length": 1,
+            "digits": true,
+            "letters": false,
+            "symbols": false
+          }
+        },
+        {
+          "name": "fields",
+          "bindingSource": "Query",
+          "location": "query",
+          "valueKind": "string",
+          "shape": {
+            "length": 1,
+            "digits": false,
+            "letters": true,
+            "symbols": false
+          }
+        }
+      ],
+      "authentication": {
+        "scheme": "cookie",
+        "authenticated": false
+      },
+      "sessionHash": "5d69d4e360bd627d07b66565455228de",
+      "clientHash": "a3d7ab4b075848b6742c86f8e20ebb5a",
+      "response": {
+        "statusCode": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "date": "Tue, 29 Sep 2026 10:21:38 GMT",
+          "server": "Kestrel",
+          "transfer-encoding": null
+        },
+        "contentType": "application/json; charset=utf-8",
+        "bytes": 21,
+        "durationMs": 1
+      }
+    },
+    {
+      "observedAt": "2026-09-29T10:21:38.8963186+00:00",
+      "method": "GET",
+      "scheme": "http",
+      "host": "127.0.0.1",
+      "port": 49749,
+      "path": "/api/users/search",
+      "routeTemplate": "/api/users/search",
+      "handler": {
+        "className": "Spectra.Observer.Tests.UsersController",
+        "methodName": "Search",
+        "displayName": "Spectra.Observer.Tests.UsersController.Search (Spectra.Observer.Tests)"
+      },
+      "headers": {
+        "host": "127.0.0.1:49749",
+        "x-search-mode": null,
+        "x-tenant-hint": null
+      },
+      "cookieNames": [],
+      "body": {
+        "kind": "none",
+        "bytes": 0
+      },
+      "boundParameters": [
+        {
+          "name": "x-search-mode",
+          "bindingSource": "Header",
+          "location": "header",
+          "valueKind": "string",
+          "shape": {
+            "length": 5,
+            "digits": false,
+            "letters": true,
+            "symbols": false
+          }
+        },
+        {
+          "name": "term",
+          "bindingSource": "Query",
+          "location": "query",
+          "valueKind": "string",
+          "shape": {
+            "length": 7,
+            "digits": false,
+            "letters": true,
+            "symbols": false
+          }
+        },
+        {
+          "name": "x-tenant-hint",
+          "bindingSource": "Header",
+          "location": "header",
+          "valueKind": "string",
+          "shape": {
+            "length": 9,
+            "digits": false,
+            "letters": true,
+            "symbols": true
+          }
+        }
+      ],
+      "authentication": {
+        "scheme": "none",
+        "authenticated": false,
+        "tokenType": "none"
+      },
+      "clientHash": "a3d7ab4b075848b6742c86f8e20ebb5a",
+      "response": {
+        "statusCode": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "date": "Tue, 29 Sep 2026 10:21:38 GMT",
+          "server": "Kestrel",
+          "transfer-encoding": null
+        },
+        "contentType": "application/json; charset=utf-8",
+        "bytes": 33,
+        "durationMs": 2
+      }
+    },
+    {
+      "observedAt": "2026-09-29T10:21:39.1004910+00:00",
+      "method": "GET",
+      "scheme": "http",
+      "host": "127.0.0.1",
+      "port": 49753,
+      "path": "/api/users/1",
+      "routeTemplate": "/api/users/{id:int}",
+      "handler": {
+        "className": "Spectra.Observer.Tests.UsersController",
+        "methodName": "Get",
+        "displayName": "Spectra.Observer.Tests.UsersController.Get (Spectra.Observer.Tests)"
+      },
+      "headers": {
+        "host": "127.0.0.1:49753"
+      },
+      "cookieNames": [],
+      "body": {
+        "kind": "none",
+        "bytes": 0
+      },
+      "boundParameters": [
+        {
+          "name": "id",
+          "bindingSource": "Path",
+          "location": "path",
+          "valueKind": "number",
+          "shape": {
+            "length": 1,
+            "digits": true,
+            "letters": false,
+            "symbols": false
+          }
+        },
+        {
+          "name": "fields",
+          "bindingSource": "Query",
+          "location": "query",
+          "valueKind": "string"
+        }
+      ],
+      "authentication": {
+        "scheme": "none",
+        "authenticated": false,
+        "tokenType": "none"
+      },
+      "clientHash": "a3d7ab4b075848b6742c86f8e20ebb5a",
+      "response": {
+        "statusCode": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "date": "Tue, 29 Sep 2026 10:21:39 GMT",
+          "server": "Kestrel",
+          "transfer-encoding": null
+        },
+        "contentType": "application/json; charset=utf-8",
+        "bytes": 22,
+        "durationMs": 1
+      }
+    },
+    {
+      "observedAt": "2026-09-29T10:21:39.2349837+00:00",
+      "method": "GET",
+      "scheme": "http",
+      "host": "127.0.0.1",
+      "port": 49757,
+      "path": "/minimal/alice",
+      "routeTemplate": "/minimal/{name}",
+      "handler": {
+        "className": "Spectra.Observer.Tests.ObservedApp+<>c",
+        "methodName": "<StartAsync>b__8_2",
+        "displayName": "HTTP: GET /minimal/{name}"
+      },
+      "headers": {
+        "host": "127.0.0.1:49757"
+      },
+      "cookieNames": [],
+      "body": {
+        "kind": "none",
+        "bytes": 0
+      },
+      "boundParameters": [
+        {
+          "name": "name",
+          "bindingSource": "Path",
+          "location": "path",
+          "valueKind": "string",
+          "shape": {
+            "length": 5,
+            "digits": false,
+            "letters": true,
+            "symbols": false
+          }
+        },
+        {
+          "name": "count",
+          "bindingSource": "Query",
+          "location": "query",
+          "valueKind": "number",
+          "shape": {
+            "length": 1,
+            "digits": true,
+            "letters": false,
+            "symbols": false
+          }
+        }
+      ],
+      "authentication": {
+        "scheme": "none",
+        "authenticated": false,
+        "tokenType": "none"
+      },
+      "clientHash": "a3d7ab4b075848b6742c86f8e20ebb5a",
+      "response": {
+        "statusCode": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "date": "Tue, 29 Sep 2026 10:21:39 GMT",
+          "server": "Kestrel",
+          "transfer-encoding": null
+        },
+        "contentType": "application/json; charset=utf-8",
+        "bytes": 26,
+        "durationMs": 3
+      }
+    },
+    {
+      "observedAt": "2026-09-29T10:21:39.3804380+00:00",
+      "method": "GET",
+      "scheme": "http",
+      "host": "127.0.0.1",
+      "port": 49761,
+      "path": "/api/users/me",
+      "routeTemplate": "/api/users/me",
+      "handler": {
+        "className": "Spectra.Observer.Tests.UsersController",
+        "methodName": "Me",
+        "displayName": "Spectra.Observer.Tests.UsersController.Me (Spectra.Observer.Tests)"
+      },
+      "headers": {
+        "host": "127.0.0.1:49761"
+      },
+      "cookieNames": [],
+      "body": {
+        "kind": "none",
+        "bytes": 0
+      },
+      "boundParameters": [],
+      "authentication": {
+        "scheme": "none",
+        "authenticated": false,
+        "tokenType": "none"
+      },
+      "clientHash": "a3d7ab4b075848b6742c86f8e20ebb5a",
+      "response": {
+        "statusCode": 401,
+        "headers": {},
+        "bytes": 0,
+        "durationMs": 1
+      }
+    },
+    {
+      "observedAt": "2026-09-29T10:21:39.5153510+00:00",
+      "method": "POST",
+      "scheme": "http",
+      "host": "127.0.0.1",
+      "port": 49765,
+      "path": "/api/users/3/avatar",
+      "routeTemplate": "/api/users/{id:int}/avatar",
+      "handler": {
+        "className": "Spectra.Observer.Tests.UsersController",
+        "methodName": "Avatar",
+        "displayName": "Spectra.Observer.Tests.UsersController.Avatar (Spectra.Observer.Tests)"
+      },
+      "headers": {
+        "host": "127.0.0.1:49765",
+        "content-type": "multipart/form-data; boundary=\"ca2f3023-2d05-4921-809b-392974bbe80b\"",
+        "content-length": "365"
+      },
+      "cookieNames": [],
+      "contentType": "multipart/form-data; boundary=\"ca2f3023-2d05-4921-809b-392974bbe80b\"",
+      "body": {
+        "kind": "multipart",
+        "bytes": 365,
+        "fieldNames": [
+          "caption"
+        ],
+        "files": [
+          {
+            "fieldName": "file",
+            "fileName": "me.png",
+            "contentType": "image/png",
+            "bytes": 25
+          }
+        ]
+      },
+      "boundParameters": [
+        {
+          "name": "id",
+          "bindingSource": "Path",
+          "location": "path",
+          "valueKind": "number",
+          "shape": {
+            "length": 1,
+            "digits": true,
+            "letters": false,
+            "symbols": false
+          }
+        },
+        {
+          "name": "caption",
+          "bindingSource": "Form",
+          "location": "form",
+          "valueKind": "string",
+          "shape": {
+            "length": 13,
+            "digits": false,
+            "letters": true,
+            "symbols": false
+          }
+        },
+        {
+          "name": "file",
+          "bindingSource": "FormFile",
+          "location": "file",
+          "valueKind": "file"
+        }
+      ],
+      "authentication": {
+        "scheme": "none",
+        "authenticated": false,
+        "tokenType": "none"
+      },
+      "clientHash": "a3d7ab4b075848b6742c86f8e20ebb5a",
+      "response": {
+        "statusCode": 200,
+        "headers": {
+          "content-type": "application/json; charset=utf-8",
+          "date": "Tue, 29 Sep 2026 10:21:39 GMT",
+          "server": "Kestrel",
+          "transfer-encoding": null
+        },
+        "contentType": "application/json; charset=utf-8",
+        "bytes": 44,
+        "durationMs": 8
+      }
+    },
+    {
+      "observedAt": "2026-09-29T10:21:39.7190670+00:00",
+      "method": "GET",
+      "scheme": "http",
+      "host": "127.0.0.1",
+      "port": 49769,
+      "path": "/nothing/here",
+      "headers": {
+        "host": "127.0.0.1:49769"
+      },
+      "cookieNames": [],
+      "body": {
+        "kind": "none",
+        "bytes": 0
+      },
+      "boundParameters": [],
+      "authentication": {
+        "scheme": "none",
+        "authenticated": false,
+        "tokenType": "none"
+      },
+      "clientHash": "a3d7ab4b075848b6742c86f8e20ebb5a",
+      "response": {
+        "statusCode": 404,
+        "headers": {},
+        "bytes": 0,
+        "durationMs": 0
+      }
+    }
+  ]
+}

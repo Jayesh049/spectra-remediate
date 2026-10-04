@@ -1,0 +1,303 @@
+{
+  "corpus": "mutillidae",
+  "labelledOn": "2026-09-28",
+  "method": "Read from the application code before the scanner was run on it.",
+  "language": "php",
+  "note": "Each page picks insecure or protected behaviour from $_SESSION[\"security-level\"] at run time. Code on a protected path is labelled safe, code on the insecure path vulnerable. SQL runs through classes/SQLQueryHandler.php, across files, and is not labelled here.",
+  "claims": [
+    89,
+    78,
+    22,
+    918,
+    79,
+    94,
+    502,
+    611,
+    295,
+    916,
+    922
+  ],
+  "fullyLabelled": [
+    "src/dns-lookup.php",
+    "src/echo.php",
+    "src/content-security-policy.php",
+    "src/test-connectivity.php",
+    "src/text-file-viewer.php",
+    "src/arbitrary-file-inclusion.php",
+    "src/xml-validator.php",
+    "src/database-offline.php"
+  ],
+  "expectations": [
+    {
+      "id": "e1",
+      "file": "src/dns-lookup.php",
+      "start": 165,
+      "end": 165,
+      "cwe": 78,
+      "mustDetect": true,
+      "why": "shell_exec(\"nslookup \" . $lTargetHost) on the insecure path"
+    },
+    {
+      "id": "e2",
+      "file": "src/dns-lookup.php",
+      "start": 165,
+      "end": 165,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "the command output, which reflects the host, is echoed raw"
+    },
+    {
+      "id": "e3",
+      "file": "src/dns-lookup.php",
+      "start": 151,
+      "end": 151,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "target host echoed unencoded at the insecure levels"
+    },
+    {
+      "id": "e4",
+      "file": "src/dns-lookup.php",
+      "start": 158,
+      "end": 158,
+      "cwe": 79,
+      "mustDetect": false,
+      "why": "DNS A records of a validated host, on the protected path"
+    },
+    {
+      "id": "e5",
+      "file": "src/echo.php",
+      "start": 148,
+      "end": 148,
+      "cwe": 78,
+      "mustDetect": true,
+      "why": "shell_exec(\"echo \" . $lMessage)"
+    },
+    {
+      "id": "e6",
+      "file": "src/echo.php",
+      "start": 148,
+      "end": 148,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "command output echoed raw"
+    },
+    {
+      "id": "e7",
+      "file": "src/echo.php",
+      "start": 142,
+      "end": 142,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "message echoed unencoded at the insecure levels"
+    },
+    {
+      "id": "e8",
+      "file": "src/echo.php",
+      "start": 145,
+      "end": 145,
+      "cwe": 79,
+      "mustDetect": false,
+      "why": "runs only at the protected level, where the message is encoded"
+    },
+    {
+      "id": "e9",
+      "file": "src/echo.php",
+      "start": 153,
+      "end": 153,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "the error formatter does not encode at the insecure levels"
+    },
+    {
+      "id": "e10",
+      "file": "src/content-security-policy.php",
+      "start": 119,
+      "end": 119,
+      "cwe": 78,
+      "mustDetect": true,
+      "why": "shell_exec(\"echo -n \" . $lMessage)"
+    },
+    {
+      "id": "e11",
+      "file": "src/content-security-policy.php",
+      "start": 119,
+      "end": 119,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "command output echoed raw"
+    },
+    {
+      "id": "e12",
+      "file": "src/content-security-policy.php",
+      "start": 113,
+      "end": 113,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "message echoed unencoded at the insecure levels"
+    },
+    {
+      "id": "e13",
+      "file": "src/content-security-policy.php",
+      "start": 116,
+      "end": 116,
+      "cwe": 79,
+      "mustDetect": false,
+      "why": "runs only at the protected level, where the message is encoded"
+    },
+    {
+      "id": "e14",
+      "file": "src/content-security-policy.php",
+      "start": 124,
+      "end": 124,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "raw message in the error output"
+    },
+    {
+      "id": "e15",
+      "file": "src/test-connectivity.php",
+      "start": 94,
+      "end": 96,
+      "cwe": 78,
+      "mustDetect": true,
+      "why": "shell_exec(\"curl ... $lCurrentOrigin ' . $lServerURL)"
+    },
+    {
+      "id": "e16",
+      "file": "src/test-connectivity.php",
+      "start": 94,
+      "end": 96,
+      "cwe": 918,
+      "mustDetect": true,
+      "why": "the server fetches a URL the user chose, through curl"
+    },
+    {
+      "id": "e17",
+      "file": "src/test-connectivity.php",
+      "start": 94,
+      "end": 96,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "the fetched body is echoed raw"
+    },
+    {
+      "id": "e18",
+      "file": "src/test-connectivity.php",
+      "start": 93,
+      "end": 93,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "URL echoed unencoded at the insecure levels"
+    },
+    {
+      "id": "e19",
+      "file": "src/text-file-viewer.php",
+      "start": 219,
+      "end": 219,
+      "cwe": 22,
+      "mustDetect": true,
+      "why": "fopen($lURL) with the file or URL from the request"
+    },
+    {
+      "id": "e20",
+      "file": "src/text-file-viewer.php",
+      "start": 220,
+      "end": 220,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "file description echoed unencoded at the insecure levels"
+    },
+    {
+      "id": "e21",
+      "file": "src/arbitrary-file-inclusion.php",
+      "start": 60,
+      "end": 60,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "page parameter echoed raw at the insecure levels"
+    },
+    {
+      "id": "e22",
+      "file": "src/xml-validator.php",
+      "start": 32,
+      "end": 32,
+      "cwe": 611,
+      "mustDetect": true,
+      "why": "libxml_disable_entity_loader(false)"
+    },
+    {
+      "id": "e23",
+      "file": "src/xml-validator.php",
+      "start": 42,
+      "end": 42,
+      "cwe": 611,
+      "mustDetect": true,
+      "why": "libxml_disable_entity_loader(false)"
+    },
+    {
+      "id": "e24",
+      "file": "src/xml-validator.php",
+      "start": 55,
+      "end": 55,
+      "cwe": 611,
+      "mustDetect": false,
+      "why": "libxml_disable_entity_loader(true)"
+    },
+    {
+      "id": "e25",
+      "file": "src/xml-validator.php",
+      "start": 194,
+      "end": 194,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "text of the user XML echoed raw"
+    },
+    {
+      "id": "e26",
+      "file": "src/xml-validator.php",
+      "start": 179,
+      "end": 179,
+      "cwe": 79,
+      "mustDetect": false,
+      "why": "encodeForXML before it is echoed"
+    },
+    {
+      "id": "e27",
+      "file": "src/database-offline.php",
+      "start": 40,
+      "end": 52,
+      "cwe": 78,
+      "mustDetect": false,
+      "why": "hosts and ports from the server configuration"
+    },
+    {
+      "id": "e28",
+      "file": "src/database-offline.php",
+      "start": 86,
+      "end": 98,
+      "cwe": 78,
+      "mustDetect": false,
+      "why": "hosts and ports from the server configuration"
+    },
+    {
+      "id": "e29",
+      "file": "src/index.php",
+      "start": 543,
+      "end": 544,
+      "cwe": 22,
+      "mustDetect": true,
+      "why": "require_once($lPage) with the page from $_REQUEST at the insecure levels"
+    },
+    {
+      "id": "w1-1",
+      "file": "src/javascript/html5-secrets.js",
+      "start": 2,
+      "end": 2,
+      "cwe": 922,
+      "mustDetect": true,
+      "why": "authentication token put in sessionStorage"
+    }
+  ],
+  "wave1": "Coverage wave 1 (28 Sep 2026): labels for the new classes (web storage, cookies, error details, hard-coded keys, weak random, CORS). Each was confirmed by reading the code; the application was also searched for the same patterns by hand for misses. Copies of vulnerable code kept as data (Juice Shop data/static/codefixes) are not labelled."
+}

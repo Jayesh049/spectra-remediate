@@ -1,0 +1,43 @@
+{
+  "corpus": "go-dvwa",
+  "labelledOn": "2026-09-28",
+  "method": "Read from the application code before the scanner was run on it.",
+  "language": "go",
+  "note": "The handlers read the request in server/router.go and call sinks in the vulnerable package: both flows cross packages by design.",
+  "claims": [
+    89,
+    78,
+    22,
+    918,
+    79,
+    295,
+    916
+  ],
+  "fullyLabelled": [
+    "server/main.go",
+    "server/router.go",
+    "vulnerable/sql.go",
+    "vulnerable/system.go",
+    "vulnerable/open.go"
+  ],
+  "expectations": [
+    {
+      "id": "e1",
+      "file": "vulnerable/sql.go",
+      "start": 69,
+      "end": 69,
+      "cwe": 89,
+      "mustDetect": true,
+      "why": "category from r.FormValue in router.go joined into the query"
+    },
+    {
+      "id": "e2",
+      "file": "vulnerable/system.go",
+      "start": 9,
+      "end": 9,
+      "cwe": 78,
+      "mustDetect": true,
+      "why": "sh -c with the command built from r.FormValue in router.go"
+    }
+  ]
+}

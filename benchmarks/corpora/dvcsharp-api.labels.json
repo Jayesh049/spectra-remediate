@@ -1,0 +1,119 @@
+{
+  "corpus": "dvcsharp-api",
+  "language": "csharp",
+  "labelledOn": "2026-09-27",
+  "method": "Read from the application code and its own documentation before the scanner was run on it.",
+  "claims": [
+    89,
+    78,
+    22,
+    918,
+    79,
+    502,
+    611,
+    295,
+    916,
+    321,
+    942,
+    328
+  ],
+  "fullyLabelled": [
+    "Controllers/AuthorizationsController.cs",
+    "Controllers/ImportsController.cs",
+    "Controllers/PasswordResetsController.cs",
+    "Controllers/ProductsController.cs",
+    "Controllers/RegistrationsController.cs",
+    "Controllers/TokensController.cs",
+    "Controllers/UsersController.cs",
+    "Models/User.cs",
+    "Models/Product.cs",
+    "Program.cs",
+    "Startup.cs",
+    "Data/GenericDataContext.cs"
+  ],
+  "expectations": [
+    {
+      "id": "e1",
+      "file": "Controllers/ProductsController.cs",
+      "start": 71,
+      "end": 73,
+      "cwe": 89,
+      "mustDetect": true,
+      "why": "FromSql(query) with {keyword} interpolated into a plain string (EF Core 2.0: raw SQL)"
+    },
+    {
+      "id": "e2",
+      "file": "Controllers/ImportsController.cs",
+      "start": 43,
+      "end": 46,
+      "cwe": 502,
+      "mustDetect": true,
+      "why": "XmlSerializer(Type.GetType(typeName)) with the type name from the request body"
+    },
+    {
+      "id": "e3",
+      "file": "Controllers/UsersController.cs",
+      "start": 76,
+      "end": 82,
+      "cwe": 918,
+      "mustDetect": true,
+      "why": "client.GetAsync(url) with url from Request.Query"
+    },
+    {
+      "id": "e4",
+      "file": "Models/User.cs",
+      "start": 73,
+      "end": 74,
+      "cwe": 916,
+      "mustDetect": true,
+      "why": "MD5 of the password"
+    },
+    {
+      "id": "e5",
+      "file": "Controllers/PasswordResetsController.cs",
+      "start": 79,
+      "end": 80,
+      "cwe": 328,
+      "mustDetect": true,
+      "why": "reset key = MD5(email): a weak hash for a security value, and fully predictable"
+    },
+    {
+      "id": "e6",
+      "file": "Controllers/ProductsController.cs",
+      "start": 82,
+      "end": 86,
+      "cwe": 611,
+      "mustDetect": false,
+      "why": "XmlReader.Create with default settings: DTDs prohibited on .NET Core"
+    },
+    {
+      "id": "e7",
+      "file": "Controllers/ImportsController.cs",
+      "start": 28,
+      "end": 29,
+      "cwe": 611,
+      "mustDetect": false,
+      "why": "XmlDocument on .NET Core resolves no external entities by default"
+    },
+    {
+      "id": "w1-1",
+      "file": "Models/User.cs",
+      "start": 17,
+      "end": 17,
+      "cwe": 321,
+      "mustDetect": true,
+      "why": "TokenSecret: the JWT signing key as a constant"
+    },
+    {
+      "id": "w1-2",
+      "file": "Startup.cs",
+      "start": 37,
+      "end": 37,
+      "cwe": 942,
+      "mustDetect": true,
+      "why": "AllowAnyOrigin with AllowCredentials on netcoreapp2.0, which reflects any origin"
+    }
+  ],
+  "wave1": "Coverage wave 1 (28 Sep 2026): labels for the new classes (web storage, cookies, error details, hard-coded keys, weak random, CORS). Each was confirmed by reading the code; the application was also searched for the same patterns by hand for misses. Copies of vulnerable code kept as data (Juice Shop data/static/codefixes) are not labelled.",
+  "wave2": "Coverage wave 2 (29 Sep 2026): e5 relabelled. The reset key is MD5 of the email address, so it is a weak hash used for a security value (CWE-328), and anyone who knows the email can compute it. Confirmed by reading PasswordResetsController.cs."
+}

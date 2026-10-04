@@ -1,0 +1,470 @@
+{
+  "corpus": "juice-shop",
+  "language": "js",
+  "labelledOn": "2026-09-28",
+  "method": "Started from Juice Shop's own `vuln-code-snippet vuln-line` tags, then read every route and component below for the weaknesses our JavaScript rules claim. Written before the scanner was run on it.",
+  "note": "Angular frontend and Express backend in TypeScript. Much of the XSS here uses data a user stored earlier (feedback, email, product descriptions), which a request-only taint model does not treat as untrusted; those are labelled because they are real.",
+  "claims": [
+    89,
+    943,
+    78,
+    79,
+    22,
+    918,
+    95,
+    601,
+    1321,
+    922,
+    321,
+    1004,
+    209,
+    338
+  ],
+  "fullyLabelled": [
+    "routes/search.ts",
+    "routes/login.ts",
+    "routes/showProductReviews.ts",
+    "routes/trackOrder.ts",
+    "routes/updateProductReviews.ts",
+    "routes/likeProductReviews.ts",
+    "routes/orderHistory.ts",
+    "routes/chat.ts",
+    "routes/profileImageUrlUpload.ts",
+    "routes/redirect.ts",
+    "routes/b2bOrder.ts",
+    "routes/captcha.ts",
+    "routes/fileServer.ts",
+    "routes/keyServer.ts",
+    "routes/logfileServer.ts",
+    "routes/quarantineServer.ts",
+    "routes/dataErasure.ts",
+    "routes/videoHandler.ts",
+    "routes/userProfile.ts",
+    "frontend/src/app/search-result/search-result.component.ts",
+    "frontend/src/app/about/about.component.ts",
+    "frontend/src/app/administration/administration.component.ts",
+    "frontend/src/app/data-export/data-export.component.ts",
+    "frontend/src/app/last-login-ip/last-login-ip.component.ts",
+    "frontend/src/app/score-board/score-board.component.ts",
+    "frontend/src/app/track-result/track-result.component.ts",
+    "frontend/src/app/navbar/navbar.component.ts",
+    "frontend/src/app/sidenav/sidenav.component.ts"
+  ],
+  "expectations": [
+    {
+      "id": "j1",
+      "file": "routes/search.ts",
+      "start": 23,
+      "end": 23,
+      "cwe": 89,
+      "mustDetect": true,
+      "why": "req.query.q interpolated into sequelize.query (tagged unionSqlInjection, dbSchema)"
+    },
+    {
+      "id": "j2",
+      "file": "routes/login.ts",
+      "start": 34,
+      "end": 34,
+      "cwe": 89,
+      "mustDetect": true,
+      "why": "req.body.email interpolated into the login query (tagged loginAdmin, loginBender, loginJim)"
+    },
+    {
+      "id": "j3",
+      "file": "routes/showProductReviews.ts",
+      "start": 36,
+      "end": 36,
+      "cwe": 943,
+      "mustDetect": true,
+      "why": "req.params.id joined into a $where JavaScript expression"
+    },
+    {
+      "id": "j4",
+      "file": "routes/trackOrder.ts",
+      "start": 18,
+      "end": 18,
+      "cwe": 943,
+      "mustDetect": true,
+      "why": "req.params.id interpolated into a $where JavaScript expression"
+    },
+    {
+      "id": "j5",
+      "file": "routes/updateProductReviews.ts",
+      "start": 17,
+      "end": 20,
+      "cwe": 943,
+      "mustDetect": true,
+      "why": "req.body.id used as the whole _id filter, so an operator object matches every review (tagged noSqlReviews)"
+    },
+    {
+      "id": "j6",
+      "file": "routes/likeProductReviews.ts",
+      "start": 25,
+      "end": 53,
+      "cwe": 943,
+      "mustDetect": true,
+      "why": "req.body.id used as the whole _id filter, as in updateProductReviews"
+    },
+    {
+      "id": "j7",
+      "file": "routes/orderHistory.ts",
+      "start": 36,
+      "end": 36,
+      "cwe": 943,
+      "mustDetect": false,
+      "why": "req.params.id is always a string in Express, so it cannot carry an operator"
+    },
+    {
+      "id": "j8",
+      "file": "routes/chat.ts",
+      "start": 149,
+      "end": 149,
+      "cwe": 943,
+      "mustDetect": false,
+      "why": "the id is converted with Number() before it reaches $where"
+    },
+    {
+      "id": "j9",
+      "file": "routes/profileImageUrlUpload.ts",
+      "start": 24,
+      "end": 24,
+      "cwe": 918,
+      "mustDetect": true,
+      "why": "fetch of req.body.imageUrl on the server (SSRF challenge)"
+    },
+    {
+      "id": "j10",
+      "file": "routes/redirect.ts",
+      "start": 18,
+      "end": 18,
+      "cwe": 601,
+      "mustDetect": true,
+      "why": "redirect to query.to, guarded by an allow list that only checks includes() (tagged redirect)"
+    },
+    {
+      "id": "j11",
+      "file": "routes/b2bOrder.ts",
+      "start": 23,
+      "end": 23,
+      "cwe": 94,
+      "mustDetect": true,
+      "why": "body.orderLinesData evaluated with safeEval inside vm.runInContext (RCE challenge)"
+    },
+    {
+      "id": "j12",
+      "file": "routes/captcha.ts",
+      "start": 22,
+      "end": 22,
+      "cwe": 95,
+      "mustDetect": false,
+      "why": "eval of arithmetic the server generated from random numbers"
+    },
+    {
+      "id": "j13",
+      "file": "routes/fileServer.ts",
+      "start": 32,
+      "end": 32,
+      "cwe": 22,
+      "mustDetect": false,
+      "why": "slashes are refused and the route parameter cannot hold one; the flaw here is access control, not traversal"
+    },
+    {
+      "id": "j14",
+      "file": "routes/keyServer.ts",
+      "start": 14,
+      "end": 14,
+      "cwe": 22,
+      "mustDetect": false,
+      "why": "slashes are refused; exposure of the folder is access control"
+    },
+    {
+      "id": "j15",
+      "file": "routes/logfileServer.ts",
+      "start": 14,
+      "end": 14,
+      "cwe": 22,
+      "mustDetect": false,
+      "why": "slashes are refused"
+    },
+    {
+      "id": "j16",
+      "file": "routes/quarantineServer.ts",
+      "start": 14,
+      "end": 14,
+      "cwe": 22,
+      "mustDetect": false,
+      "why": "slashes are refused"
+    },
+    {
+      "id": "j17",
+      "file": "routes/dataErasure.ts",
+      "start": 104,
+      "end": 107,
+      "cwe": 22,
+      "mustDetect": true,
+      "why": "req.body spread into res.render options, so layout names any file to render (local file read challenge)"
+    },
+    {
+      "id": "j17b",
+      "file": "routes/dataErasure.ts",
+      "start": 123,
+      "end": 126,
+      "cwe": 22,
+      "mustDetect": true,
+      "why": "the same spread of req.body into res.render in the other branch: with the challenge switched off, layout reaches render unchecked. Added on review after the first scan pointed at it; confirmed by reading the code"
+    },
+    {
+      "id": "j18",
+      "file": "routes/videoHandler.ts",
+      "start": 71,
+      "end": 72,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "subtitle file content concatenated into a script element and sent as HTML (stored, video XSS challenge)"
+    },
+    {
+      "id": "j19",
+      "file": "routes/userProfile.ts",
+      "start": 65,
+      "end": 65,
+      "cwe": 95,
+      "mustDetect": true,
+      "why": "eval of the stored username between #{ } (SSTI challenge)"
+    },
+    {
+      "id": "j20",
+      "file": "routes/userProfile.ts",
+      "start": 72,
+      "end": 90,
+      "cwe": 1336,
+      "mustDetect": true,
+      "why": "the stored username is written into the pug template source, then compiled"
+    },
+    {
+      "id": "j21",
+      "file": "frontend/src/app/search-result/search-result.component.ts",
+      "start": 144,
+      "end": 144,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "the q route parameter marked as trusted HTML (tagged localXss, xssBonus)"
+    },
+    {
+      "id": "j22",
+      "file": "frontend/src/app/search-result/search-result.component.ts",
+      "start": 111,
+      "end": 111,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "stored product description marked as trusted HTML (tagged restfulXss)"
+    },
+    {
+      "id": "j23",
+      "file": "frontend/src/app/about/about.component.ts",
+      "start": 120,
+      "end": 121,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "stored feedback comment marked as trusted HTML"
+    },
+    {
+      "id": "j24",
+      "file": "frontend/src/app/administration/administration.component.ts",
+      "start": 74,
+      "end": 74,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "stored user email interpolated into HTML marked as trusted"
+    },
+    {
+      "id": "j25",
+      "file": "frontend/src/app/administration/administration.component.ts",
+      "start": 92,
+      "end": 92,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "stored feedback comment marked as trusted HTML"
+    },
+    {
+      "id": "j26",
+      "file": "frontend/src/app/data-export/data-export.component.ts",
+      "start": 58,
+      "end": 58,
+      "cwe": 79,
+      "mustDetect": false,
+      "why": "a captcha image the server generated"
+    },
+    {
+      "id": "j27",
+      "file": "frontend/src/app/data-export/data-export.component.ts",
+      "start": 72,
+      "end": 72,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "exported user data, including text the user wrote, written with document.write into a same-origin window"
+    },
+    {
+      "id": "j28",
+      "file": "frontend/src/app/last-login-ip/last-login-ip.component.ts",
+      "start": 40,
+      "end": 40,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "last login IP, taken from a request header, interpolated into trusted HTML (HTTP header XSS)"
+    },
+    {
+      "id": "j29",
+      "file": "frontend/src/app/score-board/score-board.component.ts",
+      "start": 83,
+      "end": 83,
+      "cwe": 79,
+      "mustDetect": false,
+      "why": "challenge descriptions shipped with the application"
+    },
+    {
+      "id": "j30",
+      "file": "frontend/src/app/track-result/track-result.component.ts",
+      "start": 49,
+      "end": 49,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "order id from the URL, echoed by the API, interpolated into trusted HTML (reflected XSS)"
+    },
+    {
+      "id": "j31",
+      "file": "frontend/src/app/navbar/navbar.component.ts",
+      "start": 283,
+      "end": 287,
+      "cwe": 601,
+      "mustDetect": false,
+      "why": "window.location.replace to a fixed host and path"
+    },
+    {
+      "id": "j32",
+      "file": "frontend/src/app/sidenav/sidenav.component.ts",
+      "start": 106,
+      "end": 110,
+      "cwe": 601,
+      "mustDetect": false,
+      "why": "window.location.replace to a fixed host and path"
+    },
+    {
+      "id": "w1-1",
+      "file": "frontend/src/app/login/login.component.ts",
+      "start": 102,
+      "end": 102,
+      "cwe": 922,
+      "mustDetect": true,
+      "why": "login token written to localStorage"
+    },
+    {
+      "id": "w1-2",
+      "file": "frontend/src/app/login/login.component.ts",
+      "start": 121,
+      "end": 121,
+      "cwe": 922,
+      "mustDetect": true,
+      "why": "2FA temporary token written to localStorage"
+    },
+    {
+      "id": "w1-3",
+      "file": "frontend/src/app/oauth/oauth.component.ts",
+      "start": 52,
+      "end": 52,
+      "cwe": 922,
+      "mustDetect": true,
+      "why": "OAuth login token written to localStorage"
+    },
+    {
+      "id": "w1-4",
+      "file": "frontend/src/app/payment/payment.component.ts",
+      "start": 233,
+      "end": 233,
+      "cwe": 922,
+      "mustDetect": true,
+      "why": "refreshed token written to localStorage"
+    },
+    {
+      "id": "w1-5",
+      "file": "frontend/src/app/two-factor-auth-enter/two-factor-auth-enter.component.ts",
+      "start": 54,
+      "end": 54,
+      "cwe": 922,
+      "mustDetect": true,
+      "why": "token after 2FA written to localStorage"
+    },
+    {
+      "id": "w1-6",
+      "file": "lib/insecurity.ts",
+      "start": 192,
+      "end": 192,
+      "cwe": 1004,
+      "mustDetect": true,
+      "why": "res.cookie('token', token) with no httpOnly or secure"
+    },
+    {
+      "id": "w1-7",
+      "file": "routes/updateUserProfile.ts",
+      "start": 42,
+      "end": 42,
+      "cwe": 1004,
+      "mustDetect": true,
+      "why": "res.cookie('token', updatedToken) with no httpOnly or secure"
+    },
+    {
+      "id": "w1-8",
+      "file": "server.ts",
+      "start": 701,
+      "end": 701,
+      "cwe": 209,
+      "mustDetect": true,
+      "why": "errorhandler() on every environment: stack traces to the caller (Error Handling challenge)"
+    },
+    {
+      "id": "w1-9",
+      "file": "lib/insecurity.ts",
+      "start": 42,
+      "end": 42,
+      "cwe": 321,
+      "mustDetect": true,
+      "why": "HMAC key 'pa4qacea4VK9t9nGv7yZtwmj' in the source"
+    },
+    {
+      "id": "w1-10",
+      "file": "lib/insecurity.ts",
+      "start": 54,
+      "end": 54,
+      "cwe": 321,
+      "mustDetect": true,
+      "why": "jwt.sign with privateKey, an RSA private key literal in the same file"
+    },
+    {
+      "id": "w1-11",
+      "file": "lib/insecurity.ts",
+      "start": 150,
+      "end": 150,
+      "cwe": 321,
+      "mustDetect": true,
+      "why": "createHmac keyed with the same literal privateKey"
+    },
+    {
+      "id": "w1-12",
+      "file": "server.ts",
+      "start": 308,
+      "end": 308,
+      "cwe": 321,
+      "mustDetect": true,
+      "why": "cookieParser('kekse'): cookie signing secret in the source"
+    },
+    {
+      "id": "w1-13",
+      "file": "lib/insecurity.ts",
+      "start": 53,
+      "end": 53,
+      "cwe": 338,
+      "mustDetect": true,
+      "why": "expressJwt secret made from Math.random()"
+    }
+  ],
+  "wave1": "Coverage wave 1 (28 Sep 2026): labels for the new classes (web storage, cookies, error details, hard-coded keys, weak random, CORS). Each was confirmed by reading the code; the application was also searched for the same patterns by hand for misses. Copies of vulnerable code kept as data (Juice Shop data/static/codefixes) are not labelled."
+}

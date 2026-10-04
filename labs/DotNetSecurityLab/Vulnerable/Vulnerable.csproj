@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>Lab.Vulnerable</RootNamespace>
+    <AssemblyName>Lab.Vulnerable</AssemblyName>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- EF Core's raw SQL analyzers would flag the intentional weaknesses; the lab exists to be flagged by SPECTRA, not by the compiler. -->
+    <NoWarn>$(NoWarn);EF1002;EF1003</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Dapper" Version="2.1.89" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.12" />
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.12" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Lab.Shared\Lab.Shared.csproj" />
+    <ProjectReference Include="..\..\..\apps\dotnet-observer\Spectra.Observer\Spectra.Observer.csproj" />
+  </ItemGroup>
+
+</Project>

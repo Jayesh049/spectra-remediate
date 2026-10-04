@@ -1,0 +1,31 @@
+rules:
+  - id: aisecurity.nosqli.req-query-find
+    message: "NoSQL injection — req.query passed to find()"
+    languages: [javascript, typescript]
+    severity: ERROR
+    patterns:
+      - pattern: $X.find(req.query)
+  - id: aisecurity.nosqli.where
+    message: "Mongo $where operator"
+    languages: [javascript, typescript]
+    severity: ERROR
+    patterns:
+      - pattern-regex: \$where\s*:
+  - id: aisecurity.sqli.fromsqlraw
+    message: "EF FromSqlRaw potential SQLi"
+    languages: [csharp]
+    severity: ERROR
+    patterns:
+      - pattern-regex: FromSqlRaw\s*\(
+  - id: aisecurity.xss.dangerously
+    message: "React dangerouslySetInnerHTML"
+    languages: [javascript, typescript]
+    severity: WARNING
+    patterns:
+      - pattern-regex: dangerouslySetInnerHTML
+  - id: aisecurity.xss.bypass
+    message: "Angular bypassSecurityTrustHtml"
+    languages: [typescript]
+    severity: WARNING
+    patterns:
+      - pattern-regex: bypassSecurityTrustHtml\s*\(

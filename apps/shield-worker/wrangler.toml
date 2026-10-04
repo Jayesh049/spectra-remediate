@@ -1,0 +1,13 @@
+name = "aisecurity-shield"
+main = "src/worker.ts"
+compatibility_date = "2026-03-01"
+
+# When enabling for real:
+# [[durable_objects.bindings]]
+# name = "IP_SCORE"
+# class_name = "IpScoreDO"
+# [[kv_namespaces]]
+# binding = "BLOCKLIST"
+# [[queues.producers]]
+# binding = "AUDIT_QUEUE"
+# queue = "shield-audit"

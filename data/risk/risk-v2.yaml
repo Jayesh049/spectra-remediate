@@ -1,0 +1,27 @@
+# Risk engine v2 settings (Phase 2, WP-2.3).
+#
+# readilyExploitableCwes: weakness classes that are easy to exploit once found. A first-party finding
+# in one of these classes, at high confidence, counts as "likely to be exploited", which lifts it to
+# Attend when the code is internet-facing. Editing this list changes the engine version recorded with
+# every score, so a change in ranking can always be traced back to it.
+#
+# The first eleven are the Phase 2 document's list. The last five are injection classes SPECTRA has
+# rules for that work the same way, added on 1 Oct 2026. Cross-site scripting (79) is left out on
+# purpose, as the document intends: it needs a victim to act, so it ranks by severity and EPSS alone.
+readilyExploitableCwes:
+  - 89    # SQL injection
+  - 77    # command injection
+  - 78    # OS command injection
+  - 94    # code injection
+  - 95    # eval injection
+  - 502   # deserialisation of untrusted data
+  - 918   # server-side request forgery
+  - 22    # path traversal
+  - 611   # XML external entities
+  - 287   # improper authentication
+  - 306   # missing authentication for a critical function
+  - 943   # NoSQL injection
+  - 90    # LDAP injection
+  - 643   # XPath injection
+  - 1336  # template injection
+  - 470   # unsafe reflection

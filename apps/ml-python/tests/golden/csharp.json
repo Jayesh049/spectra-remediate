@@ -1,0 +1,87 @@
+{
+  "Control.cs": {
+    "Control.Branches": {
+      "edges": [
+        ["ENTRY", "2:if_statement", "FALLTHROUGH"],
+        ["2:if_statement", "4:return_statement", "TRUE"],
+        ["4:return_statement", "EXIT", "RETURN"],
+        ["2:if_statement", "8:return_statement", "FALSE"],
+        ["8:return_statement", "EXIT", "RETURN"]
+      ]
+    },
+    "Control.Each": {
+      "edges": [
+        ["ENTRY", "2:foreach_statement", "FALLTHROUGH"],
+        ["2:foreach_statement", "4:if_statement", "TRUE"],
+        ["4:if_statement", "4:continue_statement", "TRUE"],
+        ["4:continue_statement", "2:foreach_statement", "CONTINUE"],
+        ["4:if_statement", "5:expression_statement", "FALSE"],
+        ["5:expression_statement", "2:foreach_statement", "BACK"],
+        ["2:foreach_statement", "EXIT", "FALSE"]
+      ]
+    },
+    "Control.Switches": {
+      "edges": [
+        ["ENTRY", "2:switch_statement", "FALLTHROUGH"],
+        ["2:switch_statement", "4:switch_section", "CASE"],
+        ["2:switch_statement", "7:switch_section", "CASE"],
+        ["2:switch_statement", "10:switch_section", "DEFAULT"],
+        ["4:switch_section", "5:expression_statement", "FALLTHROUGH"],
+        ["5:expression_statement", "6:goto_statement", "FALLTHROUGH"],
+        ["6:goto_statement", "7:switch_section", "GOTO"],
+        ["7:switch_section", "8:expression_statement", "FALLTHROUGH"],
+        ["8:expression_statement", "9:break_statement", "FALLTHROUGH"],
+        ["9:break_statement", "13:expression_statement", "BREAK"],
+        ["10:switch_section", "11:goto_statement", "FALLTHROUGH"],
+        ["11:goto_statement", "14:labeled_statement", "GOTO"],
+        ["13:expression_statement", "14:labeled_statement", "FALLTHROUGH"],
+        ["14:labeled_statement", "15:expression_statement", "FALLTHROUGH"],
+        ["15:expression_statement", "EXIT", "FALLTHROUGH"]
+      ]
+    },
+    "Control.Guarded": {
+      "edges": [
+        ["ENTRY", "4:expression_statement", "FALLTHROUGH"],
+        ["4:expression_statement", "6:catch_clause", "EXCEPTION"],
+        ["4:expression_statement", "10:finally_clause", "FALLTHROUGH"],
+        ["6:catch_clause", "8:expression_statement", "FALLTHROUGH"],
+        ["8:expression_statement", "10:finally_clause", "EXCEPTION"],
+        ["8:expression_statement", "10:finally_clause", "FALLTHROUGH"],
+        ["10:finally_clause", "12:expression_statement", "FALLTHROUGH"],
+        ["12:expression_statement", "14:using_statement", "FALLTHROUGH"],
+        ["14:using_statement", "16:expression_statement", "FALLTHROUGH"],
+        ["16:expression_statement", "18:lock_statement", "FALLTHROUGH"],
+        ["18:lock_statement", "20:expression_statement", "FALLTHROUGH"],
+        ["20:expression_statement", "EXIT", "FALLTHROUGH"]
+      ]
+    },
+    "Control.Numbers": {
+      "edges": [
+        ["ENTRY", "2:if_statement", "FALLTHROUGH"],
+        ["2:if_statement", "2:yield_statement", "TRUE"],
+        ["2:yield_statement", "EXIT", "RETURN"],
+        ["2:if_statement", "3:yield_statement", "FALSE"],
+        ["3:yield_statement", "EXIT", "FALLTHROUGH"]
+      ]
+    },
+    "Control.Twice": {
+      "edges": [
+        ["ENTRY", "0:arrow_expression_clause", "FALLTHROUGH"],
+        ["0:arrow_expression_clause", "EXIT", "RETURN"]
+      ]
+    },
+    "Control.Outer": {
+      "edges": [
+        ["ENTRY", "2:local_function_statement", "FALLTHROUGH"],
+        ["2:local_function_statement", "6:return_statement", "FALLTHROUGH"],
+        ["6:return_statement", "EXIT", "RETURN"]
+      ]
+    },
+    "Control.Outer.Local": {
+      "edges": [
+        ["ENTRY", "2:return_statement", "FALLTHROUGH"],
+        ["2:return_statement", "EXIT", "RETURN"]
+      ]
+    }
+  }
+}

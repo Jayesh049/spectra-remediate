@@ -1,0 +1,11 @@
+# Vulnerable functions in pyyaml, reviewed by a person (Phase 2, WP-2.1). See curated.ts for the format.
+- cve: CVE-2020-14343
+  package: pyyaml
+  import_names: [yaml]
+  affected: "< 5.4"
+  symbols: [yaml.full_load, yaml.full_load_all, yaml.load, yaml.load_all, yaml.FullLoader]
+  note: >-
+    load and load_all are vulnerable when used with FullLoader, which is also their default in the
+    affected versions when no Loader is given.
+  confidence: high
+  evidence: https://nvd.nist.gov/vuln/detail/CVE-2020-14343

@@ -1,0 +1,244 @@
+{
+  "version": "corpus-v0",
+  "note": "Labels are written by reading the code, never by copying what a scanner reported. Lines are 1-based and refer to the statement a fix would edit. A file listed in fullyLabelled has every vulnerable line recorded, so anything else reported in it is a false positive.",
+  "samples": [
+    {
+      "id": "vulnerable-mern",
+      "root": "samples/vulnerable-mern",
+      "stack": {
+        "backend": "node-mongo",
+        "frontend": "react"
+      },
+      "fullyLabelled": [
+        "server.js",
+        "src/Comment.jsx"
+      ],
+      "expectations": [
+        {
+          "id": "mern-1",
+          "file": "server.js",
+          "start": 9,
+          "end": 9,
+          "cwe": 943,
+          "why": "the whole request query becomes the filter"
+        },
+        {
+          "id": "mern-2",
+          "file": "server.js",
+          "start": 16,
+          "end": 18,
+          "cwe": 943,
+          "why": "$where built from a request value"
+        },
+        {
+          "id": "mern-3",
+          "file": "src/Comment.jsx",
+          "start": 5,
+          "end": 5,
+          "cwe": 79,
+          "why": "untrusted html rendered as html"
+        },
+        {
+          "id": "mern-4",
+          "file": "src/Comment.jsx",
+          "start": 9,
+          "end": 9,
+          "cwe": 79,
+          "why": "untrusted html rendered as html"
+        }
+      ]
+    },
+    {
+      "id": "vulnerable-mean",
+      "root": "samples/vulnerable-mean",
+      "stack": {
+        "backend": "node-mongo",
+        "frontend": "angular"
+      },
+      "fullyLabelled": [
+        "server.js",
+        "src/unsafe.component.ts"
+      ],
+      "expectations": [
+        {
+          "id": "mean-1",
+          "file": "server.js",
+          "start": 6,
+          "end": 6,
+          "cwe": 943,
+          "why": "the whole request query becomes the filter"
+        },
+        {
+          "id": "mean-2",
+          "file": "src/unsafe.component.ts",
+          "start": 12,
+          "end": 12,
+          "cwe": 79,
+          "why": "sanitiser bypass on attacker-controlled html"
+        }
+      ]
+    },
+    {
+      "id": "vulnerable-dotnet",
+      "root": "samples/vulnerable-dotnet",
+      "stack": {
+        "backend": "dotnet-ef",
+        "frontend": "angular"
+      },
+      "fullyLabelled": [
+        "ClientApp/banner.component.ts"
+      ],
+      "expectations": [
+        {
+          "id": "dotnet-1",
+          "file": "ClientApp/banner.component.ts",
+          "start": 11,
+          "end": 11,
+          "cwe": 79,
+          "why": "sanitiser bypass on attacker-controlled html"
+        }
+      ]
+    },
+    {
+      "id": "corpus-vulnerable",
+      "root": "benchmarks/corpus/vulnerable",
+      "stack": {
+        "backend": "node-mongo",
+        "frontend": "react"
+      },
+      "fullyLabelled": [
+        "queries.js",
+        "Render.jsx",
+        "app.py"
+      ],
+      "expectations": [
+        {
+          "id": "cv-1",
+          "file": "queries.js",
+          "start": 13,
+          "end": 13,
+          "cwe": 943,
+          "why": "the whole request query becomes the filter"
+        },
+        {
+          "id": "cv-2",
+          "file": "queries.js",
+          "start": 19,
+          "end": 22,
+          "cwe": 943,
+          "why": "$where built from a request value"
+        },
+        {
+          "id": "cv-3",
+          "file": "queries.js",
+          "start": 28,
+          "end": 28,
+          "cwe": 89,
+          "why": "request value joined into the query text"
+        },
+        {
+          "id": "cv-4",
+          "file": "queries.js",
+          "start": 34,
+          "end": 34,
+          "cwe": 89,
+          "why": "request value interpolated into the query text"
+        },
+        {
+          "id": "cv-5",
+          "file": "Render.jsx",
+          "start": 8,
+          "end": 8,
+          "cwe": 79,
+          "why": "untrusted html rendered as html"
+        },
+        {
+          "id": "cv-6",
+          "file": "Render.jsx",
+          "start": 13,
+          "end": 13,
+          "cwe": 79,
+          "why": "untrusted html rendered as html"
+        },
+        {
+          "id": "cv-7",
+          "file": "Render.jsx",
+          "start": 18,
+          "end": 18,
+          "cwe": 79,
+          "why": "untrusted html assigned to innerHTML"
+        },
+        {
+          "id": "cv-8",
+          "file": "app.py",
+          "start": 18,
+          "end": 18,
+          "cwe": 89,
+          "why": "request value joined into the query text"
+        },
+        {
+          "id": "cv-9",
+          "file": "app.py",
+          "start": 27,
+          "end": 27,
+          "cwe": 89,
+          "why": "request value interpolated into the query text"
+        },
+        {
+          "id": "cv-10",
+          "file": "app.py",
+          "start": 35,
+          "end": 35,
+          "cwe": 78,
+          "why": "request value becomes part of a shell command"
+        },
+        {
+          "id": "cv-11",
+          "file": "app.py",
+          "start": 43,
+          "end": 43,
+          "cwe": 78,
+          "why": "shell=True makes the built string a command"
+        },
+        {
+          "id": "cv-12",
+          "file": "app.py",
+          "start": 51,
+          "end": 51,
+          "cwe": 22,
+          "why": "the request decides which file is sent"
+        },
+        {
+          "id": "cv-13",
+          "file": "app.py",
+          "start": 58,
+          "end": 58,
+          "cwe": 918,
+          "why": "the request decides which address the server calls"
+        },
+        {
+          "id": "cv-14",
+          "file": "app.py",
+          "start": 65,
+          "end": 65,
+          "cwe": 502,
+          "why": "data from outside is unpickled"
+        }
+      ]
+    },
+    {
+      "id": "corpus-safe",
+      "root": "benchmarks/corpus/safe",
+      "stack": {
+        "backend": "node-mongo",
+        "frontend": "react"
+      },
+      "fullyLabelled": [
+        "safe-queries.js",
+        "SafeRender.jsx",
+        "safe_app.py"
+      ],
+      "expectations": []
+    }
+  ]
+}

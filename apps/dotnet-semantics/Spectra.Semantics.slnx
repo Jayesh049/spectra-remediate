@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Spectra.Semantics/Spectra.Semantics.csproj" />
+  <Project Path="Spectra.Semantics.Tests/Spectra.Semantics.Tests.csproj" />
+</Solution>

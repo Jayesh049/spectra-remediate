@@ -1,0 +1,121 @@
+{
+  "vulnerable-mern": {
+    "stack": {
+      "backend": "node-mongo",
+      "frontend": "react"
+    },
+    "findings": [
+      {
+        "type": "nosqli",
+        "severity": "critical",
+        "title": "MongoDB $where injection surface",
+        "description": "Pattern matched in server.js. Untrusted input may reach the data layer.",
+        "file": "server.js",
+        "line": 17,
+        "source": "sast",
+        "needsExtraReview": false
+      },
+      {
+        "type": "nosqli",
+        "severity": "critical",
+        "title": "NoSQL injection: raw req.query passed to find()",
+        "description": "Pattern matched in server.js. Untrusted input may reach the data layer.",
+        "file": "server.js",
+        "line": 9,
+        "source": "sast",
+        "needsExtraReview": false
+      },
+      {
+        "type": "nosqli",
+        "severity": "critical",
+        "title": "String concatenation of request input into query",
+        "description": "Pattern matched in server.js. Untrusted input may reach the data layer.",
+        "file": "server.js",
+        "line": 15,
+        "source": "sast",
+        "needsExtraReview": false
+      },
+      {
+        "type": "xss",
+        "severity": "high",
+        "title": "React dangerouslySetInnerHTML XSS risk",
+        "description": "Untrusted HTML rendering detected in src/Comment.jsx.",
+        "file": "src/Comment.jsx",
+        "line": 3,
+        "source": "sast"
+      }
+    ]
+  },
+  "vulnerable-mean": {
+    "stack": {
+      "backend": "node-mongo",
+      "frontend": "angular"
+    },
+    "findings": [
+      {
+        "type": "nosqli",
+        "severity": "critical",
+        "title": "NoSQL injection: raw req.query passed to find()",
+        "description": "Pattern matched in server.js. Untrusted input may reach the data layer.",
+        "file": "server.js",
+        "line": 6,
+        "source": "sast",
+        "needsExtraReview": false
+      },
+      {
+        "type": "xss",
+        "severity": "high",
+        "title": "Angular bypassSecurityTrustHtml XSS risk",
+        "description": "Untrusted HTML rendering detected in src/unsafe.component.ts.",
+        "file": "src/unsafe.component.ts",
+        "line": 12,
+        "source": "sast"
+      },
+      {
+        "type": "xss",
+        "severity": "high",
+        "title": "Angular innerHTML binding XSS risk",
+        "description": "Untrusted HTML rendering detected in src/unsafe.component.ts.",
+        "file": "src/unsafe.component.ts",
+        "line": 6,
+        "source": "sast"
+      }
+    ]
+  },
+  "vulnerable-dotnet": {
+    "stack": {
+      "backend": "dotnet-ef",
+      "frontend": "angular"
+    },
+    "findings": [
+      {
+        "type": "xss",
+        "severity": "high",
+        "title": "Angular bypassSecurityTrustHtml XSS risk",
+        "description": "Untrusted HTML rendering detected in ClientApp/banner.component.ts.",
+        "file": "ClientApp/banner.component.ts",
+        "line": 11,
+        "source": "sast"
+      },
+      {
+        "type": "xss",
+        "severity": "high",
+        "title": "Angular innerHTML binding XSS risk",
+        "description": "Untrusted HTML rendering detected in ClientApp/banner.component.ts.",
+        "file": "ClientApp/banner.component.ts",
+        "line": 6,
+        "source": "sast"
+      },
+      {
+        "type": "sqli",
+        "severity": "critical",
+        "title": "EF Core FromSqlRaw may allow SQL injection",
+        "description": "Pattern matched in VulnerableQueries.cs. Untrusted input may reach the data layer.",
+        "file": "VulnerableQueries.cs",
+        "line": 20,
+        "source": "sast",
+        "needsExtraReview": false
+      }
+    ]
+  }
+}

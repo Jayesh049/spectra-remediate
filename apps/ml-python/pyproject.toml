@@ -1,0 +1,14 @@
+[project]
+name = "spectra-ml-python"
+version = "0.1.0"
+description = "SPECTRA Python plane: advisory ML algorithms and the multi-language code analysis pipeline"
+requires-python = ">=3.10"
+license = { text = "UNLICENSED" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra --strict-markers"
+markers = [
+  "corpus: needs the fetched benchmark corpus under .tmp/corpus (skipped when absent)",
+]

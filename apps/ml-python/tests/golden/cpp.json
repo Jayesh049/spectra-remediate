@@ -1,0 +1,49 @@
+{
+  "control.cpp": {
+    "Store.size": {
+      "edges": [
+        ["ENTRY", "1:return_statement", "FALLTHROUGH"],
+        ["1:return_statement", "EXIT", "RETURN"]
+      ]
+    },
+    "total": {
+      "edges": [
+        ["ENTRY", "1:declaration", "FALLTHROUGH"],
+        ["1:declaration", "2:for_range_loop", "FALLTHROUGH"],
+        ["2:for_range_loop", "3:expression_statement", "TRUE"],
+        ["3:expression_statement", "2:for_range_loop", "BACK"],
+        ["2:for_range_loop", "5:return_statement", "FALSE"],
+        ["5:return_statement", "EXIT", "RETURN"]
+      ]
+    },
+    "safe": {
+      "edges": [
+        ["ENTRY", "2:return_statement", "FALLTHROUGH"],
+        ["2:return_statement", "3:catch_clause", "EXCEPTION"],
+        ["2:return_statement", "5:catch_clause", "EXCEPTION"],
+        ["2:return_statement", "EXIT", "RETURN"],
+        ["3:catch_clause", "4:expression_statement", "FALLTHROUGH"],
+        ["4:expression_statement", "8:return_statement", "FALLTHROUGH"],
+        ["5:catch_clause", "6:throw_statement", "FALLTHROUGH"],
+        ["6:throw_statement", "EXIT", "THROW"],
+        ["8:return_statement", "EXIT", "RETURN"]
+      ]
+    },
+    "apply": {
+      "edges": [
+        ["ENTRY", "1:declaration", "FALLTHROUGH"],
+        ["1:declaration", "2:if_statement", "FALLTHROUGH"],
+        ["2:if_statement", "3:return_statement", "TRUE"],
+        ["3:return_statement", "EXIT", "RETURN"],
+        ["2:if_statement", "5:throw_statement", "FALSE"],
+        ["5:throw_statement", "EXIT", "THROW"]
+      ]
+    },
+    "apply.twice": {
+      "edges": [
+        ["ENTRY", "0:return_statement", "FALLTHROUGH"],
+        ["0:return_statement", "EXIT", "RETURN"]
+      ]
+    }
+  }
+}

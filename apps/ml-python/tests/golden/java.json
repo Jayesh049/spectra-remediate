@@ -1,0 +1,91 @@
+{
+  "Control.java": {
+    "Control.Control": {
+      "edges": [
+        ["ENTRY", "1:explicit_constructor_invocation", "FALLTHROUGH"],
+        ["1:explicit_constructor_invocation", "EXIT", "FALLTHROUGH"]
+      ]
+    },
+    "Control.branches": {
+      "edges": [
+        ["ENTRY", "1:if_statement", "FALLTHROUGH"],
+        ["1:if_statement", "2:return_statement", "TRUE"],
+        ["2:return_statement", "EXIT", "RETURN"],
+        ["1:if_statement", "3:if_statement", "FALSE"],
+        ["3:if_statement", "4:return_statement", "TRUE"],
+        ["4:return_statement", "EXIT", "RETURN"],
+        ["3:if_statement", "6:return_statement", "FALSE"],
+        ["6:return_statement", "EXIT", "RETURN"]
+      ]
+    },
+    "Control.loops": {
+      "edges": [
+        ["ENTRY", "1:local_variable_declaration", "FALLTHROUGH"],
+        ["1:local_variable_declaration", "2:labeled_statement", "FALLTHROUGH"],
+        ["2:labeled_statement", "3:local_variable_declaration", "FALLTHROUGH"],
+        ["3:local_variable_declaration", "3:for_statement", "FALLTHROUGH"],
+        ["3:for_statement", "4:enhanced_for_statement", "TRUE"],
+        ["4:enhanced_for_statement", "5:if_statement", "TRUE"],
+        ["5:if_statement", "5:continue_statement", "TRUE"],
+        ["5:continue_statement", "3:update_expression", "CONTINUE"],
+        ["5:if_statement", "6:expression_statement", "FALSE"],
+        ["6:expression_statement", "4:enhanced_for_statement", "BACK"],
+        ["4:enhanced_for_statement", "3:update_expression", "FALSE"],
+        ["3:update_expression", "3:for_statement", "BACK"],
+        ["3:for_statement", "10:expression_statement", "FALSE"],
+        ["10:expression_statement", "11:do_statement", "FALLTHROUGH"],
+        ["11:do_statement", "10:expression_statement", "BACK"],
+        ["11:do_statement", "12:return_statement", "FALSE"],
+        ["12:return_statement", "EXIT", "RETURN"]
+      ]
+    },
+    "Control.switches": {
+      "edges": [
+        ["ENTRY", "1:switch_expression", "FALLTHROUGH"],
+        ["1:switch_expression", "2:switch_block_statement_group", "CASE"],
+        ["1:switch_expression", "4:switch_block_statement_group", "CASE"],
+        ["1:switch_expression", "7:switch_block_statement_group", "DEFAULT"],
+        ["2:switch_block_statement_group", "3:expression_statement", "FALLTHROUGH"],
+        ["3:expression_statement", "4:switch_block_statement_group", "FALLTHROUGH"],
+        ["4:switch_block_statement_group", "5:expression_statement", "FALLTHROUGH"],
+        ["5:expression_statement", "6:break_statement", "FALLTHROUGH"],
+        ["6:break_statement", "10:switch_expression", "BREAK"],
+        ["7:switch_block_statement_group", "8:expression_statement", "FALLTHROUGH"],
+        ["8:expression_statement", "10:switch_expression", "FALLTHROUGH"],
+        ["10:switch_expression", "11:switch_rule", "CASE"],
+        ["10:switch_expression", "12:switch_rule", "DEFAULT"],
+        ["11:switch_rule", "11:expression_statement", "FALLTHROUGH"],
+        ["12:switch_rule", "12:expression_statement", "FALLTHROUGH"],
+        ["11:expression_statement", "EXIT", "FALLTHROUGH"],
+        ["12:expression_statement", "EXIT", "FALLTHROUGH"]
+      ]
+    },
+    "Control.read": {
+      "edges": [
+        ["ENTRY", "1:resource_specification", "FALLTHROUGH"],
+        ["1:resource_specification", "2:return_statement", "FALLTHROUGH"],
+        ["1:resource_specification", "3:catch_clause", "EXCEPTION"],
+        ["2:return_statement", "3:catch_clause", "EXCEPTION"],
+        ["2:return_statement", "5:finally_clause", "RETURN"],
+        ["3:catch_clause", "4:throw_statement", "FALLTHROUGH"],
+        ["4:throw_statement", "5:finally_clause", "THROW"],
+        ["5:finally_clause", "6:expression_statement", "FALLTHROUGH"],
+        ["6:expression_statement", "EXIT", "FINALLY"]
+      ]
+    },
+    "Control.guarded": {
+      "edges": [
+        ["ENTRY", "1:synchronized_statement", "FALLTHROUGH"],
+        ["1:synchronized_statement", "2:expression_statement", "FALLTHROUGH"],
+        ["2:expression_statement", "4:local_variable_declaration", "FALLTHROUGH"],
+        ["4:local_variable_declaration", "EXIT", "FALLTHROUGH"]
+      ]
+    },
+    "Control.guarded.task": {
+      "edges": [
+        ["ENTRY", "1:expression_statement", "FALLTHROUGH"],
+        ["1:expression_statement", "EXIT", "FALLTHROUGH"]
+      ]
+    }
+  }
+}

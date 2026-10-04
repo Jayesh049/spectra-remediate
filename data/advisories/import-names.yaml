@@ -1,0 +1,24 @@
+# Packages whose import name is not their package name (Phase 2, WP-2.1).
+#
+# Reachability looks for imports in code, so it has to know that `pip install pyyaml` is imported as
+# `yaml`. npm, Go and crates.io names follow a rule and are worked out in importNames.ts; this list is
+# for the ones that do not. Keys are the package names as the registry folds them.
+PyPI:
+  pyyaml: [yaml]
+  beautifulsoup4: [bs4]
+  pillow: [PIL]
+  scikit-learn: [sklearn]
+  python-dateutil: [dateutil]
+  opencv-python: [cv2]
+  opencv-python-headless: [cv2]
+  pyjwt: [jwt]
+  pycryptodome: [Crypto]
+  pycryptodomex: [Cryptodome]
+  pyopenssl: [OpenSSL]
+  protobuf: [google.protobuf]
+  attrs: [attr, attrs]
+  python-jose: [jose]
+  pymysql: [pymysql]
+  psycopg2-binary: [psycopg2]
+  msgpack-python: [msgpack]
+  setuptools: [setuptools, pkg_resources]

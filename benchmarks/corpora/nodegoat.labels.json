@@ -1,0 +1,121 @@
+{
+  "corpus": "nodegoat",
+  "language": "js",
+  "labelledOn": "2026-09-27",
+  "method": "Read from the application code and its own documentation before the scanner was run on it.",
+  "claims": [
+    89,
+    943,
+    78,
+    79,
+    22,
+    918,
+    95,
+    601,
+    295,
+    916,
+    321
+  ],
+  "fullyLabelled": [
+    "app/routes/allocations.js",
+    "app/routes/benefits.js",
+    "app/routes/contributions.js",
+    "app/routes/error.js",
+    "app/routes/index.js",
+    "app/routes/memos.js",
+    "app/routes/profile.js",
+    "app/routes/research.js",
+    "app/routes/session.js",
+    "app/routes/tutorial.js",
+    "app/data/allocations-dao.js",
+    "app/data/benefits-dao.js",
+    "app/data/contributions-dao.js",
+    "app/data/memos-dao.js",
+    "app/data/profile-dao.js",
+    "app/data/research-dao.js",
+    "app/data/user-dao.js",
+    "server.js",
+    "config/config.js",
+    "config/env/all.js",
+    "config/env/development.js",
+    "config/env/production.js",
+    "config/env/test.js",
+    "artifacts/db-reset.js",
+    "Gruntfile.js"
+  ],
+  "expectations": [
+    {
+      "id": "e1",
+      "file": "app/routes/contributions.js",
+      "start": 32,
+      "end": 32,
+      "cwe": 95,
+      "mustDetect": true,
+      "why": "eval(req.body.preTax)"
+    },
+    {
+      "id": "e2",
+      "file": "app/routes/contributions.js",
+      "start": 33,
+      "end": 33,
+      "cwe": 95,
+      "mustDetect": true,
+      "why": "eval(req.body.afterTax)"
+    },
+    {
+      "id": "e3",
+      "file": "app/routes/contributions.js",
+      "start": 34,
+      "end": 34,
+      "cwe": 95,
+      "mustDetect": true,
+      "why": "eval(req.body.roth)"
+    },
+    {
+      "id": "e4",
+      "file": "app/data/allocations-dao.js",
+      "start": 78,
+      "end": 86,
+      "cwe": 943,
+      "mustDetect": true,
+      "why": "$where built from threshold, which the route takes from req.query (crosses functions)"
+    },
+    {
+      "id": "e5",
+      "file": "app/routes/research.js",
+      "start": 15,
+      "end": 16,
+      "cwe": 918,
+      "mustDetect": true,
+      "why": "needle.get(req.query.url + req.query.symbol)"
+    },
+    {
+      "id": "e6",
+      "file": "app/routes/index.js",
+      "start": 72,
+      "end": 72,
+      "cwe": 601,
+      "mustDetect": true,
+      "why": "res.redirect(req.query.url)"
+    },
+    {
+      "id": "e7",
+      "file": "Gruntfile.js",
+      "start": 165,
+      "end": 166,
+      "cwe": 78,
+      "mustDetect": false,
+      "why": "a fixed build command; NODE_ENV comes from the build, not a request"
+    },
+    {
+      "id": "w1-1",
+      "file": "config/env/all.js",
+      "start": 8,
+      "end": 8,
+      "cwe": 321,
+      "mustDetect": true,
+      "why": "cookieSecret literal used as the express-session secret"
+    }
+  ],
+  "wave1": "Coverage wave 1 (28 Sep 2026): labels for the new classes (web storage, cookies, error details, hard-coded keys, weak random, CORS). Each was confirmed by reading the code; the application was also searched for the same patterns by hand for misses. Copies of vulnerable code kept as data (Juice Shop data/static/codefixes) are not labelled."
+}

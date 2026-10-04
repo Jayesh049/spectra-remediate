@@ -1,0 +1,29 @@
+{
+  "ranAt": "2026-09-09T09:08:04.177Z",
+  "web": "http://localhost:3000",
+  "bugs": [],
+  "log": [
+    "SCREENSHOT 01-login-before-copyright-check.png",
+    "BUG-001 PASS: login copyright present",
+    "SCREENSHOT 01-login-copyright-ok.png",
+    "SCREENSHOT 02-empty-login-disabled.png",
+    "BUG-002 PASS: empty login button disabled (cannot submit)",
+    "SCREENSHOT 03-bad-credentials.png",
+    "BUG-003 PASS: bad login shows error",
+    "SCREENSHOT 04-posture-after-login.png",
+    "BUG-004 PASS: shell copyright present",
+    "SCREENSHOT 04-footer-copyright-ok.png",
+    "SCREENSHOT 05-surface-map.png",
+    "BUG-005 PASS: tenant node shows: TENANT | Demo Corp | 22",
+    "SCREENSHOT 06-findings.png",
+    "SCREENSHOT 07-finding-detail-graph.png",
+    "BUG-006 PASS: remediation graph present (fixed navigation to Diff Experience)",
+    "SCREENSHOT 07-finding-detail-graph-fixed.png",
+    "SCREENSHOT 08-downloads.png",
+    "SCREENSHOT 09-github.png",
+    "BUG-007 PASS: github fields not hardcoded",
+    "SCREENSHOT 10-shield.png",
+    "SCREENSHOT 11-audit.png",
+    "API health: {\"ok\":true,\"service\":\"aisecurity-api\"}"
+  ]
+}
