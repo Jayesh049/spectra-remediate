@@ -1,0 +1,2689 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPECTRA Remediate · a finding is not fixed until it is proven fixed</title>
+<meta name="description" content="SPECTRA Remediate finds injection and cross-site scripting in your code, writes the fix you picked, and runs the check again to prove the hole is shut. Node, React, Angular, .NET.">
+<meta name="theme-color" content="#0B0A09">
+<meta property="og:title" content="SPECTRA Remediate">
+<meta property="og:description" content="A finding is not fixed until it is proven fixed.">
+<meta property="og:type" content="website">
+<!-- DEPLOY STEP: patch og:url and og:image with the live absolute URL at deploy time -->
+<meta property="og:url" content="">
+<meta property="og:image" content="">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230B0A09'/><path d='M21.5 10.6c-1.7-1.3-3.6-1.9-5.6-1.9-3 0-4.8 1.4-4.8 3.4 0 1.8 1.3 2.7 4.4 3.4 4 1 5.9 2.5 5.9 5.4 0 3.2-2.8 5.3-7 5.3-2.4 0-4.6-.8-6.4-2.1' fill='none' stroke='%23DBB498' stroke-width='2.2' stroke-linecap='round'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira:wght@200;300;600&family=Manrope:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   SPECTRA Remediate
+   Tokens sampled from theme2.mp4: see site-review/DESIGN-PACKAGE.md
+   ============================================================ */
+:root{
+  --void:#070605;
+  --canvas:#0B0A09;
+  --canvas-2:#100E0D;
+  --panel:#161413;
+  --panel-2:#201D1B;
+  --line:#2B2826;
+  --line-interactive:#6B635A;
+  --text:#F2EDE6;
+  --text-2:#B8B0A6;
+  --text-muted:#8B8379;
+  --gold:#DBB498;
+  --gold-hot:#F0D2B4;
+  --gold-deep:#8A6A4B;
+  --gold-whisper:rgba(219,180,152,.16);
+  --alert:#E57F81;
+  --verify:#6BCFF2;
+  /* safe and fixed: the console's own success green (packages/ui --spectra-success). The footage has no green. */
+  --safe:#3D9A6A;
+  /* the same green lifted for type that sits over live footage, where #3D9A6A drops under 3.5:1 */
+  --safe-light:#83CDA7;
+
+  --display:"Saira","Segoe UI",system-ui,sans-serif;
+  --body:"Manrope","Segoe UI",system-ui,sans-serif;
+  --mono:"JetBrains Mono","Cascadia Code",Consolas,monospace;
+
+  --ease:cubic-bezier(.22,.61,.36,1);
+  --ease-soft:cubic-bezier(.4,0,.2,1);
+  --tshadow:0 1px 2px rgba(5,4,3,.9),0 3px 14px rgba(5,4,3,.6);
+
+  --pad:clamp(20px,5vw,72px);
+  --maxw:1240px;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html,body{overflow-x:hidden;overflow-x:clip}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--canvas);color:var(--text);
+  font-family:var(--body);font-size:16px;line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+img,svg,video{display:block;max-width:100%}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:2px}
+
+.skip{position:absolute;left:-9999px;top:0;z-index:200;background:var(--gold);color:#1B1410;padding:12px 18px;font-weight:600}
+.skip:focus{left:12px;top:12px}
+
+/* ---------- the environment: one place, behind everything ---------- */
+.env{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.env-glow{
+  position:absolute;inset:-20%;
+  background:
+    radial-gradient(60% 45% at 70% 8%,rgba(219,180,152,.10) 0%,transparent 62%),
+    radial-gradient(55% 40% at 18% 82%,rgba(219,180,152,.055) 0%,transparent 65%),
+    radial-gradient(90% 70% at 50% 50%,transparent 40%,var(--void) 100%);
+  animation:drift 90s var(--ease-soft) -22s infinite alternate;
+}
+@keyframes drift{from{transform:translate3d(-1.4%,-1%,0) scale(1.02)}to{transform:translate3d(1.6%,1.4%,0) scale(1.06)}}
+.env-grain{
+  position:absolute;inset:0;opacity:.05;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.env-dust{position:absolute;inset:0;width:100%;height:100%}
+.env-dust circle{fill:var(--gold);opacity:.16;animation:dust linear infinite}
+@keyframes dust{from{transform:translateY(6vh)}to{transform:translateY(-106vh)}}
+
+/* ---------- nav ---------- */
+.nav{
+  position:fixed;top:0;left:0;right:0;z-index:60;
+  display:flex;align-items:center;gap:28px;
+  padding:14px var(--pad);
+  background:linear-gradient(180deg,rgba(11,10,9,.94),rgba(11,10,9,.6) 70%,transparent);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid transparent;
+  transition:border-color .5s var(--ease),background .5s var(--ease);
+}
+.nav.stuck{border-bottom-color:var(--line);background:rgba(11,10,9,.93)}
+.brandlink{display:flex;align-items:baseline;gap:10px;flex-shrink:0}
+.mark{width:26px;height:26px;flex:0 0 26px;align-self:center}
+.wordmark{font-family:var(--display);font-weight:600;font-size:15px;letter-spacing:.22em}
+.wordsub{font-family:var(--mono);font-size:11px;color:var(--text-muted);letter-spacing:.06em}
+.navlinks{display:flex;gap:26px;list-style:none;margin:0;padding:0;flex:1}
+.navlinks a{
+  font-family:var(--mono);font-size:12px;letter-spacing:.04em;color:var(--text-muted);
+  padding:4px 0;border-bottom:1px solid transparent;transition:color .35s var(--ease),border-color .35s var(--ease);
+}
+.navlinks a:hover{color:var(--text);border-bottom-color:var(--gold-deep)}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  font-family:var(--display);font-weight:600;font-size:13px;letter-spacing:.09em;text-transform:uppercase;
+  background:var(--gold);color:#1B1410;border:1px solid var(--gold);
+  padding:12px 22px;cursor:pointer;text-shadow:none;
+  transition:background .35s var(--ease),transform .35s var(--ease),box-shadow .35s var(--ease);
+}
+.btn:hover{background:var(--gold-hot);border-color:var(--gold-hot);transform:translateY(-1px);box-shadow:0 8px 26px rgba(219,180,152,.22)}
+.btn-sm{padding:9px 16px;font-size:11px}
+.btn-ghost{background:transparent;color:var(--text);border:1px solid var(--line-interactive)}
+.btn-ghost:hover{background:rgba(219,180,152,.08);border-color:var(--gold);color:var(--gold-hot);box-shadow:none}
+
+/* ---------- shared section furniture ---------- */
+main{position:relative;z-index:1}
+.sec{padding:clamp(88px,13vh,160px) var(--pad);position:relative}
+/* the nav is fixed, so anchor jumps must clear it or they land under the bar */
+section[id],div[id="start"]{scroll-margin-top:96px}
+.wrap{max-width:var(--maxw);margin:0 auto}
+.kicker{
+  font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--gold-deep);display:flex;align-items:center;gap:10px;margin:0 0 18px;
+}
+.kicker::before{content:"";width:26px;height:1px;background:var(--gold-deep);flex:0 0 26px}
+h1,h2,h3{font-family:var(--display);font-weight:200;margin:0;line-height:1.1;letter-spacing:-.012em}
+h2{font-size:clamp(30px,4.6vw,54px);text-wrap:balance}
+h3{font-size:clamp(19px,2vw,23px);font-weight:300;letter-spacing:0}
+.lede{font-size:clamp(16px,1.45vw,18.5px);color:var(--text-2);max-width:62ch;margin:20px 0 0}
+.small{font-family:var(--mono);font-size:11.5px;color:var(--text-muted);letter-spacing:.03em;line-height:1.75}
+.em{color:var(--gold)}
+
+/* corner ticks: the repo's own motif, reused as connective tissue */
+.ticked{position:relative}
+.ticked::before,.ticked::after{
+  content:"";position:absolute;width:9px;height:9px;pointer-events:none;
+  border:1px solid var(--gold-deep);opacity:.5;
+}
+.ticked::before{top:7px;left:7px;border-right:0;border-bottom:0}
+.ticked::after{bottom:7px;right:7px;border-left:0;border-top:0}
+
+/* ============================================================
+   HERO
+   ============================================================ */
+.hero{height:1150vh;position:relative;z-index:1}
+.stage{position:sticky;top:0;height:100vh;overflow:hidden;display:grid;grid-template-rows:1fr auto;align-content:center}
+
+.console-wrap{display:flex;align-items:center;justify-content:center;padding-top:52px;min-height:0}
+.console{position:relative;height:min(58vh,825px);aspect-ratio:4/3;max-width:min(1100px,88vw);width:auto}
+.bezel{
+  position:absolute;inset:0;overflow:hidden;
+  border:1px solid var(--line);background:var(--void);
+  box-shadow:0 40px 120px rgba(0,0,0,.8),0 0 0 1px rgba(219,180,152,.05);
+}
+/* legibility layer 1: dissolve the console's own edges into the canvas */
+.bezel::after{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:3;
+  background:radial-gradient(ellipse 82% 80% at 50% 48%,transparent 52%,rgba(11,10,9,.86) 100%);
+}
+.poster{position:absolute;inset:0;background-size:cover;background-position:center;z-index:1;transition:opacity .9s var(--ease)}
+#hero,.hero-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;opacity:0;transition:opacity .9s var(--ease);will-change:transform;transform:translateZ(0)}
+.stage.video-ready #hero,.stage.video-ready .hero-video{opacity:1}
+.stage.video-ready .poster{opacity:0}
+.stage.video-failed #hero,.stage.video-failed .hero-video{display:none}
+
+/* the bloom that ties the console to the caption lane below it */
+.bloom{
+  position:absolute;left:50%;bottom:-16%;transform:translateX(-50%);
+  width:80%;height:38%;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse 50% 50% at 50% 50%,rgba(219,180,152,.3),transparent 70%);
+  filter:blur(30px);
+  animation:bloompulse 7s var(--ease-soft) -2.4s infinite alternate;
+}
+@keyframes bloompulse{from{opacity:.5}to{opacity:1}}
+
+.tick{position:absolute;width:12px;height:12px;border:1px solid var(--gold-deep);opacity:.7;z-index:4;pointer-events:none}
+.tick.tl{top:-1px;left:-1px;border-right:0;border-bottom:0}
+.tick.tr{top:-1px;right:-1px;border-left:0;border-bottom:0}
+.tick.bl{bottom:-1px;left:-1px;border-right:0;border-top:0}
+.tick.br{bottom:-1px;right:-1px;border-left:0;border-top:0}
+
+.ring{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:48px;height:48px;color:var(--gold);z-index:5;opacity:1;transition:opacity .5s var(--ease)}
+.ring circle{transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset .18s linear}
+.stage.video-ready .ring{opacity:0;pointer-events:none}
+.chev{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:5;color:var(--gold);animation:chev 2.4s var(--ease-soft) infinite}
+@keyframes chev{0%,100%{transform:translate(-50%,-50%)}50%{transform:translate(-50%,-30%)}}
+
+/* legibility layer 4: chip scrim, the only type over live footage */
+.hud{
+  position:absolute;left:14px;top:14px;z-index:6;display:flex;align-items:center;gap:10px;
+  padding:7px 12px;background:rgba(7,6,5,.62);border:1px solid rgba(219,180,152,.24);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--text-2);
+  text-shadow:0 1px 3px rgba(5,4,3,.9);
+}
+.hud b{color:var(--gold);font-weight:500}
+.hud-dot{width:5px;height:5px;background:var(--alert);border-radius:50%;box-shadow:0 0 7px var(--alert);transition:background .6s var(--ease),box-shadow .6s var(--ease)}
+/* the readout ends on VERIFIED, so the dot has to end there too */
+.hud.ok .hud-dot{background:var(--verify);box-shadow:0 0 8px var(--verify)}
+.hud.ok b{color:var(--verify)}
+
+/* the loop rail */
+.rail{position:absolute;left:var(--pad);top:50%;transform:translateY(-50%);z-index:5}
+.rail ul{margin:0;padding:0;display:flex;flex-direction:column;gap:20px}
+.rail li{display:flex;align-items:center;gap:11px;list-style:none;font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--text-muted);transition:color .6s var(--ease)}
+.rail-dot{width:7px;height:7px;border:1px solid var(--line-interactive);flex:0 0 7px;transition:all .6s var(--ease)}
+.rail li.on{color:var(--gold)}
+.rail li.on .rail-dot{border-color:var(--gold);background:var(--gold);box-shadow:0 0 10px rgba(219,180,152,.7)}
+
+/* ---------- the caption lane ---------- */
+.lane{position:relative;height:clamp(180px,25vh,250px);margin:0 var(--pad) clamp(30px,6vh,58px)}
+.band{
+  position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-start;
+  text-align:center;align-items:center;opacity:0;will-change:opacity;text-shadow:var(--tshadow);
+}
+.band h1,.band .bandline{
+  font-family:var(--display);font-weight:200;
+  font-size:clamp(27px,4.3vw,52px);line-height:1.08;letter-spacing:-.015em;margin:0;
+  max-width:22ch;text-wrap:balance;
+}
+.band .sub{
+  font-family:var(--mono);font-size:clamp(11.5px,1.15vw,13.5px);letter-spacing:.1em;
+  color:var(--text-2);margin-top:18px;max-width:56ch;text-transform:uppercase;
+}
+.band .cta{margin-top:26px;display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.w{display:inline-block;white-space:pre}
+.c{display:inline-block;will-change:transform,opacity}
+
+/* --- entrances: transform and opacity only, scrubbed off --k --- */
+[data-entrance="scatter"] .c,[data-entrance="grid"] .c,[data-entrance="weave"] .c{
+  --kc:clamp(0,(var(--k,0) - var(--th,0))*2.6,1);opacity:var(--kc);
+  transform:translate(calc((1 - var(--kc))*var(--jx,0px)),calc((1 - var(--kc))*var(--jy,0px))) rotate(calc((1 - var(--kc))*var(--jr,0deg)));
+}
+[data-entrance="drift"] .w{
+  --kc:clamp(0,(var(--k,0) - var(--th,0))*2.8,1);opacity:var(--kc);
+  transform:translateY(calc((1 - var(--kc))*-26px));
+}
+[data-entrance="depth"] .bandline,[data-entrance="depth"] .sub{
+  --kc:clamp(0,var(--k,0)*1.5,1);opacity:var(--kc);
+  transform:scale(calc(.84 + .16*var(--kc)));
+}
+[data-entrance="blur"] .soft{position:absolute;left:0;right:0;filter:blur(11px);opacity:calc(1 - clamp(0,var(--k,0)*1.4,1))}
+[data-entrance="blur"] .sharp{opacity:clamp(0,(var(--k,0) - .12)*1.7,1)}
+[data-entrance="blur"] .bandline,[data-entrance="blur"] h1{position:relative}
+[data-entrance="settle"] .w{
+  --kc:clamp(0,(var(--k,0) - var(--th,0))*2.6,1);opacity:var(--kc);
+  transform:translateY(calc((1 - var(--kc))*22px));
+}
+[data-entrance="settle"] .sub{--ks:clamp(0,(var(--k,0) - .66)*4,1);opacity:var(--ks);transform:translateY(calc((1 - var(--ks))*14px))}
+[data-entrance="settle"] .cta{--kb:clamp(0,(var(--k,0) - .78)*5,1);opacity:var(--kb);transform:translateY(calc((1 - var(--kb))*14px))}
+
+.cue{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:5;display:flex;flex-direction:column;align-items:center;gap:7px;font-family:var(--mono);font-size:10px;letter-spacing:.22em;color:var(--text-muted);text-transform:uppercase;transition:opacity .6s var(--ease)}
+.cue-line{width:1px;height:30px;background:linear-gradient(var(--gold-deep),transparent);animation:cueline 2.6s var(--ease-soft) infinite}
+@keyframes cueline{0%,100%{transform:scaleY(.4);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}}
+
+/* ---------- the static hero (the five gates) ---------- */
+.hero-static{display:none;min-height:100svh;padding:110px var(--pad) 60px;position:relative;z-index:1;align-content:center}
+.hero-static .shot{position:relative;border:1px solid var(--line);overflow:hidden;margin-bottom:34px;box-shadow:0 30px 90px rgba(0,0,0,.7)}
+.hero-static .shot img{width:100%;height:auto}
+.hero-static .shot::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 85% 85% at 50% 45%,transparent 45%,rgba(11,10,9,.8) 100%)}
+.hero-static h1{font-size:clamp(31px,7.4vw,52px);font-weight:200;max-width:17ch;text-wrap:balance}
+.hero-static h2{font-size:clamp(28px,6.4vw,46px);max-width:20ch;text-wrap:balance}
+.hero-static .sub{color:var(--text-2);margin:20px 0 30px;max-width:46ch;font-size:16.5px}
+.hero-static .cta{display:flex;gap:12px;flex-wrap:wrap}
+
+/* ---------- the six-stage heroes: the walkthrough at the top, the film further down ---------- */
+/* full screen and framed: the footage covers the viewport, a thin frame sits just inside the edges (clearing
+   the fixed nav), the captions stand on a floor of shade in the lower part, and a stage scrollbar runs down the
+   right side. Scroll is the timeline; each hero also runs along it by itself. */
+.hero-six{height:1100vh;--frame-top:76px;--frame-in:24px}
+.hero-six .stage{display:block;background:var(--void)}
+.hero-six .console-wrap{position:absolute;inset:0;padding:0;display:block}
+/* a window wider than the footage would have to cut height off it, which eats the clear margin the recording
+   leaves around the cards. So the footage fits the height and centres itself there, and fills the width on
+   every window narrower than 16:9 (every normal laptop screen). */
+.hero-six .console{position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,calc(100vh*16/9));height:100%;max-width:none;aspect-ratio:auto}
+.hero-six .bezel{border:0;box-shadow:none}
+/* on a wide window the footage is narrower than the screen: fade its side edges into the same dark ground */
+.hero-six .bezel::before{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;
+  background:linear-gradient(to right,var(--void),rgba(7,6,5,0) 7%,rgba(7,6,5,0) 93%,var(--void))}
+/* legibility layers 1 and 3, full-bleed: soft edges, and a floor of shade under the caption lane */
+.hero-six .bezel::after{background:
+  linear-gradient(to top,rgba(7,6,5,.95) 0%,rgba(7,6,5,.86) 18%,rgba(7,6,5,.5) 27%,rgba(7,6,5,0) 36%),
+  radial-gradient(ellipse 95% 90% at 50% 42%,transparent 62%,rgba(7,6,5,.62) 100%)}
+.hero-frame{position:absolute;z-index:6;pointer-events:none;top:var(--frame-top);left:var(--frame-in);right:var(--frame-in);bottom:var(--frame-in);border:1px solid rgba(219,180,152,.22)}
+.hero-frame .tick{opacity:.9}
+.hero-six .hud{left:calc(var(--frame-in) + 18px);top:calc(var(--frame-top) + 16px);z-index:7}
+.hero-six .lane{position:absolute;left:var(--pad);right:var(--pad);bottom:calc(var(--frame-in) + clamp(18px,4vh,40px));height:clamp(180px,22vh,230px);margin:0;z-index:7}
+.hero-six .band{justify-content:flex-end}
+.hero-six .band h1,.hero-six .band .bandline{font-size:clamp(26px,3.6vw,46px)}
+/* letter-spacing makes ch run short: 72ch keeps every sub, the settle line included, on one line */
+.hero-six .band .sub{max-width:72ch}
+.hero-six .band-kicker{justify-content:center;margin:0 0 14px;color:var(--gold);letter-spacing:.18em}
+.hero-six .band-kicker::after{content:"";width:26px;height:1px;background:var(--gold-deep);flex:0 0 26px}
+.hero-six .hud.ok .hud-dot{background:var(--safe);box-shadow:0 0 8px var(--safe)}
+.hero-six .hud.ok b{color:var(--safe)}
+.hero-six .band-fixed{color:var(--safe-light);text-shadow:0 0 22px rgba(61,154,106,.55),var(--tshadow)}
+/* the stage scrollbar: a thin line down the right side that fills as the hero moves, with a mark per stage */
+.hero-scrollbar{position:absolute;z-index:8;right:calc(var(--frame-in) + 18px);top:calc(var(--frame-top) + 48px);bottom:calc(var(--frame-in) + 48px);width:64px}
+.hero-scrollbar::before{content:"";position:absolute;top:-24px;bottom:-24px;right:-12px;width:160px;pointer-events:none;
+  background:linear-gradient(to left,rgba(7,6,5,.92) 0%,rgba(7,6,5,.88) 45%,rgba(7,6,5,.6) 72%,rgba(7,6,5,0) 100%)}
+.hs-track{position:absolute;top:0;bottom:0;right:10px;width:22px;cursor:pointer;touch-action:none}
+.hs-track::before{content:"";position:absolute;left:10px;top:0;bottom:0;width:2px;background:rgba(242,237,230,.2)}
+.hs-fill{position:absolute;left:10px;top:0;bottom:0;width:2px;background:linear-gradient(180deg,var(--gold),var(--safe));transform:scaleY(0);transform-origin:50% 0}
+.hs-thumb{position:absolute;left:6px;top:0;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--gold-hot);box-shadow:0 0 0 4px rgba(219,180,152,.2)}
+.hs-marks{position:absolute;inset:0;list-style:none;margin:0;padding:0;pointer-events:none}
+.hs-marks li{position:absolute;right:0;transform:translateY(-50%)}
+.hs-mark{pointer-events:auto;display:flex;align-items:center;gap:8px;min-height:28px;padding:0 0 0 8px;background:none;border:0;cursor:pointer;
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;color:var(--text-2);text-shadow:var(--tshadow);transition:color .35s var(--ease)}
+.hs-mark::after{content:"";flex:0 0 8px;width:8px;height:8px;margin-right:17px;box-sizing:border-box;border:1px solid var(--line-interactive);background:var(--void);transition:background .35s var(--ease),border-color .35s var(--ease)}
+.hs-label{display:inline-flex;align-items:center}
+.hs-label svg{width:11px;height:11px}
+.hs-mark:hover{color:var(--text)}
+.hs-mark.passed::after{background:var(--gold-deep);border-color:var(--gold-deep)}
+.hs-mark[aria-current="step"]{color:var(--gold-hot)}
+.hs-mark[aria-current="step"]::after{background:var(--gold);border-color:var(--gold);box-shadow:0 0 10px rgba(219,180,152,.6)}
+.hs-mark.is-fixed[aria-current="step"]{color:var(--safe-light)}
+.hs-mark.is-fixed[aria-current="step"]::after{background:var(--safe);border-color:var(--safe);box-shadow:0 0 10px rgba(61,154,106,.6)}
+@media (max-height:560px){ .hero-scrollbar{display:none} }
+/* the static hero's tap-to-play player: always stacked, and nothing loads until the reader asks */
+.showcase.show-inline{height:auto;overflow:visible;padding:0;margin:0 0 34px;background:transparent}
+.show-inline .show-media{position:relative;inset:auto;aspect-ratio:16/9;border:1px solid var(--line);box-shadow:0 30px 90px rgba(0,0,0,.7)}
+.show-inline .show-shade,.show-inline .show-chip{display:none}
+.show-inline .show-big{top:50%}
+.show-inline .show-ui{position:relative;padding:16px 0 0}
+.show-inline .show-ui-in{max-width:none}
+.show-inline .show-stage{min-height:40px;flex:0 0 auto}
+.show-inline .show-stages{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px}
+/* the static hero is a grid: without a shrinkable column the stage row's natural width would push
+   the player, the headline and the sub past the edge of a phone screen */
+.hero-six-static{grid-template-columns:minmax(0,1fr)}
+.hero-six-static .wrap,.showcase.show-inline,.show-inline .show-ui-in{min-width:0}
+/* the wrap centres itself with auto margins, which makes a grid item size to its content: give it the column */
+.hero-six-static .wrap{width:100%}
+
+/* ============================================================
+   SHOWCASES: each video plays on its own while it is on screen,
+   and the reader can pause it, drag the timeline or jump to a stage
+   ============================================================ */
+.showcase{position:relative;height:100vh;height:100svh;overflow:hidden;background:var(--void)}
+/* the nav floats over the footage, so a jump lands the section flush with the top */
+section.showcase{scroll-margin-top:0}
+.show-media{position:absolute;inset:0;overflow:hidden}
+.show-media>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;opacity:0;transition:opacity .9s var(--ease)}
+.showcase.ready .show-media>video{opacity:1}
+.showcase.ready .show-media .poster{opacity:0}
+.showcase.ready .ring,.showcase.failed .ring{opacity:0;pointer-events:none}
+.showcase .show-chip{left:var(--pad);top:84px;z-index:4}
+/* fixed is the safe green here too; cyan stays reserved for verified */
+.showcase .show-chip.ok .hud-dot{background:var(--safe);box-shadow:0 0 8px var(--safe)}
+.showcase .show-chip.ok b{color:var(--safe-light)}
+.show-big{position:absolute;left:50%;top:44%;z-index:4;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;display:grid;place-items:center;padding:0;cursor:pointer;
+  background:rgba(7,6,5,.62);border:1px solid rgba(219,180,152,.5);color:var(--gold-hot);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:border-color .35s var(--ease),transform .35s var(--ease)}
+.show-big:hover{border-color:var(--gold);transform:scale(1.04)}
+.show-big svg{width:26px;height:26px;margin-left:4px}
+.show-big[hidden],.show-note[hidden]{display:none}
+/* legibility layer 3: a floor of shade under the controls, as under the hero's captions */
+.show-shade{position:absolute;inset:0;z-index:3;pointer-events:none;background:
+  linear-gradient(to top,rgba(7,6,5,.95) 0%,rgba(7,6,5,.9) 22%,rgba(7,6,5,.66) 31%,rgba(7,6,5,.3) 38%,rgba(7,6,5,0) 46%),
+  radial-gradient(ellipse 95% 90% at 50% 42%,transparent 62%,rgba(7,6,5,.62) 100%)}
+.show-ui{position:absolute;left:0;right:0;bottom:0;z-index:5;padding:0 var(--pad) clamp(18px,3.5vh,36px)}
+.show-ui-in{max-width:var(--maxw);margin:0 auto}
+.show-ui .kicker{color:var(--gold);margin:0 0 6px}
+.show-title{font-size:clamp(26px,3.2vw,40px);font-weight:200;max-width:26ch;text-shadow:var(--tshadow)}
+.show-sub{margin:6px 0 14px;max-width:64ch;color:var(--text-2);font-size:clamp(14px,1.15vw,16px);line-height:1.5;text-shadow:var(--tshadow)}
+.show-bar{display:flex;align-items:center;gap:14px}
+.show-play{flex:0 0 44px;width:44px;height:44px;display:grid;place-items:center;padding:0;cursor:pointer;
+  background:rgba(7,6,5,.55);border:1px solid var(--line-interactive);color:var(--text);transition:border-color .35s var(--ease),color .35s var(--ease)}
+.show-play:hover{border-color:var(--gold);color:var(--gold-hot)}
+.show-play svg{width:16px;height:16px}
+.show-play .i-pause,.showcase.playing .show-play .i-play{display:none}
+.showcase.playing .show-play .i-pause{display:block}
+.show-track{position:relative;flex:1;min-width:0;height:44px;cursor:pointer;touch-action:none}
+.show-rail{position:absolute;left:0;right:0;top:50%;height:2px;margin-top:-1px;background:rgba(242,237,230,.2);overflow:hidden}
+.show-fill{position:absolute;inset:0;background:linear-gradient(90deg,var(--gold),var(--safe));transform:scaleX(0);transform-origin:0 50%}
+.show-tick{position:absolute;top:50%;width:1px;height:10px;margin-top:-5px;background:rgba(242,237,230,.5);pointer-events:none}
+.show-knob{position:absolute;left:0;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--gold-hot);box-shadow:0 0 0 4px rgba(219,180,152,.2);pointer-events:none}
+.show-time{flex:0 0 auto;margin:0;min-width:9.5ch;text-align:right;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--text-2);text-shadow:var(--tshadow)}
+.show-stages{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.show-stages>li{flex:0 0 auto}
+.show-stage{min-height:36px;padding:7px 12px;white-space:nowrap;cursor:pointer;background:rgba(7,6,5,.6);border:1px solid var(--line);color:var(--text-2);
+  font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;transition:color .35s var(--ease),border-color .35s var(--ease)}
+.show-stage b{font-weight:500;color:var(--gold);margin-right:7px}
+.show-stage:hover{color:var(--text);border-color:var(--line-interactive)}
+.show-stage[aria-current="step"]{color:var(--gold-hot);border-color:var(--gold)}
+.show-stage.is-fixed[aria-current="step"]{color:var(--safe-light);border-color:var(--safe)}
+.show-note{margin:10px 0 0;font-family:var(--mono);font-size:12px;letter-spacing:.04em;color:var(--alert)}
+.showcase.failed .show-bar,.showcase.failed .show-stages{opacity:.45;pointer-events:none}
+/* phones and portrait tablets: the video sits whole at the top and the controls stack beneath it */
+@media (max-width:720px),(orientation:portrait) and (max-width:1024px){
+  .showcase{height:auto;overflow:visible;padding:88px 0 44px}
+  .show-media{position:relative;inset:auto;aspect-ratio:16/9}
+  .show-shade{display:none}
+  .showcase .show-chip{display:none}   /* the small video needs its corner; the active stage button names the stage */
+  .show-big{top:50%;width:64px;height:64px;margin:-32px 0 0 -32px}
+  .show-ui{position:relative;padding:18px var(--pad) 0}
+  .show-stage{min-height:40px;flex:0 0 auto}
+  .show-stages{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
+}
+
+/* ============================================================
+   SECTIONS
+   ============================================================ */
+/* 1. the statement: centred, single column, no cards */
+.statement{text-align:center}
+.statement h2{max-width:16ch;margin:0 auto;font-size:clamp(32px,5.6vw,66px)}
+.statement .lede{margin:30px auto 0;text-align:left;max-width:58ch}
+.statement-rule{width:1px;height:70px;background:linear-gradient(transparent,var(--gold-deep),transparent);margin:0 auto 44px}
+
+/* 2. the loop: four equal cards */
+.loop-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);margin-top:52px}
+.stage-card{background:var(--canvas-2);padding:30px 26px 34px;position:relative;transition:background .5s var(--ease)}
+.stage-card:hover{background:var(--panel)}
+.stage-num{font-family:var(--mono);font-size:11px;color:var(--gold-deep);letter-spacing:.18em;margin:0}
+.stage-card h3{margin:16px 0 12px}
+.stage-card p:not(.stage-num){font-size:14.5px;color:var(--text-2);margin:0;line-height:1.62}
+.stage-noise{margin-top:22px;height:26px;width:100%}
+.stage-noise rect{fill:var(--gold-deep);opacity:.5}
+.stage-card:last-child .stage-noise rect{fill:var(--verify);opacity:.55}
+.stage-card:last-child .stage-num{color:var(--verify)}
+.statrow{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-top:0}
+.statrow div{flex:1 1 140px;padding:22px 24px;border-right:1px solid var(--line);background:var(--canvas-2)}
+.statrow div:last-child{border-right:0}
+.statnum{font-family:var(--display);font-weight:200;font-size:clamp(30px,3.4vw,42px);line-height:1;color:var(--text);margin:0}
+.statlab{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-muted);margin:9px 0 0}
+
+/* 3. the topology: the signature, a full-bleed dark stage */
+.map-sec{background:var(--void);border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden}
+.map-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:26px}
+.map-canvas{position:relative;margin-top:46px;background:radial-gradient(ellipse 60% 60% at 38% 45%,rgba(40,26,16,.5),transparent 70%);overflow-x:auto;overflow-y:hidden}
+.map-svg{display:block;width:100%;min-width:880px;height:auto}
+.edge{fill:none;stroke:var(--line-interactive);stroke-width:1.15;opacity:.75;stroke-dasharray:var(--len);stroke-dashoffset:var(--len);transition:stroke-dashoffset 1.5s var(--ease),stroke .8s var(--ease),opacity .8s var(--ease)}
+.map-canvas.in .edge{stroke-dashoffset:0}
+.edge.hot{stroke:var(--gold);opacity:.95}
+.edge.done{stroke:var(--verify);opacity:.95}
+.joint{fill:var(--text-2);opacity:0;transition:opacity .5s var(--ease) .9s}
+.map-canvas.in .joint{opacity:.75}
+.spark{fill:var(--gold-hot);opacity:0;transition:opacity .8s var(--ease) 1.1s}
+.map-canvas.in .spark{opacity:.85}
+@keyframes travel{from{offset-distance:0%}to{offset-distance:100%}}
+
+.node-card{opacity:0;transition:opacity .7s var(--ease)}
+.map-canvas.in .node-card{opacity:1}
+.node-card rect.body{fill:var(--panel);stroke:var(--line);stroke-width:1}
+.node-card.alert rect.body{stroke:rgba(229,127,129,.5)}
+.node-card text.nm{fill:var(--text);font-family:var(--body);font-size:12.5px}
+.node-card text.mt{fill:var(--text-muted);font-family:var(--mono);font-size:10px;letter-spacing:.06em}
+.node-card text.sv{font-family:var(--mono);font-size:10px;letter-spacing:.08em;fill:var(--alert)}
+.node-card .gauge-bg{fill:none;stroke:var(--line);stroke-width:2}
+.node-card .gauge-fg{fill:none;stroke:var(--gold-deep);stroke-width:2;stroke-linecap:round}
+
+#holdNode rect.body{stroke:var(--alert);stroke-width:1.4;filter:drop-shadow(0 0 16px rgba(229,127,129,.22))}
+#holdNode.s1 rect.body,#holdNode.s2 rect.body{stroke:var(--gold);filter:drop-shadow(0 0 18px rgba(219,180,152,.28))}
+#holdNode.s3 rect.body{stroke:var(--verify);filter:drop-shadow(0 0 22px rgba(107,207,242,.35))}
+#holdNode rect.fill{fill:var(--gold);opacity:.14}
+#holdNode.s3 rect.fill{fill:var(--verify);opacity:.16}
+#holdNode text.state{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;fill:var(--alert)}
+#holdNode.s1 text.state,#holdNode.s2 text.state{fill:var(--gold)}
+#holdNode.s3 text.state{fill:var(--verify)}
+#holdNode.s1 .gauge-fg,#holdNode.s2 .gauge-fg{stroke:var(--gold)}
+#holdNode.s3 .gauge-fg{stroke:var(--verify)}
+.holdbtn{cursor:pointer}
+.holdbtn:focus-visible rect.body{stroke:var(--gold-hot);stroke-width:2}
+.hold-hint{display:flex;align-items:center;gap:12px;margin:26px 0 0;flex-wrap:wrap;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-muted)}
+.hold-hint .pip{width:9px;height:9px;border:1px solid var(--gold);animation:pip 2.4s var(--ease-soft) infinite;flex:0 0 9px}
+@keyframes pip{0%,100%{opacity:.3;transform:scale(.8)}50%{opacity:1;transform:scale(1)}}
+.hold-done{color:var(--verify);opacity:0;transition:opacity .6s var(--ease)}
+.hold-done.on{opacity:1}
+
+/* 4. the rules: two mono columns, no cards */
+.rules-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(30px,5vw,72px);margin-top:52px}
+.rule-head{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.rule-head h3{font-size:19px}
+.sev{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;padding:3px 9px;border:1px solid;white-space:nowrap}
+.sev-crit{color:var(--alert);border-color:rgba(229,127,129,.45)}
+.sev-high{color:var(--gold);border-color:rgba(219,180,152,.45)}
+.rules-grid ul{list-style:none;margin:0;padding:0}
+.rules-grid li{
+  font-family:var(--mono);font-size:13px;color:var(--text-2);
+  padding:13px 0 13px 20px;border-bottom:1px solid rgba(43,40,38,.6);position:relative;
+  transition:color .4s var(--ease),padding-left .4s var(--ease);word-break:break-word;
+}
+.rules-grid li::before{content:"";position:absolute;left:0;top:20px;width:7px;height:1px;background:var(--gold-deep);transition:width .4s var(--ease),background .4s var(--ease)}
+.rules-grid li:hover{color:var(--text);padding-left:26px}
+.rules-grid li:hover::before{width:13px;background:var(--gold)}
+
+/* 5. the fixes: asymmetric split, tabs and a real diff */
+.fix-split{display:grid;grid-template-columns:.85fr 1.15fr;gap:clamp(28px,4vw,56px);margin-top:48px;align-items:start}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.tab{background:transparent;border:1px solid var(--line);color:var(--text-muted);padding:8px 14px;font-family:var(--mono);font-size:11px;letter-spacing:.08em;cursor:pointer;transition:all .35s var(--ease)}
+.tab:hover{border-color:var(--line-interactive);color:var(--text)}
+.tab[aria-selected="true"]{border-color:var(--gold);color:var(--gold-hot);background:rgba(219,180,152,.09)}
+.vlist{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.vlist li{padding:15px 2px;border-bottom:1px solid var(--line);display:flex;gap:14px;align-items:baseline}
+.vlist .vi{font-family:var(--mono);font-size:10.5px;color:var(--gold-deep);flex:0 0 24px}
+.vlist .vt{font-size:14.5px;color:var(--text)}
+.vlist .vs{display:block;font-size:13px;color:var(--text-muted);margin-top:3px;line-height:1.55}
+/* ligatures off: a security diff has to show the literal characters, not a
+   glyph standing in for !== */
+.code{background:var(--void);border:1px solid var(--line);padding:20px 22px;font-family:var(--mono);font-size:12.5px;line-height:1.85;overflow-x:auto;font-variant-ligatures:none;-webkit-font-feature-settings:"liga" 0,"calt" 0;font-feature-settings:"liga" 0,"calt" 0}
+.code .fn{color:var(--text-muted);display:block;margin-bottom:12px;font-size:11px;letter-spacing:.06em}
+.code .del{color:var(--alert);display:block;white-space:pre-wrap}
+/* the patch is gold, not cyan: cyan is reserved for "verified" and nothing else */
+.code .add{color:var(--gold);display:block;white-space:pre-wrap}
+.code .ctx{color:var(--text-muted);display:block;white-space:pre-wrap}
+
+/* 6. the receipt: off-centre document */
+.receipt-sec .wrap{display:grid;grid-template-columns:1fr .9fr;gap:clamp(30px,5vw,70px);align-items:center}
+.receipt{border:1px solid var(--line);background:var(--panel);position:relative}
+.receipt-top{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 20px;border-bottom:1px solid var(--line);background:var(--canvas-2)}
+.receipt-top span{font-family:var(--mono);font-size:10.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--text-muted)}
+.pill{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;padding:4px 11px;border:1px solid rgba(107,207,242,.45);color:var(--verify);white-space:nowrap}
+.receipt dl{margin:0;padding:8px 20px 18px}
+.receipt div.row{display:flex;justify-content:space-between;gap:20px;padding:11px 0;border-bottom:1px solid rgba(43,40,38,.55)}
+.receipt div.row:last-child{border-bottom:0}
+.receipt dt{font-family:var(--mono);font-size:11.5px;color:var(--text-muted);letter-spacing:.04em}
+.receipt dd{margin:0;font-family:var(--mono);font-size:11.5px;color:var(--text-2);text-align:right;word-break:break-all}
+.receipt dd.ok{color:var(--verify)}
+
+/* 7. ship: two wide panels */
+.ship-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);margin-top:48px}
+.ship-panel{background:var(--canvas-2);padding:clamp(28px,3.4vw,44px);transition:background .5s var(--ease)}
+.ship-panel:hover{background:var(--panel)}
+.ship-panel h3{margin:0 0 14px}
+.ship-panel p{color:var(--text-2);font-size:15px;margin:0 0 22px}
+.ship-panel ul{list-style:none;margin:0;padding:0}
+.ship-panel li{font-family:var(--mono);font-size:12px;color:var(--text-muted);padding:8px 0 8px 18px;position:relative;word-break:break-word}
+.ship-panel li::before{content:"";position:absolute;left:0;top:15px;width:5px;height:5px;background:var(--gold-deep)}
+
+/* 8. local: narrow, quiet, centred */
+.local-sec{text-align:center}
+.local-sec .wrap{max-width:640px}
+.local-sec .lede{margin-left:auto;margin-right:auto;text-align:center}
+.local-sec .kicker{justify-content:center}
+.term{margin-top:36px;text-align:left;background:var(--void);border:1px solid var(--line);font-family:var(--mono);font-size:12.5px;line-height:2;padding:20px 22px;overflow-x:auto}
+.term>span{display:block;white-space:pre}
+.term .p{color:var(--gold-deep)}
+.term .o{color:var(--text-muted)}
+.term .p .o{display:inline}
+
+/* 9. faq */
+.faq-list{margin-top:44px;border-top:1px solid var(--line)}
+.faq-item{border-bottom:1px solid var(--line)}
+.faq-q{
+  width:100%;background:transparent;border:0;text-align:left;cursor:pointer;
+  padding:24px 44px 24px 0;position:relative;
+  font-family:var(--display);font-weight:300;font-size:clamp(17px,1.85vw,21px);color:var(--text);
+  transition:color .35s var(--ease);
+}
+.faq-q:hover{color:var(--gold-hot)}
+.faq-q::after{content:"";position:absolute;right:8px;top:50%;width:11px;height:1px;background:var(--gold)}
+.faq-q::before{content:"";position:absolute;right:8px;top:50%;width:11px;height:1px;background:var(--gold);transform:rotate(90deg);transition:transform .4s var(--ease),opacity .4s var(--ease)}
+.faq-item.open .faq-q::before{transform:rotate(0);opacity:0}
+.faq-a{max-height:0;overflow:hidden;transition:max-height .55s var(--ease)}
+.faq-a p{margin:0 0 26px;color:var(--text-2);max-width:68ch;font-size:15px}
+
+/* 10. the close */
+.start-sec{text-align:center;border-top:1px solid var(--line);background:linear-gradient(180deg,var(--canvas),var(--void))}
+.start-sec .wrap{max-width:660px}
+.start-sec .kicker{justify-content:center}
+.start-sec .lede{margin-left:auto;margin-right:auto}
+.form{display:flex;gap:12px;margin-top:36px;flex-wrap:wrap;justify-content:center}
+.form input{flex:1 1 280px;background:var(--panel);border:1px solid var(--line-interactive);color:var(--text);padding:14px 16px;font-family:var(--body);font-size:15px;min-width:0;transition:border-color .35s var(--ease)}
+.form input:focus{border-color:var(--gold);outline:none}
+.form input::placeholder{color:var(--text-muted)}
+.formnote{margin-top:18px;color:var(--text-muted);font-size:13px;font-family:var(--mono);letter-spacing:.03em}
+.formok{margin-top:22px;color:var(--verify);font-family:var(--mono);font-size:13px;letter-spacing:.06em;opacity:0;transition:opacity .5s var(--ease)}
+.formok.on{opacity:1}
+.altpath{margin-top:30px;font-size:14px;color:var(--text-2)}
+.altpath a{color:var(--gold);border-bottom:1px solid var(--gold-deep);padding-bottom:1px}
+.altpath a:hover{color:var(--gold-hot)}
+
+footer{border-top:1px solid var(--line);padding:46px var(--pad);background:var(--void);position:relative;z-index:1}
+footer .wrap{display:flex;flex-wrap:wrap;gap:22px;justify-content:space-between;align-items:center}
+footer p{margin:0;font-family:var(--mono);font-size:11px;color:var(--text-muted);letter-spacing:.04em;line-height:2}
+
+/* 11. the flow: the six-stage walkthrough standing in the hero's place.
+   Cards, type, buttons and code blocks are the page's own. State colours:
+   gold stamps, --flow-active on the stage in focus, --alert vulnerable, --safe fixed. */
+.flow-sec{padding-top:clamp(120px,16vh,172px)}
+.flow{--flow-active:var(--verify);--flow-card-w:384px;--flow-gap:64px;--flow-inv:1;margin-top:48px}
+.flow-eyebrow{text-transform:none;letter-spacing:.02em;font-size:12.5px;color:var(--gold);min-height:1.7em}
+.flow-caret{display:inline-block;width:7px;height:1.05em;margin-left:3px;vertical-align:-.16em;background:var(--gold);animation:flowblink 1.05s steps(1) infinite}
+.flow-caret[data-done="true"]{opacity:.45}
+@keyframes flowblink{50%{opacity:0}}
+
+.flow-frame{
+  position:relative;height:clamp(460px,64vh,640px);border:1px solid var(--line);overflow:hidden;overflow:clip;
+  background:radial-gradient(ellipse 60% 70% at 50% 42%,rgba(219,180,152,.1),transparent 70%),radial-gradient(ellipse 60% 60% at 38% 45%,rgba(40,26,16,.5),transparent 70%),var(--void);
+  box-shadow:0 30px 90px rgba(0,0,0,.7);
+}
+.flow-frame.ticked::before,.flow-frame.ticked::after{z-index:2}
+.flow-track{position:absolute;top:0;left:0;display:flex;align-items:stretch;gap:var(--flow-gap);width:max-content;margin:0;padding:0;list-style:none;transform-origin:0 0;will-change:transform}
+.flow-track[data-orient="col"]{flex-direction:column;align-items:flex-start}
+.flow-track[data-ready="true"]{transition:transform .9s var(--ease)}
+.flow-item{position:relative;flex:none;display:flex;width:var(--flow-card-w);transition:opacity .5s var(--ease)}
+.flow-item[data-state="next"]{opacity:.34}
+
+/* connectors: card n points at card n+1 and lights once the sequence has passed it.
+   weights are scaled back up as the camera pulls out, so the chain stays visible */
+.flow-item:not(:last-child)::before{
+  content:"";position:absolute;top:50%;left:100%;width:var(--flow-gap);height:calc(1.5px*var(--flow-inv));transform:translateY(-50%);
+  background-color:var(--line-interactive);background-image:linear-gradient(90deg,var(--gold),var(--safe));
+  background-repeat:no-repeat;background-size:0% 100%;transition:background-size .7s var(--ease);
+}
+.flow-item:not(:last-child)::after{
+  content:"";position:absolute;top:50%;left:calc(100% + var(--flow-gap) - 3px);width:calc(9px*var(--flow-inv));height:calc(9px*var(--flow-inv));
+  border-top:calc(1.5px*var(--flow-inv)) solid var(--line-interactive);border-right:calc(1.5px*var(--flow-inv)) solid var(--line-interactive);
+  transform:translate(-100%,-50%) rotate(45deg);transition:border-color .4s var(--ease) .3s;
+}
+.flow-item[data-state="done"]::before{background-size:100% 100%}
+.flow-item[data-state="done"]::after{border-color:var(--safe)}
+.flow-track[data-orient="col"] .flow-item:not(:last-child)::before{top:100%;left:50%;width:calc(1.5px*var(--flow-inv));height:var(--flow-gap);transform:translateX(-50%);background-image:linear-gradient(180deg,var(--gold),var(--safe));background-size:100% 0%}
+.flow-track[data-orient="col"] .flow-item[data-state="done"]::before{background-size:100% 100%}
+.flow-track[data-orient="col"] .flow-item:not(:last-child)::after{top:calc(100% + var(--flow-gap) - 3px);left:50%;transform:translate(-50%,-100%) rotate(135deg)}
+
+/* the stage cards: the loop section's card, made into a button */
+.flow-card{
+  position:relative;flex:1;display:flex;flex-direction:column;gap:14px;width:100%;min-height:56px;margin:0;padding:22px;
+  text-align:left;background:var(--canvas-2);border:1px solid var(--line);color:var(--text);cursor:pointer;
+  transition:background .5s var(--ease),border-color .4s var(--ease),box-shadow .4s var(--ease);
+}
+.flow-card:hover{background:var(--panel)}
+.flow-item[data-state="done"] .flow-card{border-color:rgba(61,154,106,.4)}
+.flow-card[data-active="true"]{background:var(--panel);border-color:var(--flow-active);box-shadow:0 0 0 calc(1px*var(--flow-inv)) var(--flow-active),0 0 36px color-mix(in srgb,var(--flow-active) 18%,transparent)}
+.flow-card:focus-visible{outline:calc(2px*var(--flow-inv)) solid var(--gold);outline-offset:calc(4px*var(--flow-inv));border-radius:0}
+.flow-card-head{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;align-items:start;min-height:56px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.flow-stamp{color:var(--gold);line-height:1.9}
+.flow-card-name{display:grid;gap:3px}
+.flow-card-name b{font-family:var(--display);font-weight:600;font-size:15px;letter-spacing:.04em}
+.flow-card-name span{font-size:13.5px;color:var(--text-2);line-height:1.5}
+.flow-card-copy{display:grid;gap:8px}
+.flow-card-title{font-family:var(--display);font-weight:300;font-size:19px;line-height:1.2;color:var(--text)}
+.flow-card-body{font-size:13.5px;color:var(--text-2);line-height:1.62}
+
+/* the mocks: the fixes section's code block, at card scale */
+.flow-mock{
+  display:flex;flex-direction:column;margin-top:auto;background:var(--void);border:1px solid var(--line);
+  font-family:var(--mono);font-size:10.5px;line-height:1.7;color:var(--text-2);overflow:hidden;
+  font-variant-ligatures:none;-webkit-font-feature-settings:"liga" 0,"calt" 0;font-feature-settings:"liga" 0,"calt" 0;
+}
+.flow-bar{display:flex;justify-content:space-between;gap:10px;padding:7px 10px;border-bottom:1px solid var(--line);background:var(--canvas-2);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted)}
+.flow-bar-l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:none;letter-spacing:.04em}
+.flow-bar-r{flex:none}
+.flow-bar-r[data-tone="safe"]{color:var(--safe)}
+.flow-bar-r[data-tone="scan"]{color:var(--gold)}
+.flow-lines{display:block;padding:8px 0}
+.flow-line{display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px;padding:0 10px;white-space:pre}
+.flow-ln{color:var(--text-muted);opacity:.6;text-align:right}
+.flow-src{overflow:hidden;color:var(--text-2)}
+.flow-line[data-mark="vuln"],.flow-line[data-mark="del"]{background:rgba(229,127,129,.12);box-shadow:inset 2px 0 var(--alert)}
+.flow-line[data-mark="safe"],.flow-line[data-mark="add"]{background:rgba(61,154,106,.14);box-shadow:inset 2px 0 var(--safe)}
+.flow-line[data-mark="del"] .flow-ln{color:var(--alert);opacity:1}
+.flow-line[data-mark="add"] .flow-ln{color:var(--safe);opacity:1}
+.tk-key{color:var(--gold)}
+.tk-fn{color:var(--text)}
+.tk-str,.tk-num{color:var(--gold-hot)}
+.flow-foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;border-top:1px solid var(--line)}
+.flow-foot-stack{flex-direction:column;align-items:flex-start}
+.flow-chip{font-size:9px;padding:2px 7px;letter-spacing:.12em;color:var(--text-2);border-color:var(--line-interactive)}
+.flow-chip[data-tone="vuln"]{color:var(--alert);border-color:rgba(229,127,129,.45)}
+.flow-chip[data-tone="safe"]{color:var(--safe);border-color:rgba(61,154,106,.55)}
+.flow-chip[data-tone="wait"]{color:var(--gold);border-color:rgba(219,180,152,.45)}
+.flow-keep{color:var(--text-muted);font-size:10px}
+.flow-summary{font-family:var(--body);font-size:11.5px;line-height:1.5;color:var(--text-2);white-space:normal}
+
+.flow-tree{position:relative;display:block;padding:8px 0;overflow:hidden}
+.flow-tree-row{display:flex;justify-content:space-between;gap:8px;padding:1px 10px 1px calc(10px + var(--depth,0)*14px)}
+.flow-tree-row[data-dir="true"] .flow-tree-name{color:var(--text-muted)}
+.flow-tree-row[data-dir="true"] .flow-tree-name::after{content:"/"}
+.flow-tree-row[data-flag="true"]{background:rgba(229,127,129,.1);box-shadow:inset 2px 0 var(--alert)}
+.flow-tree-row[data-flag="true"] .flow-tree-name{color:var(--text)}
+.flow-tree-flag{color:var(--alert)}
+.flow-tree-flag::before{content:"";display:inline-block;width:5px;height:5px;margin-right:6px;border-radius:50%;background:var(--alert);box-shadow:0 0 7px var(--alert);vertical-align:1px}
+.flow-scanline{position:absolute;left:0;right:0;top:-26px;height:26px;border-bottom:1px solid var(--gold);background:linear-gradient(180deg,transparent,rgba(219,180,152,.14));opacity:0;pointer-events:none}
+.flow-item[data-state="active"] .flow-scanline{animation:flowscan 2.6s var(--ease-soft) infinite}
+@keyframes flowscan{0%{top:-26px;opacity:0}15%,85%{opacity:1}100%{top:100%;opacity:0}}
+
+.flow-finding{display:grid;gap:4px;padding:9px 10px;border-top:1px solid var(--line);background:rgba(229,127,129,.05)}
+.flow-finding-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.flow-finding-top b{font-family:var(--body);font-weight:500;font-size:11.5px;color:var(--text)}
+.flow-finding .sev{font-size:9px;padding:2px 7px}
+.flow-finding-meta{display:flex;flex-wrap:wrap;gap:12px;color:var(--text-muted)}
+.flow-finding-note{font-family:var(--body);font-size:11.5px;line-height:1.5;color:var(--text-2)}
+
+.flow-files{display:grid;gap:2px;padding:8px 10px}
+.flow-file{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:8px;align-items:center}
+.flow-file-dot{width:5px;height:5px;background:var(--safe);box-shadow:0 0 7px rgba(61,154,106,.7)}
+.flow-file-path{color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.flow-file-stat{color:var(--safe)}
+.flow-orig{margin-top:4px;color:var(--text-muted)}
+.flow-orig::before{content:"";display:inline-block;width:7px;height:7px;margin-right:9px;border:1px solid var(--text-muted);vertical-align:0}
+.flow-log{display:grid;gap:1px;padding:8px 10px;border-top:1px solid var(--line)}
+.flow-log-head{color:var(--gold);margin-bottom:2px}
+.flow-log-row{display:grid;grid-template-columns:minmax(0,1.2fr) auto minmax(0,1fr);gap:8px}
+.flow-log-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.flow-log-row span:nth-child(2){color:var(--text-muted)}
+
+.flow-regen{display:grid;gap:7px;padding:10px}
+.flow-regen-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.flow-regen code{font:inherit;color:var(--text)}
+.flow-field-label{font-family:var(--body);font-size:10.5px;color:var(--text-muted)}
+.flow-field{display:block;padding:7px 9px;border:1px solid var(--line-interactive);background:var(--panel);color:var(--text);font-family:var(--body);font-size:11.5px;line-height:1.4}
+.flow-item[data-state="active"] .flow-field{border-color:var(--gold)}
+.flow-field .flow-caret{width:1px;margin-left:2px}
+.flow-action{display:inline-flex;padding:4px 10px;background:var(--gold);color:#1B1410;font-family:var(--display);font-weight:600;font-size:9.5px;letter-spacing:.09em;text-transform:uppercase}
+
+/* the closing beat */
+.flow-done{position:absolute;left:0;right:0;bottom:22px;z-index:3;display:grid;justify-items:center;padding:0 20px;text-align:center;pointer-events:none}
+.flow-done-in{display:grid;justify-items:center;gap:8px;animation:flowdone .9s var(--ease) both}
+.flow-done-word{display:inline-flex;align-items:center;gap:14px;font-family:var(--display);font-weight:300;font-size:clamp(36px,5vw,56px);line-height:1;letter-spacing:.02em;color:var(--safe);text-shadow:0 0 18px rgba(61,154,106,.6),0 0 46px rgba(61,154,106,.32)}
+.flow-done-word::before{content:"";width:.3em;height:.3em;background:var(--safe);box-shadow:0 0 16px rgba(61,154,106,.85)}
+.flow-done-line{font-family:var(--mono);font-size:11.5px;letter-spacing:.06em;color:var(--text-2);max-width:52ch}
+@keyframes flowdone{from{opacity:0;transform:translateY(12px) scale(.96);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+
+.flow-controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin-top:18px}
+.flow-controls .btn[aria-disabled="true"]{opacity:.4;cursor:default;transform:none;box-shadow:none;background:transparent;border-color:var(--line-interactive);color:var(--text)}
+.flow-play{min-width:92px}
+.flow-progress{position:relative;flex:1 1 160px;height:2px;margin:0 8px;background:var(--line);overflow:hidden}
+.flow-progress-fill{position:absolute;inset:0;background:linear-gradient(90deg,var(--gold),var(--safe));transform:scaleX(0);transform-origin:0 50%;transition:transform .45s var(--ease)}
+.flow[data-playing="true"] .flow-progress-fill{transition:none}
+.flow-count{margin:0;font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--text-muted)}
+.flow-count b{font-weight:400;color:var(--gold)}
+
+/* narrow frames zoom the chain small, so the stage in focus is repeated at reading size */
+.flow-now{display:none;margin-top:20px;padding:18px 20px;border:1px solid var(--line);background:var(--canvas-2)}
+.flow[data-orient="col"] .flow-now{display:grid;gap:8px}
+.flow-now p{margin:0}
+.flow-now-head{display:flex;align-items:baseline;gap:12px}
+.flow-now-head b{font-family:var(--display);font-weight:600;font-size:15px;letter-spacing:.04em}
+.flow-now-title{font-family:var(--display);font-weight:300;font-size:19px;line-height:1.2}
+.flow-now-body{color:var(--text-2);font-size:14.5px;line-height:1.62}
+
+@media (max-width:720px){
+  .flow{margin-top:36px}
+  .flow-frame{height:min(640px,76vh);height:min(640px,76svh);min-height:440px}
+}
+/* no typing, no camera move, no autoplay (the script); "Fixed" still lands, just still */
+@media (prefers-reduced-motion: reduce){
+  .flow-track[data-ready="true"],.flow-item,.flow-card,.flow-progress-fill,.flow-item::before,.flow-item::after{transition:none}
+  .flow-scanline{animation:none;opacity:0}
+  .flow-caret{animation:none;opacity:.5}
+  .flow-done-in{animation:none}
+}
+
+/* ---------- entrances ---------- */
+.rv .part{opacity:0;transform:translateY(18px);transition:opacity .8s var(--ease),transform .8s var(--ease)}
+.rv.in .part{opacity:1;transform:none}
+.rv.in .part:nth-child(1){transition-delay:0ms}
+.rv.in .part:nth-child(2){transition-delay:90ms}
+.rv.in .part:nth-child(3){transition-delay:180ms}
+.rv.in .part:nth-child(4){transition-delay:270ms}
+.rv.in .part:nth-child(5){transition-delay:360ms}
+/* retire the stagger once the entrance is done, or every later hover lags forever.
+   this selector has to out-specify the :nth-child rules above */
+.rv.done .part,.rv.done .part:nth-child(n){transition-delay:0ms}
+
+/* ---------- responsive ---------- */
+@media (max-width:1100px){
+  .rail{display:none}
+  .loop-grid{grid-template-columns:1fr 1fr}
+  .receipt-sec .wrap{grid-template-columns:1fr}
+  .fix-split{grid-template-columns:1fr}
+}
+@media (max-width:900px){
+  .navlinks{display:none}
+  .nav .btn-sm{white-space:nowrap}
+  .rules-grid{grid-template-columns:1fr}
+  .ship-grid{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+  .nav .btn-sm{display:none}
+  .loop-grid{grid-template-columns:1fr}
+  .statrow div{flex:1 1 50%;border-bottom:1px solid var(--line)}
+}
+@media (max-height:560px){ .rail,.cue,.hud{display:none} }
+@media (pointer:coarse){
+  .btn{min-height:44px}
+  .faq-q{min-height:44px}
+  .tab{min-height:44px;display:inline-flex;align-items:center;justify-content:center}
+}
+
+/* ============================================================
+   THE FIVE STATIC-HERO GATES
+   Character-for-character identical to the GATES array in JS.
+   Change one, change both.
+   ============================================================ */
+@media (max-width: 720px){ .hero{display:none} .hero-static{display:grid} }
+@media (orientation: portrait) and (max-width: 1024px){ .hero{display:none} .hero-static{display:grid} }
+@media (orientation: portrait) and (pointer: coarse){ .hero{display:none} .hero-static{display:grid} }
+@media (orientation: landscape) and (pointer: coarse) and (max-height: 560px){ .hero{display:none} .hero-static{display:grid} }
+@media (prefers-reduced-motion: reduce){ .hero{display:none} .hero-static{display:grid} }
+
+/* ---------- reduced motion, honoured completely ---------- */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{
+    animation-duration:.001ms !important;animation-iteration-count:1 !important;
+    transition-duration:.001ms !important;transition-delay:0ms !important;scroll-behavior:auto !important;
+  }
+  .rv .part{opacity:1;transform:none}
+  .map-canvas .edge{stroke-dashoffset:0}
+  .map-canvas .joint{opacity:.75}
+  .map-canvas .spark{opacity:.85}
+  .map-canvas .node-card{opacity:1}
+}
+/* hidden tabs stop everything, pseudo-elements included */
+body.paused *,body.paused *::before,body.paused *::after{animation-play-state:paused !important}
+</style>
+<noscript><style>
+  /* without JS the entrance drives never run, so show every final state */
+  .rv .part{opacity:1;transform:none}
+  .map-canvas .edge{stroke-dashoffset:0}
+  .map-canvas .joint{opacity:.75}
+  .map-canvas .node-card{opacity:1}
+  .hero{display:none}.hero-static{display:grid}
+  /* the walkthrough is drawn by script, so without it the page opens on the statement */
+  .flow-sec{display:none}
+  /* the players are driven by script: without it each showcase offers the browser's own player */
+  .showcase{height:auto;overflow:visible;padding:88px 0 44px}
+  .show-media{position:relative;inset:auto;aspect-ratio:16/9}
+  .show-shade,.show-bar,.show-stages,.show-chip,.show-media .ring{display:none}
+  .show-native{position:absolute;inset:0;width:100%;height:100%;z-index:6;display:block;background:var(--void)}
+  .show-ui{position:relative;padding:18px var(--pad) 0}
+</style></noscript>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="env" aria-hidden="true">
+  <div class="env-glow"></div>
+  <svg class="env-dust" viewBox="0 0 100 100" preserveAspectRatio="none">
+    <circle cx="8"  cy="100" r=".16" style="animation-duration:44s;animation-delay:-3s"/>
+    <circle cx="19" cy="100" r=".1"  style="animation-duration:61s;animation-delay:-19s"/>
+    <circle cx="27" cy="100" r=".2"  style="animation-duration:52s;animation-delay:-31s"/>
+    <circle cx="38" cy="100" r=".12" style="animation-duration:68s;animation-delay:-8s"/>
+    <circle cx="46" cy="100" r=".17" style="animation-duration:49s;animation-delay:-25s"/>
+    <circle cx="55" cy="100" r=".1"  style="animation-duration:73s;animation-delay:-41s"/>
+    <circle cx="63" cy="100" r=".19" style="animation-duration:56s;animation-delay:-13s"/>
+    <circle cx="71" cy="100" r=".13" style="animation-duration:64s;animation-delay:-37s"/>
+    <circle cx="79" cy="100" r=".16" style="animation-duration:47s;animation-delay:-21s"/>
+    <circle cx="88" cy="100" r=".11" style="animation-duration:70s;animation-delay:-5s"/>
+    <circle cx="94" cy="100" r=".18" style="animation-duration:58s;animation-delay:-46s"/>
+  </svg>
+  <div class="env-grain"></div>
+</div>
+
+<nav class="nav" aria-label="Primary">
+  <a class="brandlink" href="#top">
+    <span class="mark" aria-hidden="true">
+      <svg viewBox="0 0 32 32" width="26" height="26"><rect x=".5" y=".5" width="31" height="31" rx="7" fill="none" stroke="#8A6A4B"/><path d="M21.5 10.6c-1.7-1.3-3.6-1.9-5.6-1.9-3 0-4.8 1.4-4.8 3.4 0 1.8 1.3 2.7 4.4 3.4 4 1 5.9 2.5 5.9 5.4 0 3.2-2.8 5.3-7 5.3-2.4 0-4.6-.8-6.4-2.1" fill="none" stroke="#DBB498" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </span>
+    <span class="wordmark">SPECTRA</span>
+    <span class="wordsub">Remediate</span>
+  </a>
+  <ul class="navlinks">
+    <!-- <li><a href="#flow">Flow</a></li>  parked with the walkthrough section -->
+    <li><a href="#loop">The loop</a></li>
+    <li><a href="#map">The map</a></li>
+    <li><a href="#rules">Rules</a></li>
+    <li><a href="#fixes">Fixes</a></li>
+    <li><a href="#faq">Questions</a></li>
+  </ul>
+  <a class="btn btn-sm app-entry" href="http://localhost:3000/login?next=%2Fremediate">Open the console</a>
+</nav>
+
+<!-- ============ HERO: the scroll journey (the original, parked) ============
+     Replaced by the six-stage hero below, which runs on the same CSS and JS engine.
+     To restore: comment out the six-stage header and its .hero-static, remove the comment markers
+     around this header and the .hero-static below, and give the header the .hero-six data attributes for assets/hero-scrub.mp4. -->
+<!--
+<header class="hero" id="top">
+  <div class="stage">
+    <div class="rail" aria-hidden="true">
+      <ul>
+        <li><span class="rail-dot"></span>Detect</li>
+        <li><span class="rail-dot"></span>Fix</li>
+        <li><span class="rail-dot"></span>Review</li>
+        <li><span class="rail-dot"></span>Verify</li>
+      </ul>
+    </div>
+
+    <div class="console-wrap">
+      <div class="console">
+        <div class="bloom" aria-hidden="true"></div>
+        <div class="bezel">
+          <div class="poster"></div>
+          <video id="hero" preload="none" muted playsinline aria-hidden="true" tabindex="-1"></video>
+          <svg class="ring" viewBox="0 0 48 48" aria-hidden="true">
+            <circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" stroke-width="2.5"
+                    stroke-dasharray="126" style="stroke-dashoffset:var(--ld,126)"/>
+          </svg>
+          <div class="hud" id="hud" aria-hidden="true">
+            <span class="hud-dot"></span><span id="hudText">SCANNING</span> · <b id="hudNum">00</b>
+          </div>
+        </div>
+        <span class="tick tl" aria-hidden="true"></span><span class="tick tr" aria-hidden="true"></span>
+        <span class="tick bl" aria-hidden="true"></span><span class="tick br" aria-hidden="true"></span>
+      </div>
+    </div>
+
+    <div class="lane">
+      <div class="band" data-a="0" data-b="0.13" data-entrance="blur">
+        <h1><span class="vh">Finding it was never the hard part.</span><span class="soft" aria-hidden="true">Finding it was never the hard part.</span><span class="sharp" aria-hidden="true">Finding it was never the hard part.</span></h1>
+        <p class="sub">Every scanner hands you a list.</p>
+      </div>
+      <div class="band" data-a="0.16" data-b="0.30" data-entrance="depth">
+        <p class="bandline"><span class="vh">The list becomes a backlog.</span><span aria-hidden="true">The list becomes a backlog.</span></p>
+        <p class="sub">Found fast. Fixed slowly. Forgotten quietly.</p>
+      </div>
+      <div class="band" data-a="0.34" data-b="0.50" data-entrance="scatter">
+        <p class="bandline" data-split><span class="vh">So we built the other half.</span></p>
+      </div>
+      <div class="band" data-a="0.54" data-b="0.67" data-entrance="grid" data-spread="0.62">
+        <p class="bandline" data-split><span class="vh">Detect. Fix. Review. Verify.</span></p>
+        <p class="sub">One loop. It does not end at a ticket.</p>
+      </div>
+      <div class="band" data-a="0.71" data-b="0.85" data-entrance="drift">
+        <p class="bandline" data-split-words><span class="vh">You choose the fix.</span></p>
+        <p class="sub">Thirteen ways to close one hole.</p>
+      </div>
+      <div class="band" data-a="0.88" data-b="1" data-entrance="settle" data-ramp="0.05">
+        <p class="bandline" data-split-words><span class="vh">A finding is not fixed until it is proven fixed.</span></p>
+        <p class="sub">It finds the hole, writes the fix you picked, and proves it closed.</p>
+        <div class="cta"><a class="btn app-entry" href="http://localhost:3000/login?next=%2Fremediate">Open the console</a><a class="btn btn-ghost" href="#loop">See the loop</a></div>
+      </div>
+    </div>
+
+    <div class="cue" id="cue" aria-hidden="true"><span class="cue-line"></span>Scroll</div>
+  </div>
+</header>
+-->
+
+<!-- ============ the static hero, for the five gates (parked with the hero) ============ -->
+<!--
+<div class="hero-static">
+  <div class="wrap">
+    <div class="shot"><img src="assets/hero-ending.jpg" alt="The SPECTRA Remediate console showing a codebase health map, findings and verification status." width="800" height="600"></div>
+    <h1>A finding is not fixed until it is proven fixed.</h1>
+    <p class="sub">SPECTRA finds the hole in your code, writes the fix you picked, and runs the check again to prove it shut.</p>
+    <div class="cta"><a class="btn app-entry" href="http://localhost:3000/login?next=%2Fremediate">Open the console</a><a class="btn btn-ghost" href="#loop">See the loop</a></div>
+  </div>
+</div>
+-->
+
+<!-- ============ HERO: the six stages, one scroll journey ============
+     Built to the 10k-websites standard. Replaces the six-stage walkthrough cards, which are parked in comments
+     at the top of main. Full screen and framed: it runs along its own scroll timeline by itself, the reader
+     takes over by scrolling, and the stage scrollbar on the right jumps to any stage. -->
+<header class="hero hero-six" id="top" data-name="the walkthrough" data-load="eager"
+        data-video="assets/hero-six-walkthrough.mp4" data-bytes="6893702" data-poster="assets/hero-six-walkthrough-poster.jpg"
+        data-knots="[[0,0],[0.09,0.8],[0.15,1.7],[0.242,3.1],[0.302,4],[0.394,5.4],[0.454,6.3],[0.546,7.7],[0.606,8.6],[0.698,10],[0.758,10.9],[0.85,12.3],[0.91,13.2],[1,14.7]]">
+  <div class="stage">
+    <div class="console-wrap">
+      <div class="console">
+        <div class="bezel">
+          <div class="poster"></div>
+          <video class="hero-video" preload="none" muted playsinline aria-hidden="true" tabindex="-1"></video>
+          <svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="126" style="stroke-dashoffset:var(--ld,126)"/></svg>
+        </div>
+      </div>
+    </div>
+    <div class="hero-frame" aria-hidden="true"><span class="tick tl"></span><span class="tick tr"></span><span class="tick bl"></span><span class="tick br"></span></div>
+    <div class="hud" aria-hidden="true"><span class="hud-dot"></span><span class="hud-text">ANALYZE</span> · <b class="hud-num">01/06</b></div>
+
+    <div class="lane">
+      <div class="band" data-a="0" data-b="0.11" data-entrance="blur">
+        <p class="kicker band-kicker">01 · Analyze</p>
+        <h1><span class="vh">Find every line that is open to attack</span><span class="soft" aria-hidden="true">Find every line that is open to attack</span><span class="sharp" aria-hidden="true">Find every line that is open to attack</span></h1>
+        <p class="sub">Connect or upload a codebase and scan it.</p>
+      </div>
+      <div class="band" data-a="0.13" data-b="0.262" data-entrance="depth">
+        <p class="kicker band-kicker">02 · View</p>
+        <p class="bandline"><span class="vh">See exactly what was flagged, and why</span><span aria-hidden="true">See exactly what was flagged, and why</span></p>
+        <p class="sub">Read each flagged line in context.</p>
+      </div>
+      <div class="band" data-a="0.282" data-b="0.414" data-entrance="scatter">
+        <p class="kicker band-kicker">03 · Generate</p>
+        <p class="bandline" data-split><span class="vh">A fix per finding, once you say go</span></p>
+        <p class="sub">Write a minimal fix for each finding.</p>
+      </div>
+      <div class="band" data-a="0.434" data-b="0.566" data-entrance="grid" data-spread="0.62">
+        <p class="kicker band-kicker">04 · Review changes</p>
+        <p class="bandline" data-split><span class="vh">Every edit, and why it is safer</span></p>
+        <p class="sub">Check the before and after, then approve.</p>
+      </div>
+      <div class="band" data-a="0.586" data-b="0.718" data-entrance="drift">
+        <p class="kicker band-kicker">05 · Deliver</p>
+        <p class="bandline" data-split-words><span class="vh">Fixed files beside untouched originals</span></p>
+        <p class="sub">Take the fixed files as a separate set.</p>
+      </div>
+      <div class="band" data-a="0.738" data-b="0.87" data-entrance="weave" data-spread="0.5">
+        <p class="kicker band-kicker">06 · Regenerate</p>
+        <p class="bandline" data-split><span class="vh">A fresh take on the one that did not fit</span></p>
+        <p class="sub">Redo one fix without redoing the rest.</p>
+      </div>
+      <div class="band" data-a="0.89" data-b="1" data-entrance="settle" data-ramp="0.05">
+        <p class="bandline band-fixed" data-split-words><span class="vh">Fixed.</span></p>
+        <p class="sub">One line closed. Every other line left exactly as it was.</p>
+        <div class="cta"><a class="btn app-entry" href="http://localhost:3000/login?next=%2Fremediate">Open the console</a><a class="btn btn-ghost" href="#loop">See the loop</a></div>
+      </div>
+    </div>
+
+    <div class="hero-scrollbar">
+      <div class="hs-track" role="slider" tabindex="0" aria-label="Walkthrough stages" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="Stage 01 Analyze">
+        <span class="hs-fill"></span><span class="hs-thumb"></span>
+      </div>
+      <ol class="hs-marks" aria-label="Jump to a stage">
+        <li style="top:0%"><button class="hs-mark" type="button" data-p="0" aria-label="Stage 01 Analyze"><span class="hs-label">01</span></button></li>
+        <li style="top:15%"><button class="hs-mark" type="button" data-p="0.15" aria-label="Stage 02 View"><span class="hs-label">02</span></button></li>
+        <li style="top:30.2%"><button class="hs-mark" type="button" data-p="0.302" aria-label="Stage 03 Generate"><span class="hs-label">03</span></button></li>
+        <li style="top:45.4%"><button class="hs-mark" type="button" data-p="0.454" aria-label="Stage 04 Review changes"><span class="hs-label">04</span></button></li>
+        <li style="top:60.6%"><button class="hs-mark" type="button" data-p="0.606" aria-label="Stage 05 Deliver"><span class="hs-label">05</span></button></li>
+        <li style="top:75.8%"><button class="hs-mark" type="button" data-p="0.758" aria-label="Stage 06 Regenerate"><span class="hs-label">06</span></button></li>
+        <li style="top:91%"><button class="hs-mark is-fixed" type="button" data-p="0.91" aria-label="Fixed"><span class="hs-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></span></button></li>
+      </ol>
+    </div>
+  </div>
+</header>
+
+<!-- ============ the six-stage static hero, for the five gates ============ -->
+<div class="hero-static hero-six-static">
+  <div class="wrap">
+    <!-- tap to play: phones, portrait tablets and reduced motion get the walkthrough without the scroll journey,
+         and nothing downloads until the reader asks for it -->
+    <section class="showcase show-inline" id="heroStaticPlayer" aria-label="The six-stage walkthrough" data-start="tap" data-name="the walkthrough"
+             data-video="assets/hero-six-walkthrough.mp4" data-bytes="6893702" data-duration="14.7"
+             data-poster="assets/hero-six-walkthrough-ending.jpg">
+      <div class="show-media">
+        <div class="poster"></div>
+        <video muted playsinline loop preload="none" tabindex="-1" aria-label="The six SPECTRA stage cards played in order, from Analyze to Regenerate, ending on the whole connected chain."></video>
+        <noscript><video class="show-native" controls muted playsinline loop preload="none" poster="assets/hero-six-walkthrough-ending.jpg" src="assets/hero-six-walkthrough.mp4"></video></noscript>
+        <svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="126" style="stroke-dashoffset:var(--ld,126)"/></svg>
+        <button class="show-big" type="button" aria-label="Play the walkthrough"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg></button>
+        <div class="hud show-chip" aria-hidden="true"><span class="hud-dot"></span><span class="show-chip-text">ANALYZE</span> · <b class="show-chip-num">01/06</b></div>
+      </div>
+      <div class="show-ui">
+        <div class="show-ui-in">
+          <div class="show-bar">
+            <button class="show-play" type="button" aria-label="Play the walkthrough"><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" fill="currentColor"/></svg></button>
+            <div class="show-track" role="slider" tabindex="0" aria-label="Walkthrough timeline" aria-valuemin="0" aria-valuemax="14.7" aria-valuenow="0" aria-valuetext="0:00 of 0:15, stage 01 Analyze">
+              <div class="show-rail"><div class="show-fill"></div></div>
+              <div class="show-knob"></div>
+            </div>
+            <p class="show-time" aria-hidden="true"><span class="show-now">0:00</span> / 0:15</p>
+          </div>
+          <ol class="show-stages" aria-label="Jump to a stage">
+            <li><button class="show-stage" type="button" data-t="0"><b>01</b>Analyze</button></li>
+            <li><button class="show-stage" type="button" data-t="0.8"><b>02</b>View</button></li>
+            <li><button class="show-stage" type="button" data-t="3.1"><b>03</b>Generate</button></li>
+            <li><button class="show-stage" type="button" data-t="5.4"><b>04</b>Review changes</button></li>
+            <li><button class="show-stage" type="button" data-t="7.7"><b>05</b>Deliver</button></li>
+            <li><button class="show-stage" type="button" data-t="10"><b>06</b>Regenerate</button></li>
+            <li><button class="show-stage is-fixed" type="button" data-t="12.3">Fixed</button></li>
+          </ol>
+          <p class="show-note" hidden>The video could not load.</p>
+        </div>
+      </div>
+    </section>
+    <h1>Six stages from a flagged line to a fix you approved.</h1>
+    <p class="sub">SPECTRA reads your codebase, marks the exact lines that are open to attack, and writes the smallest change that closes each one.</p>
+    <div class="cta"><a class="btn app-entry" href="http://localhost:3000/login?next=%2Fremediate">Open the console</a><a class="btn btn-ghost" href="#loop">See the loop</a></div>
+  </div>
+</div>
+
+<main id="main" tabindex="-1">
+
+  <!-- 0. the flow: the six-stage walkthrough cards, parked while the six-stage hero above leads.
+       To restore: uncomment this section, the "Flow" nav link and the content/flow.js script tag. -->
+  <!--
+  <section class="sec flow-sec" id="flow" aria-labelledby="flowTitle">
+    <div class="wrap rv" id="flowRoot"></div>
+  </section>
+  -->
+
+  <!-- 1. the statement -->
+  <section class="sec statement">
+    <div class="wrap rv">
+      <div class="statement-rule part" aria-hidden="true"></div>
+      <h2 class="part">Every scanner is good at the first half.</h2>
+      <p class="lede part">It finds the hole, writes it on a list, and hands you the list. Seventeen turn up in a month and six get closed. The rest become a backlog with your name on it. SPECTRA is built for the half that nobody automates: the part where the hole actually shuts.</p>
+    </div>
+  </section>
+
+  <!-- 2. the loop -->
+  <section class="sec" id="loop">
+    <div class="wrap rv">
+      <p class="kicker part">The loop</p>
+      <h2 class="part">Four stages. It ends in proof.</h2>
+      <div class="loop-grid part">
+        <article class="stage-card ticked">
+          <p class="stage-num">01 / DETECT</p>
+          <h3>It reads your source</h3>
+          <p>Pattern rules and a Semgrep pack read your source for injection and cross-site scripting. Every finding carries a CWE id and a severity.</p>
+          <svg class="stage-noise" viewBox="0 0 120 26" data-noise="7" aria-hidden="true"></svg>
+        </article>
+        <article class="stage-card ticked">
+          <p class="stage-num">02 / FIX</p>
+          <h3>You pick the patch</h3>
+          <p>Pick the strategy. Thirteen of them, written per stack, so the patch matches how your team already writes code.</p>
+          <svg class="stage-noise" viewBox="0 0 120 26" data-noise="13" aria-hidden="true"></svg>
+        </article>
+        <article class="stage-card ticked">
+          <p class="stage-num">03 / REVIEW</p>
+          <h3>A human says yes</h3>
+          <p>One pull request per finding, and nothing merges itself. Or take a zip with the fixed project, the diffs, and a SECURITY_CHANGES.md.</p>
+          <svg class="stage-noise" viewBox="0 0 120 26" data-noise="21" aria-hidden="true"></svg>
+        </article>
+        <article class="stage-card ticked">
+          <p class="stage-num">04 / VERIFY</p>
+          <h3>The check runs again</h3>
+          <p>The check runs again against the patched code. The finding becomes verified_fixed, or it becomes verification_failed and stays open.</p>
+          <svg class="stage-noise" viewBox="0 0 120 26" data-noise="31" aria-hidden="true"></svg>
+        </article>
+      </div>
+      <div class="statrow part">
+        <div><p class="statnum" data-count="12">0</p><p class="statlab">Named patterns</p></div>
+        <div><p class="statnum" data-count="13">0</p><p class="statlab">Fix strategies</p></div>
+        <div><p class="statnum" data-count="4">0</p><p class="statlab">Stacks covered</p></div>
+        <div><p class="statnum" data-count="0">0</p><p class="statlab">Automatic merges</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. the topology: the signature element -->
+  <section class="sec map-sec" id="map">
+    <div class="wrap">
+      <div class="map-head rv">
+        <div class="part">
+          <p class="kicker">Your codebase, as a map</p>
+          <h2>Hold a node to close the loop.</h2>
+        </div>
+        <p class="small part" style="max-width:36ch">Running on <span class="em">samples/vulnerable-mern</span> and its two siblings, the deliberately broken apps that ship in the repo.</p>
+      </div>
+
+      <div class="map-canvas" id="mapCanvas">
+        <svg class="map-svg" viewBox="0 0 1040 540" role="img" aria-label="A topology map of source files. Holding the VulnerableQueries.cs node moves it from open, to patched, to in review, to verified.">
+          <g id="edges"></g>
+          <g id="sparks"></g>
+          <g id="joints"></g>
+
+          <g transform="translate(30,46)"><g class="node-card alert">
+            <rect class="body" width="190" height="62"/>
+            <text class="nm" x="14" y="25">server.js</text>
+            <text class="mt" x="14" y="44">mern · CWE-89</text>
+            <text class="sv" x="176" y="25" text-anchor="end">41%</text>
+          </g></g>
+          <g transform="translate(30,316)"><g class="node-card alert">
+            <rect class="body" width="190" height="62"/>
+            <text class="nm" x="14" y="25">src/Comment.jsx</text>
+            <text class="mt" x="14" y="44">mern · CWE-79</text>
+            <text class="sv" x="176" y="25" text-anchor="end">63%</text>
+          </g></g>
+          <g transform="translate(330,430)"><g class="node-card alert">
+            <rect class="body" width="190" height="62"/>
+            <text class="nm" x="14" y="25">banner.component.ts</text>
+            <text class="mt" x="14" y="44">angular · CWE-79</text>
+            <text class="sv" x="176" y="25" text-anchor="end">71%</text>
+          </g></g>
+          <g transform="translate(700,46)"><g class="node-card alert">
+            <rect class="body" width="190" height="62"/>
+            <text class="nm" x="14" y="25">unsafe.component.ts</text>
+            <text class="mt" x="14" y="44">mean · CWE-79</text>
+            <text class="sv" x="176" y="25" text-anchor="end">58%</text>
+          </g></g>
+          <g transform="translate(700,316)"><g class="node-card alert">
+            <rect class="body" width="190" height="62"/>
+            <text class="nm" x="14" y="25">server.js</text>
+            <text class="mt" x="14" y="44">mean · CWE-89</text>
+            <text class="sv" x="176" y="25" text-anchor="end">47%</text>
+          </g></g>
+
+          <g transform="translate(320,174)"><g class="node-card holdbtn" id="holdNode" role="button" tabindex="0"
+             aria-label="Press and hold to run the loop on VulnerableQueries.cs">
+            <rect class="body" width="210" height="76"/>
+            <rect class="fill" id="holdFill" x="1" y="1" width="0" height="74"/>
+            <text class="nm" x="16" y="29" style="font-size:13.5px">VulnerableQueries.cs</text>
+            <text class="mt" x="16" y="48">dotnet · CWE-89 · FromSqlRaw</text>
+            <text class="state" id="holdState" x="194" y="64" text-anchor="end">OPEN</text>
+            <circle class="gauge-bg" cx="26" cy="62" r="9"/>
+            <circle class="gauge-fg" id="holdGauge" cx="26" cy="62" r="9" stroke-dasharray="56.5" stroke-dashoffset="35" transform="rotate(-90 26 62)"/>
+          </g></g>
+        </svg>
+      </div>
+
+      <p class="hold-hint">
+        <span class="pip" aria-hidden="true"></span><span id="holdHint">Press and hold the centre node</span>
+        <span class="hold-done" id="holdDone">Verified. That is the whole product in one gesture.</span>
+      </p>
+      <p class="small" style="margin-top:10px">Let go and it eases back. Nothing here snaps.</p>
+    </div>
+  </section>
+
+  <!-- the film: a second full-screen scroll hero, three sections down so the page never loads both videos at first -->
+  <section class="hero hero-six hero-film" id="watch-film" aria-labelledby="watchFilmTitle" data-name="the film" data-load="near"
+           data-video="assets/hero-six-film.mp4" data-bytes="8027521" data-poster="assets/hero-six-film-poster.jpg"
+           data-knots="[[0,0],[0.09,6],[0.15,9.5],[0.242,15.2],[0.302,16.4],[0.394,20.6],[0.454,21.3],[0.546,23],[0.606,23.6],[0.698,27],[0.758,27.8],[0.85,31],[0.91,31.8],[1,33]]">
+    <div class="stage">
+    <div class="console-wrap">
+      <div class="console">
+        <div class="bezel">
+          <div class="poster"></div>
+          <video class="hero-video" preload="none" muted playsinline aria-hidden="true" tabindex="-1"></video>
+          <svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="126" style="stroke-dashoffset:var(--ld,126)"/></svg>
+        </div>
+      </div>
+    </div>
+    <div class="hero-frame" aria-hidden="true"><span class="tick tl"></span><span class="tick tr"></span><span class="tick bl"></span><span class="tick br"></span></div>
+    <div class="hud" aria-hidden="true"><span class="hud-dot"></span><span class="hud-text">ANALYZE</span> · <b class="hud-num">01/06</b></div>
+
+    <div class="lane">
+      <div class="band" data-a="0" data-b="0.11" data-entrance="blur">
+        <p class="kicker band-kicker">01 · Analyze</p>
+        <h2 class="bandline" id="watchFilmTitle"><span class="vh">One flagged query, fixed on screen</span><span class="soft" aria-hidden="true">One flagged query, fixed on screen</span><span class="sharp" aria-hidden="true">One flagged query, fixed on screen</span></h2>
+        <p class="sub">auth.py from scan to fix: the joined string is flagged, then replaced with a placeholder.</p>
+      </div>
+      <div class="band" data-a="0.13" data-b="0.262" data-entrance="depth">
+        <p class="kicker band-kicker">02 · View</p>
+        <p class="bandline"><span class="vh">Line 2 is flagged as SQL injection</span><span aria-hidden="true">Line 2 is flagged as SQL injection</span></p>
+        <p class="sub">CWE-89. The name is joined straight into the query text.</p>
+      </div>
+      <div class="band" data-a="0.282" data-b="0.414" data-entrance="scatter">
+        <p class="kicker band-kicker">03 · Generate</p>
+        <p class="bandline" data-split><span class="vh">A placeholder replaces the joined string</span></p>
+        <p class="sub">The fix is written into that one line and nowhere else.</p>
+      </div>
+      <div class="band" data-a="0.434" data-b="0.566" data-entrance="grid" data-spread="0.62">
+        <p class="kicker band-kicker">04 · Review changes</p>
+        <p class="bandline" data-split><span class="vh">The name now travels as data, never as SQL</span></p>
+        <p class="sub">Check the before and after, then approve.</p>
+      </div>
+      <div class="band" data-a="0.586" data-b="0.718" data-entrance="drift">
+        <p class="kicker band-kicker">05 · Deliver</p>
+        <p class="bandline" data-split-words><span class="vh">One line changed, the rest left alone</span></p>
+        <p class="sub">Take the fixed files as a separate set.</p>
+      </div>
+      <div class="band" data-a="0.738" data-b="0.87" data-entrance="weave" data-spread="0.5">
+        <p class="kicker band-kicker">06 · Regenerate</p>
+        <p class="bandline" data-split><span class="vh">Not the fix you wanted? Redo just this one</span></p>
+        <p class="sub">Redo one fix without redoing the rest.</p>
+      </div>
+      <div class="band" data-a="0.89" data-b="1" data-entrance="settle" data-ramp="0.05">
+        <p class="bandline band-fixed" data-split-words><span class="vh">Fixed.</span></p>
+        <p class="sub">One query closed, on real code.</p>
+        <div class="cta"><a class="btn app-entry" href="http://localhost:3000/login?next=%2Fremediate">Open the console</a></div>
+      </div>
+    </div>
+
+    <div class="hero-scrollbar">
+      <div class="hs-track" role="slider" tabindex="0" aria-label="Film stages" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="Stage 01 Analyze">
+        <span class="hs-fill"></span><span class="hs-thumb"></span>
+      </div>
+      <ol class="hs-marks" aria-label="Jump to a stage">
+        <li style="top:0%"><button class="hs-mark" type="button" data-p="0" aria-label="Stage 01 Analyze"><span class="hs-label">01</span></button></li>
+        <li style="top:15%"><button class="hs-mark" type="button" data-p="0.15" aria-label="Stage 02 View"><span class="hs-label">02</span></button></li>
+        <li style="top:30.2%"><button class="hs-mark" type="button" data-p="0.302" aria-label="Stage 03 Generate"><span class="hs-label">03</span></button></li>
+        <li style="top:45.4%"><button class="hs-mark" type="button" data-p="0.454" aria-label="Stage 04 Review changes"><span class="hs-label">04</span></button></li>
+        <li style="top:60.6%"><button class="hs-mark" type="button" data-p="0.606" aria-label="Stage 05 Deliver"><span class="hs-label">05</span></button></li>
+        <li style="top:75.8%"><button class="hs-mark" type="button" data-p="0.758" aria-label="Stage 06 Regenerate"><span class="hs-label">06</span></button></li>
+        <li style="top:91%"><button class="hs-mark is-fixed" type="button" data-p="0.91" aria-label="Fixed"><span class="hs-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></span></button></li>
+      </ol>
+    </div>
+    </div>
+  </section>
+
+  <!-- the film's static version, for the five gates: tap to play, nothing loads until asked -->
+  <div class="hero-static hero-six-static film-static">
+    <div class="wrap">
+    <section class="showcase show-inline" id="filmStaticPlayer" aria-label="The auth.py film" data-start="tap" data-name="the film"
+             data-video="assets/hero-six-film.mp4" data-bytes="8027521" data-duration="33"
+             data-poster="assets/hero-six-film-ending.jpg">
+      <div class="show-media">
+        <div class="poster"></div>
+        <video muted playsinline loop preload="none" tabindex="-1" aria-label="An editor open on auth.py: the scan flags a query built by joining strings as SQL injection, CWE-89, and the fix rewrites it with a placeholder."></video>
+        <noscript><video class="show-native" controls muted playsinline loop preload="none" poster="assets/hero-six-film-ending.jpg" src="assets/hero-six-film.mp4"></video></noscript>
+        <svg class="ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="126" style="stroke-dashoffset:var(--ld,126)"/></svg>
+        <button class="show-big" type="button" aria-label="Play the film"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg></button>
+        <div class="hud show-chip" aria-hidden="true"><span class="hud-dot"></span><span class="show-chip-text">ANALYZE</span> · <b class="show-chip-num">01/06</b></div>
+      </div>
+      <div class="show-ui">
+        <div class="show-ui-in">
+          <div class="show-bar">
+            <button class="show-play" type="button" aria-label="Play the film"><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z" fill="currentColor"/></svg></button>
+            <div class="show-track" role="slider" tabindex="0" aria-label="Film timeline" aria-valuemin="0" aria-valuemax="33" aria-valuenow="0" aria-valuetext="0:00 of 0:33, stage 01 Analyze">
+              <div class="show-rail"><div class="show-fill"></div></div>
+              <div class="show-knob"></div>
+            </div>
+            <p class="show-time" aria-hidden="true"><span class="show-now">0:00</span> / 0:33</p>
+          </div>
+          <ol class="show-stages" aria-label="Jump to a stage">
+            <li><button class="show-stage" type="button" data-t="0"><b>01</b>Analyze</button></li>
+            <li><button class="show-stage" type="button" data-t="7.84"><b>02</b>View</button></li>
+            <li><button class="show-stage" type="button" data-t="15.48"><b>03</b>Generate</button></li>
+            <li><button class="show-stage" type="button" data-t="20.6"><b>04</b>Review changes</button></li>
+            <li><button class="show-stage" type="button" data-t="23.12"><b>05</b>Deliver</button></li>
+            <li><button class="show-stage" type="button" data-t="27"><b>06</b>Regenerate</button></li>
+            <li><button class="show-stage is-fixed" type="button" data-t="31">Fixed</button></li>
+          </ol>
+          <p class="show-note" hidden>The video could not load.</p>
+        </div>
+      </div>
+    </section>
+      <h2>One flagged query, fixed on screen</h2>
+      <p class="sub">auth.py from scan to fix: the joined string is flagged, then replaced with a placeholder.</p>
+    </div>
+  </div>
+
+  <!-- 4. the rules -->
+  <section class="sec" id="rules">
+    <div class="wrap rv">
+      <p class="kicker part">The rule list</p>
+      <h2 class="part">Named patterns, not a confidence score.</h2>
+      <p class="lede part">Here is the whole detection surface, written out. If a rule is not on this list, the scanner does not claim it.</p>
+      <div class="rules-grid part">
+        <div>
+          <div class="rule-head"><h3>Injection</h3><span class="sev sev-crit">Critical · CWE-89</span></div>
+          <ul>
+            <li>find({ x: `…${input}` })</li>
+            <li>$where:</li>
+            <li>find(req.query)</li>
+            <li>… + req.query | req.params | req.body</li>
+            <li>FromSqlRaw(</li>
+            <li>ExecuteSqlRaw(</li>
+            <li>query(`…${input}`)</li>
+          </ul>
+        </div>
+        <div>
+          <div class="rule-head"><h3>Cross-site scripting</h3><span class="sev sev-high">High · CWE-79</span></div>
+          <ul>
+            <li>dangerouslySetInnerHTML</li>
+            <li>bypassSecurityTrustHtml(</li>
+            <li>.innerHTML =</li>
+            <li>[innerHTML]</li>
+            <li>@Html.Raw(</li>
+          </ul>
+          <p class="small" style="margin-top:26px">Short list on purpose. Everything on it is a pattern with a fix behind it.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. you choose the fix -->
+  <section class="sec" id="fixes">
+    <div class="wrap rv">
+      <p class="kicker part">Thirteen strategies</p>
+      <h2 class="part">The same hole, closed four different ways.</h2>
+      <p class="lede part">Most tools hand you one patch and hope. Pick the one that matches your codebase, then read the diff before anything moves.</p>
+
+      <div class="fix-split part">
+        <div>
+          <div class="tabs" role="tablist" aria-label="Fix strategies by stack">
+            <button class="tab" role="tab" aria-selected="true"  aria-controls="p-node" id="t-node">Node + Mongo</button>
+            <button class="tab" role="tab" aria-selected="false" aria-controls="p-web"  id="t-web">React + Angular</button>
+            <button class="tab" role="tab" aria-selected="false" aria-controls="p-net"  id="t-net">.NET + EF Core</button>
+          </div>
+
+          <ul class="vlist" id="p-node" role="tabpanel" aria-labelledby="t-node">
+            <li><span class="vi">01</span><span><span class="vt">Sanitize Mongo operators</span><span class="vs">Strip $-operators from req.query before find().</span></span></li>
+            <li><span class="vi">02</span><span><span class="vt">Allowlist query fields</span><span class="vs">Only copy known safe fields into the filter.</span></span></li>
+            <li><span class="vi">03</span><span><span class="vt">Deny-by-default filter</span><span class="vs">Reject requests that contain $-keys and return 400.</span></span></li>
+            <li><span class="vi">04</span><span><span class="vt">Explicit parameterized object</span><span class="vs">Replace raw req.query with an explicit filter.</span></span></li>
+            <li><span class="vi">05</span><span><span class="vt">Defense in depth</span><span class="vs">Operator strip and field allowlist in one guard.</span></span></li>
+          </ul>
+
+          <ul class="vlist" id="p-web" role="tabpanel" aria-labelledby="t-web" hidden>
+            <li><span class="vi">06</span><span><span class="vt">Render as text</span><span class="vs">Remove dangerouslySetInnerHTML and use textContent.</span></span></li>
+            <li><span class="vi">07</span><span><span class="vt">Sanitize HTML</span><span class="vs">Keep the HTML sink, but only through a sanitizer wrapper.</span></span></li>
+            <li><span class="vi">08</span><span><span class="vt">Remove HTML sink</span><span class="vs">Delete the unsafe injection and show a plain placeholder.</span></span></li>
+            <li><span class="vi">09</span><span><span class="vt">Text render plus CSP note</span><span class="vs">Text escaping with a Content-Security-Policy comment.</span></span></li>
+          </ul>
+
+          <ul class="vlist" id="p-net" role="tabpanel" aria-labelledby="t-net" hidden>
+            <li><span class="vi">10</span><span><span class="vt">EF FromSqlInterpolated</span><span class="vs">Replace the FromSqlRaw concat with FromSqlInterpolated.</span></span></li>
+            <li><span class="vi">11</span><span><span class="vt">EF LINQ Where</span><span class="vs">Prefer typed LINQ filters over raw SQL.</span></span></li>
+            <li><span class="vi">12</span><span><span class="vt">Explicit SqlParameter</span><span class="vs">Use parameterized SqlParameter values with raw APIs.</span></span></li>
+            <li><span class="vi">13</span><span><span class="vt">FromSqlRaw with placeholders</span><span class="vs">Keep FromSqlRaw, but bind {0} style parameters safely.</span></span></li>
+          </ul>
+        </div>
+
+        <div class="code ticked">
+          <span class="fn">samples/vulnerable-mern/server.js:9 · strategy 03, deny-by-default</span>
+<span class="del">- const users = await mongoose.connection.db
+-   .collection('users').find(req.query).toArray();</span>
+<span class="add">+ function denyOperatorQuery(input) {
++   if (!input || typeof input !== 'object') return {};
++   for (const k of Object.keys(input)) {
++     if (k.startsWith('$')) {
++       const err = new Error('Forbidden query operator');
++       err.statusCode = 400;
++       throw err;
++     }
++   }
++   return input;
++ }
++
++ const users = await mongoose.connection.db
++   .collection('users').find(denyOperatorQuery(req.query)).toArray();</span>
+<span class="ctx">  /* aisecurity:deny-$ */</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. the receipt -->
+  <section class="sec receipt-sec">
+    <div class="wrap rv">
+      <div class="part">
+        <p class="kicker">Proof</p>
+        <h2>Every close leaves a record.</h2>
+        <p class="lede">A verification run stores what was checked, what passed, and when. The audit log exports to CSV.</p>
+      </div>
+      <div class="receipt ticked part">
+        <div class="receipt-top"><span>verification_run</span><span class="pill">VERIFIED_FIXED</span></div>
+        <dl>
+          <div class="row"><dt>finding_id</dt><dd>1bA2QxMdwnfcHsNOQ01NN</dd></div>
+          <div class="row"><dt>dast_passed</dt><dd class="ok">true</dd></div>
+          <div class="row"><dt>functional_passed</dt><dd class="ok">true</dd></div>
+          <div class="row"><dt>strategy</dt><dd>deny_unknown_keys</dd></div>
+          <div class="row"><dt>preview_url</dt><dd>http://127.0.0.1:4000</dd></div>
+          <div class="row"><dt>created_at</dt><dd>2026-09-12T10:14:22Z</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. two ways to ship -->
+  <section class="sec">
+    <div class="wrap rv">
+      <p class="kicker part">Delivery</p>
+      <h2 class="part">Take a zip, or take pull requests.</h2>
+      <div class="ship-grid part">
+        <div class="ship-panel">
+          <h3>Upload</h3>
+          <p>Drop a folder or a zip. Get back the fixed project, the diffs, and a SECURITY_CHANGES.md you can read in one sitting.</p>
+          <ul>
+            <li>POST /projects/upload</li>
+            <li>POST /projects/:id/scan</li>
+            <li>POST /projects/:id/remediate/bundle</li>
+            <li>GET /bundles/:id/download</li>
+          </ul>
+        </div>
+        <div class="ship-panel">
+          <h3>GitHub</h3>
+          <p>Connect the app and take one pull request per finding. Nothing merges itself, ever.</p>
+          <ul>
+            <li>POST /github/installations</li>
+            <li>POST /github/repos</li>
+            <li>POST /projects/:id/remediate/prs</li>
+            <li>one PR per finding · no auto-merge</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8. it stays on your machine -->
+  <section class="sec local-sec" id="local">
+    <div class="wrap rv">
+      <p class="kicker part">Local first</p>
+      <h2 class="part">No account needed to try it.</h2>
+      <p class="lede part">It runs on SQLite through node's own driver, on localhost, from a clone. The AI layer is off by default and fails closed, so scanning and fixing work with no keys at all. Turn it on and point it at a local Ollama if you want the triage notes.</p>
+      <div class="term part">
+        <span class="p">$ npm install</span>
+        <span class="p">$ npm run db:migrate &amp;&amp; npm run seed</span>
+        <span class="p">$ npm run dev:api<span class="o">    → http://localhost:4000</span></span>
+        <span class="p">$ npm run dev:web<span class="o">    → http://localhost:3000</span></span>
+        <span class="o"> </span>
+        <span class="o"># AI_TRIAGE_ENABLED=false · AI_PROVIDER=null · fails closed</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 9. faq -->
+  <section class="sec" id="faq">
+    <div class="wrap rv">
+      <p class="kicker part">Straight answers</p>
+      <h2 class="part">The questions people actually ask.</h2>
+      <div class="faq-list part">
+        <div class="faq-item">
+          <button class="faq-q" aria-expanded="false">Scanners cry wolf. Why is this different?</button>
+          <div class="faq-a"><p>It only reports named patterns, listed above in full, and each one has a fix behind it. A soft triage pass grades what it finds, and it is a heuristic by default, not a language model. There is no confidence score dressed up as certainty.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" aria-expanded="false">I am not merging a patch a bot wrote.</button>
+          <div class="faq-a"><p>Good. Nothing merges itself. You pick which of the thirteen strategies gets applied, you get one pull request per finding, and the diff is small enough to read.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" aria-expanded="false">What if the fix breaks something?</button>
+          <div class="faq-a"><p>That is what the fourth stage is for. The check runs again against the patched code, and a finding that does not pass comes back as verification_failed and stays open.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" aria-expanded="false">Do I have to send my source somewhere?</button>
+          <div class="faq-a"><p>No. Clone it, run two commands, and it works on localhost against a local database. The AI layer is off until you turn it on.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" aria-expanded="false">Which stacks does it cover?</button>
+          <div class="faq-a"><p>Node with Mongo, React, Angular, and .NET with EF Core. Three deliberately vulnerable sample apps ship in the repo so you can watch the loop run before you point it at anything real.</p></div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q" aria-expanded="false">What is Shield?</button>
+          <div class="faq-a"><p>An edge IP blocker, and it is deferred. The engine and its test are in the repo, and the test expects a thousand safe addresses through and one attacker stopped with nothing caught in the crossfire. It is not part of the product yet and this page is not going to pretend otherwise.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 10. the close -->
+  <section class="sec start-sec" id="start">
+    <div class="wrap rv">
+      <p class="kicker part">Start</p>
+      <h2 class="part">Run it on your own repo.</h2>
+      <p class="lede part">Open the SPECTRA console, sign in, and upload a codebase on Remediate. The hero above is the public page; the console is where the work happens.</p>
+      <div class="cta part" style="margin:28px 0 18px">
+        <a class="btn app-entry" href="http://localhost:3000/login?next=%2Fremediate">Open the console</a>
+        <a class="btn btn-ghost" href="#local">Local quick start</a>
+      </div>
+      <form class="form part" id="startForm" novalidate>
+        <label class="vh" for="email">Work email</label>
+        <input id="email" name="email" type="email" placeholder="you@company.com" autocomplete="email" required>
+        <button class="btn" type="submit">Send me the quick start</button>
+      </form>
+      <p class="formok" id="formOk" role="status">Got it. Nothing was sent anywhere.</p>
+      <p class="formnote part">This page is static, so the form does not post to a server. Your address stays in your browser.</p>
+      <p class="altpath part">Or read the quick start in the <a href="#local">README</a> and run it now.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>SPECTRA Remediate · version 0.1.0 · a private project, not a released product.</p>
+    <p>Shield is deferred. No customers, no case studies, nothing here is a testimonial.<br>Interface footage is the project's own design reference.</p>
+  </div>
+</footer>
+
+<!-- <script src="content/flow.js"></script>  parked with the walkthrough section -->
+<script src="config.js"></script>
+<script>
+(function(){
+'use strict';
+/* Hero → console: every Open the console control uses the same entry URL. */
+document.querySelectorAll('a.app-entry').forEach(function(a){
+  if (window.SPECTRA_APP_ENTRY) a.setAttribute('href', window.SPECTRA_APP_ENTRY);
+});
+const NS='http://www.w3.org/2000/svg';
+const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
+const smoothstep=(p,e0,e1)=>{const t=clamp((p-e0)/(e1-e0),0,1);return t*t*(3-2*t);};
+/* seeded rng, so every "random" offset is identical on every load */
+function rng(seed){let s=seed>>>0;return()=>(s=(s*1664525+1013904223)>>>0)/4294967296;}
+
+/* ============================================================
+   1. split headline text once, at load
+   ============================================================ */
+const rand=rng(0x5EC7A);
+function splitChars(el,spread,weave){
+  const vh=el.querySelector('.vh'); if(!vh) return;
+  const text=vh.textContent;
+  const vis=document.createElement('span'); vis.setAttribute('aria-hidden','true');
+  const words=text.split(' ');
+  let idx=0; const total=text.replace(/ /g,'').length;
+  words.forEach((word,wi)=>{
+    const w=document.createElement('span'); w.className='w';
+    [...word].forEach(ch=>{
+      const c=document.createElement('span'); c.className='c'; c.textContent=ch;
+      const ordered=spread!=null;
+      const th=ordered?(idx/Math.max(1,total))*spread+rand()*0.06:rand()*0.55;
+      c.style.setProperty('--th',th.toFixed(3));
+      /* weave: characters arrive alternately from above and below, in reading order */
+      const jx=weave?0:(ordered?(-18-rand()*26):((rand()-0.5)*70));
+      const jy=weave?(idx%2?1:-1)*(14+rand()*10):(ordered?0:((rand()-0.5)*54));
+      c.style.setProperty('--jx',jx.toFixed(1)+'px');
+      c.style.setProperty('--jy',jy.toFixed(1)+'px');
+      c.style.setProperty('--jr',(ordered?0:((rand()-0.5)*22)).toFixed(1)+'deg');
+      w.appendChild(c); idx++;
+    });
+    vis.appendChild(w);
+    if(wi<words.length-1) vis.appendChild(document.createTextNode(' '));
+  });
+  el.appendChild(vis);
+}
+function splitWords(el){
+  const vh=el.querySelector('.vh'); if(!vh) return;
+  const words=vh.textContent.split(' ');
+  const vis=document.createElement('span'); vis.setAttribute('aria-hidden','true');
+  words.forEach((word,i)=>{
+    const w=document.createElement('span'); w.className='w'; w.textContent=word;
+    w.style.setProperty('--th',((i/Math.max(1,words.length))*0.55).toFixed(3));
+    vis.appendChild(w);
+    if(i<words.length-1) vis.appendChild(document.createTextNode(' '));
+  });
+  el.appendChild(vis);
+}
+document.querySelectorAll('.band').forEach(b=>{
+  const sp=b.getAttribute('data-spread');
+  b.querySelectorAll('[data-split]').forEach(el=>splitChars(el,sp?parseFloat(sp):null,b.dataset.entrance==='weave'));
+  b.querySelectorAll('[data-split-words]').forEach(splitWords);
+});
+
+/* ============================================================
+   2. the scroll heroes: the walkthrough at the top and the film further down share one engine.
+   Scroll is each hero's timeline; each also runs along it by itself, and the reader takes over by scrolling.
+   ============================================================ */
+const HUD=[['ANALYZE','01/06'],['VIEW','02/06'],['GENERATE','03/06'],['REVIEW','04/06'],['DELIVER','05/06'],['REGENERATE','06/06'],['FIXED','06/06']];
+/* a caption holds at least HOLD_S and never outruns its video; a reader's scroll holds a run for TAKEOVER_MS;
+   a run starts ARM_MS after its video is ready */
+const HOLD_S=3.2,TAKEOVER_MS=1400,ARM_MS=1200;
+const SCROLL_KEYS=['ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' '];
+
+/* --- gated seeks, deadlock-safe: one seek at a time, and only the latest request waits.
+   Shared by the hero and the showcase players. --- */
+function makeSeeker(v,onError){
+  let busy=false,pending=null;
+  function seek(t){
+    if(!v.duration||!isFinite(t)) return;
+    if(busy){pending=t;return;}
+    busy=true;
+    try{v.currentTime=t;}catch(e){busy=false;}
+  }
+  v.addEventListener('seeked',()=>{
+    busy=false;
+    if(pending!==null){const t=pending;pending=null;seek(t);}
+  });
+  v.addEventListener('error',()=>{busy=false;pending=null;if(onError) onError();});
+  return seek;
+}
+/* --- the streamed blob, shared: the hero and the walkthrough player ask for the same file and it
+   downloads once. A blob seeks reliably on any host, Range support or not. The watchdog is re-armed
+   on every chunk, so only a stalled download is abandoned. --- */
+const videoBlobs=new Map();
+function fetchVideoBlob(url,bytes,onProgress){
+  if(!videoBlobs.has(url)){
+    const listeners=new Set();
+    const job=(async()=>{
+      const ctrl=new AbortController();
+      let watchdog=setTimeout(()=>ctrl.abort(),20000);
+      try{
+        const res=await fetch(url,{signal:ctrl.signal});
+        if(!res.ok) throw new Error('http '+res.status);
+        const total=Number(res.headers.get('Content-Length'))||bytes;
+        const reader=res.body.getReader();
+        const chunks=[];let got=0;
+        for(;;){
+          const {done,value}=await reader.read();
+          if(done) break;
+          clearTimeout(watchdog);
+          watchdog=setTimeout(()=>ctrl.abort(),20000);
+          chunks.push(value); got+=value.length;
+          const frac=Math.min(1,got/total);
+          listeners.forEach(fn=>fn(frac));
+        }
+        listeners.forEach(fn=>fn(1));
+        return URL.createObjectURL(new Blob(chunks,{type:'video/mp4'}));
+      }finally{
+        clearTimeout(watchdog);
+      }
+    })();
+    videoBlobs.set(url,{job,listeners});
+  }
+  const entry=videoBlobs.get(url);
+  if(onProgress) entry.listeners.add(onProgress);
+  return entry.job;
+}
+
+function createScrollHero(root){
+  const stage=root.querySelector('.stage');
+  const video=root.querySelector('.hero-video');
+  const posterLayer=root.querySelector('.poster');
+  const hud=root.querySelector('.hud'),hudText=root.querySelector('.hud-text'),hudNum=root.querySelector('.hud-num');
+  let ring=root.querySelector('.ring');
+  const bar=root.querySelector('.hero-scrollbar');
+  const track=bar?bar.querySelector('.hs-track'):null,fill=bar?bar.querySelector('.hs-fill'):null,thumb=bar?bar.querySelector('.hs-thumb'):null;
+  const marks=bar?[...bar.querySelectorAll('.hs-mark')]:[];
+  const markText=marks.map(m=>m.getAttribute('aria-label')||'');
+  const VIDEO_URL=root.dataset.video,VIDEO_BYTES=parseFloat(root.dataset.bytes)||0,POSTER=root.dataset.poster;
+  const KNOTS=JSON.parse(root.dataset.knots),NEAR=root.dataset.load==='near';
+  const bands=[...root.querySelectorAll('.band')].map(el=>({
+    el,a:parseFloat(el.dataset.a),b:parseFloat(el.dataset.b),
+    ramp:el.dataset.ramp?parseFloat(el.dataset.ramp):null,op:-1,k:-1
+  }));
+
+  /* progress 0..1 to video seconds, piecewise-linear through the knots */
+  function knotTime(p){
+    let t=KNOTS[KNOTS.length-1][1];
+    for(let i=1;i<KNOTS.length;i++){
+      if(p<=KNOTS[i][0]){
+        const p0=KNOTS[i-1][0],t0=KNOTS[i-1][1],p1=KNOTS[i][0],t1=KNOTS[i][1];
+        t=t0+(t1-t0)*((p-p0)/Math.max(1e-6,p1-p0));
+        break;
+      }
+    }
+    return t;
+  }
+  const videoTimeAt=p=>clamp(knotTime(p),0,Math.max(0,(video.duration||0)-0.04));
+  const pageTop=()=>root.getBoundingClientRect().top+window.scrollY;
+  const range=()=>Math.max(1,root.offsetHeight-window.innerHeight);
+  function progress(){ return clamp(-root.getBoundingClientRect().top/range(),0,1); }
+  const requestSeek=makeSeeker(video,failVideo);
+
+  /* --- the scrub: a rAF loop that rests --- */
+  let enabled=false,target=0,shown=0,rafId=null,lastTick=0,onScreen=true,loadK=0,loadStart=0;
+  function tick(now){
+    const dt=Math.min(100,now-(lastTick||now));
+    lastTick=now;
+    shown+=(target-shown)*(1-Math.pow(1-0.16,dt/16.667));
+    let resting=Math.abs(target-shown)<0.0005;
+    if(resting){shown=target;lastTick=0;}
+    if(loadStart&&loadK<1){loadK=clamp((now-loadStart)/900,0,1);resting=false;}
+    if(resting){rafId=null;} else {rafId=requestAnimationFrame(tick);}
+    if(video.duration) requestSeek(videoTimeAt(shown));
+    updateCaptions(shown,now,rafId===null);   /* the resting frame always lands the HUD */
+  }
+  function onScroll(){
+    /* a scroll this hero did not make is the reader taking over */
+    if(expectedY===null||Math.abs(window.scrollY-expectedY)>3){ expectedY=null; hold(); }
+    target=progress();
+    if(rafId===null&&onScreen) rafId=requestAnimationFrame(tick);
+  }
+
+  /* --- captions, the HUD and the stage scrollbar, every write delta-gated --- */
+  let lastHud='',lastHudAt=0,lastBarF=-1,lastBarPct=-1,lastBarIdx=-1,trackH=0;
+  /* the band whose range has started at progress p; in a gap the previous band still counts */
+  function bandIndexAt(p){
+    let idx=0;
+    for(let i=0;i<bands.length;i++){ if(p>=bands[i].a-0.001) idx=i; }
+    return idx;
+  }
+  function updateCaptions(p,now,force){
+    now=now||performance.now();
+    bands.forEach((band,i)=>{
+      const {a,b,el}=band;
+      const f=Math.min(0.02,(b-a)/3);
+      const inFirst=i===0,inLast=i===bands.length-1;
+      const rise=inFirst?1:smoothstep(p,a,a+f);
+      const fall=inLast?1:(1-smoothstep(p,b-f,b));
+      let op=rise*fall;
+      if(p<a-0.001&&!inFirst) op=0;
+      if(p>b+0.001&&!inLast) op=0;
+      const ramp=band.ramp||Math.min(0.025,(b-a)*0.35);
+      let k=clamp((p-a)/ramp,0,1);
+      if(inFirst) k=Math.max(k,loadK);
+      if(Math.abs(op-band.op)>0.004){band.op=op;el.style.opacity=op.toFixed(3);}
+      if(Math.abs(k-band.k)>0.008){band.k=k;el.style.setProperty('--k',k.toFixed(3));}
+    });
+    const idx=bandIndexAt(p);
+    if(force||now-lastHudAt>100){
+      lastHudAt=now;
+      const h=HUD[Math.min(HUD.length-1,idx)];
+      if(h[0]!==lastHud){
+        lastHud=h[0];hudText.textContent=h[0];hudNum.textContent=h[1];
+        hud.classList.toggle('ok',h[0]==='FIXED');
+      }
+    }
+    paintBar(p,idx);
+  }
+  function paintBar(p,idx){
+    if(!bar) return;
+    const f=clamp(p,0,1);
+    if(Math.abs(f-lastBarF)>0.0005){
+      lastBarF=f;
+      fill.style.transform='scaleY('+f.toFixed(4)+')';
+      thumb.style.transform='translateY('+(f*trackH).toFixed(1)+'px)';
+    }
+    const pct=Math.round(f*100);
+    if(pct!==lastBarPct){ lastBarPct=pct; track.setAttribute('aria-valuenow',String(pct)); }
+    const i=Math.min(marks.length-1,idx);
+    if(i!==lastBarIdx){
+      lastBarIdx=i;
+      marks.forEach((m,n)=>{ m.classList.toggle('passed',n<i); if(n===i) m.setAttribute('aria-current','step'); else m.removeAttribute('aria-current'); });
+      track.setAttribute('aria-valuetext',markText[i]);
+    }
+  }
+
+  /* --- the video: poster first, then the shared blob; a hero further down waits until the reader is near --- */
+  let started=false,initDone=false;
+  function startBlobFetch(){ if(started) return; started=true; loadBlob().catch(failVideo); }
+  async function loadBlob(){
+    let lastRing=0;
+    const src=await fetchVideoBlob(VIDEO_URL,VIDEO_BYTES,frac=>{
+      const now=performance.now();
+      if(ring&&(now-lastRing>100||frac===1)){ lastRing=now; ring.style.setProperty('--ld',Math.round(126*(1-frac))); }
+    });
+    if(ring) ring.style.setProperty('--ld',0);
+    video.src=src;
+    video.load();
+    video.addEventListener('canplay',()=>{
+      requestSeek(videoTimeAt(progress()));
+      stage.classList.add('video-ready');
+      arm();
+    },{once:true});
+  }
+  function failVideo(){
+    if(stage.classList.contains('video-failed')) return;
+    stage.classList.add('video-failed');
+    arm();
+    if(ring&&ring.parentNode){
+      const c=document.createElement('div');
+      c.className='chev';c.setAttribute('aria-hidden','true');
+      c.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 9l6 6 6-6"/></svg>';
+      ring.replaceWith(c);
+      ring=null;
+    }
+  }
+  function initOnce(){
+    if(initDone) return; initDone=true;
+    const begin=()=>{
+      loadStart=performance.now();
+      posterLayer.style.backgroundImage="url('"+POSTER+"')";
+      const img=new Image();
+      img.onload=startBlobFetch; img.onerror=startBlobFetch;
+      img.src=POSTER;
+      setTimeout(startBlobFetch,4000);
+    };
+    if('IntersectionObserver' in window){
+      if(NEAR){
+        const near=new IntersectionObserver(es=>{ if(es[0].isIntersecting){ near.disconnect(); begin(); } },{rootMargin:'100% 0px'});
+        near.observe(root);
+      } else begin();
+      new IntersectionObserver(es=>{
+        onScreen=es[0].isIntersecting;
+        if(onScreen&&enabled&&rafId===null) rafId=requestAnimationFrame(tick);
+      },{rootMargin:'10px'}).observe(root);
+    } else begin();
+  }
+
+  /* --- the run: playing is moving along the scroll. Caption plateaus (even segments) hold at least HOLD_S and
+     never outrun the video; camera moves and cuts (odd segments) run at the video's own pace. --- */
+  const segments=KNOTS.slice(1).map((kn,i)=>{
+    const a=KNOTS[i],dt=kn[1]-a[1];
+    const secs=i%2===0?Math.max(HOLD_S,dt):Math.max(0.5,dt);
+    return {p1:kn[0],rate:(kn[0]-a[0])/secs};
+  });
+  let armed=false,armTimer=null,ended=false,holdUntil=0,holdTimer=null,expectedY=null,playRaf=null,playLast=0,runP=0;
+  function inRange(){ const r=root.getBoundingClientRect(); return r.top<=1&&r.bottom>=window.innerHeight-1; }
+  function rateAt(p){ for(const sg of segments){ if(p<sg.p1) return sg.rate; } return segments[segments.length-1].rate; }
+  function scrollToP(p){
+    const y=Math.round(pageTop()+clamp(p,0,1)*range());
+    expectedY=y;
+    if(Math.round(window.scrollY)!==y) window.scrollTo({top:y,behavior:'instant'});
+  }
+  function stop(){ if(playRaf!==null){cancelAnimationFrame(playRaf);playRaf=null;} playLast=0; }
+  /* hold the run for a beat; it picks up again from wherever the page is */
+  function hold(ms){
+    const wait=ms===undefined?TAKEOVER_MS:ms;
+    if(progress()<0.995) ended=false;
+    holdUntil=performance.now()+wait;
+    stop();
+    clearTimeout(holdTimer);
+    holdTimer=setTimeout(check,wait+30);
+  }
+  function check(){
+    const can=enabled&&armed&&!ended&&!document.hidden&&performance.now()>=holdUntil-40&&inRange();
+    if(can&&playRaf===null){ runP=progress(); playLast=0; playRaf=requestAnimationFrame(playFrame); }
+    else if(!can) stop();
+  }
+  function playFrame(now){
+    playRaf=null;
+    if(!(enabled&&!ended&&!document.hidden&&inRange())){ playLast=0; return; }
+    const dt=playLast?Math.min(0.1,(now-playLast)/1000):0;
+    playLast=now;
+    runP=Math.min(1,runP+rateAt(runP)*dt);
+    scrollToP(runP);
+    if(runP>=1){ ended=true; playLast=0; return; }
+    playRaf=requestAnimationFrame(playFrame);
+  }
+  /* the run starts a beat after the video is ready (or has failed: the captions still tell it) */
+  function arm(){ if(armed||armTimer!==null) return; armTimer=setTimeout(()=>{ armed=true; check(); },ARM_MS); }
+  function takeOver(){ if(playRaf!==null){ expectedY=null; hold(); } }
+
+  /* --- the stage scrollbar: click a mark, drag the line, or use the keys; the run picks up from there --- */
+  if(bar){
+    trackH=track.clientHeight;
+    if('ResizeObserver' in window) new ResizeObserver(()=>{ trackH=track.clientHeight; lastBarF=-1; }).observe(track);
+    marks.forEach(m=>m.addEventListener('click',()=>{ scrollToP(parseFloat(m.dataset.p)+0.001); hold(600); }));
+    const fracAt=y=>{ const r=track.getBoundingClientRect(); return clamp((y-r.top)/Math.max(1,r.height),0,1); };
+    let drag=false;
+    track.addEventListener('pointerdown',e=>{
+      if(e.button>0) return;
+      drag=true;
+      try{ track.setPointerCapture(e.pointerId); }catch(err){}
+      scrollToP(fracAt(e.clientY)); hold(60000);
+      e.preventDefault();
+    });
+    track.addEventListener('pointermove',e=>{ if(drag) scrollToP(fracAt(e.clientY)); });
+    const endDrag=()=>{ if(!drag) return; drag=false; hold(600); };
+    track.addEventListener('pointerup',endDrag);
+    track.addEventListener('pointercancel',endDrag);
+    track.addEventListener('keydown',e=>{
+      const step={ArrowDown:.02,ArrowRight:.02,ArrowUp:-.02,ArrowLeft:-.02,PageDown:.1,PageUp:-.1}[e.key];
+      const p=progress();
+      const next=step!==undefined?p+step:e.key==='Home'?0:e.key==='End'?1:null;
+      if(next===null) return;
+      e.preventDefault(); e.stopPropagation();
+      scrollToP(next); hold(900);
+    });
+  }
+
+  function enable(){
+    if(enabled) return; enabled=true;
+    initOnce();
+    bands.forEach(b=>{b.op=-1;b.k=-1;});
+    updateCaptions(progress(),0,true);
+    onScroll();
+    check();
+  }
+  function disable(){
+    if(!enabled) return; enabled=false;
+    if(rafId!==null){cancelAnimationFrame(rafId);rafId=null;}
+    stop();
+  }
+  function resetBands(){ bands.forEach(b=>{b.el.style.opacity='';b.el.style.removeProperty('--k');b.op=-1;b.k=-1;}); }
+  return {root,enable,disable,onScroll,takeOver,check,resetBands};
+}
+
+const scrollHeroes=[...document.querySelectorAll('.hero-six')].map(createScrollHero);
+function onPageScroll(){ for(const h of scrollHeroes) h.onScroll(); }
+/* the reader's hands on the wheel, the screen or the keys stop a run at once, before the scroll lands */
+const takeOverAll=()=>{ for(const h of scrollHeroes) h.takeOver(); };
+window.addEventListener('wheel',takeOverAll,{passive:true});
+window.addEventListener('touchstart',takeOverAll,{passive:true});
+window.addEventListener('keydown',e=>{
+  if(!SCROLL_KEYS.includes(e.key)) return;
+  if(e.target&&e.target.closest&&e.target.closest('input,textarea,select,button,a,[role="slider"]')) return;
+  takeOverAll();
+});
+
+/* ============================================================
+   3. the five static-hero gates, decided live
+   ============================================================ */
+const GATES=[
+  '(max-width: 720px)',
+  '(orientation: portrait) and (max-width: 1024px)',
+  '(orientation: portrait) and (pointer: coarse)',
+  '(orientation: landscape) and (pointer: coarse) and (max-height: 560px)',
+  '(prefers-reduced-motion: reduce)'
+];
+let scrubOn=false;
+function enableScrub(){
+  if(scrubOn) return; scrubOn=true;
+  window.addEventListener('scroll',onPageScroll,{passive:true});
+  scrollHeroes.forEach(h=>h.enable());
+}
+function disableScrub(){
+  if(!scrubOn) return; scrubOn=false;
+  window.removeEventListener('scroll',onPageScroll);
+  scrollHeroes.forEach(h=>h.disable());
+}
+function applyHeroMode(){
+  if(!scrollHeroes.length) return;   /* the heroes are parked */
+  if(GATES.some(q=>matchMedia(q).matches)) disableScrub(); else enableScrub();
+}
+const MQLS=GATES.map(q=>matchMedia(q));
+MQLS.forEach(m=>m.addEventListener('change',applyHeroMode));
+
+/* ============================================================
+   4. entrances, counters, the drawn topology
+   ============================================================ */
+const io='IntersectionObserver' in window?new IntersectionObserver(es=>{
+  es.forEach(e=>{
+    if(!e.isIntersecting) return;
+    e.target.classList.add('in');
+    if(e.target.classList.contains('rv')) setTimeout(()=>e.target.classList.add('done'),1400);
+    if(e.target.dataset.count!==undefined) runCount(e.target);
+    if(e.target.classList.contains('map-canvas')) centreMap();
+    io.unobserve(e.target);
+  });
+},{threshold:0.15,rootMargin:'0px 0px -8% 0px'}):null;
+
+function runCount(el){
+  const to=parseInt(el.dataset.count,10);
+  if(!to){el.textContent='0';return;}
+  const dur=1100,t0=performance.now();
+  let last='';
+  (function step(now){
+    const p=clamp((now-t0)/dur,0,1);
+    const s=String(Math.round(to*(1-Math.pow(1-p,3))));
+    if(s!==last){last=s;el.textContent=s;}
+    if(p<1) requestAnimationFrame(step);
+  })(t0);
+}
+
+/* micro bar noise, seeded so it is identical on every load */
+document.querySelectorAll('[data-noise]').forEach(svg=>{
+  const r=rng(parseInt(svg.dataset.noise,10)*7919);
+  let out='';
+  for(let i=0;i<30;i++){
+    const h=2+r()*22;
+    out+='<rect x="'+(i*4).toFixed(1)+'" y="'+(26-h).toFixed(1)+'" width="2.1" height="'+h.toFixed(1)+'"/>';
+  }
+  svg.innerHTML=out;
+});
+
+/* the topology: edges drawn by hand, then drawn again by scroll */
+const EDGES=[
+  'M220,77 H275 V212 H320',
+  'M220,347 H275 V212 H320',
+  'M530,212 H615 V77 H700',
+  'M530,212 H615 V347 H700',
+  'M520,461 H615 V347 H700'
+];
+const JOINTS=[[275,212],[615,77],[615,347],[615,461],[275,77]];
+const edgesG=document.getElementById('edges');
+const jointsG=document.getElementById('joints');
+const sparksG=document.getElementById('sparks');
+if(edgesG){
+  EDGES.forEach((d,i)=>{
+    const p=document.createElementNS(NS,'path');
+    p.setAttribute('d',d); p.setAttribute('class','edge');
+    edgesG.appendChild(p);
+    p.style.setProperty('--len',p.getTotalLength().toFixed(1));
+    p.style.transitionDelay=(i*140)+'ms';
+  });
+  JOINTS.forEach(([x,y])=>{
+    const r=document.createElementNS(NS,'rect');
+    r.setAttribute('x',x-3);r.setAttribute('y',y-3);
+    r.setAttribute('width',6);r.setAttribute('height',6);
+    r.setAttribute('class','joint');
+    jointsG.appendChild(r);
+  });
+  /* travelling light along the edges: the video's own motif, at whisper level */
+  if(window.CSS&&CSS.supports&&CSS.supports('offset-path',"path('M0,0 L1,1')")){
+    EDGES.forEach((d,i)=>{
+      const c=document.createElementNS(NS,'circle');
+      c.setAttribute('r','2.4'); c.setAttribute('class','spark');
+      c.style.offsetPath="path('"+d+"')";
+      c.style.animation='travel '+(7+i*1.3).toFixed(1)+'s linear '+(-i*2.1).toFixed(1)+'s infinite';
+      sparksG.appendChild(c);
+    });
+  }
+}
+
+/* The map is wider than a phone, so it scrolls inside its own container.
+   Park that scroll on the node the copy tells people to hold, or the
+   instruction points at something off screen. */
+const mapCanvas=document.getElementById('mapCanvas');
+function centreMap(){
+  if(!mapCanvas) return;
+  const max=mapCanvas.scrollWidth-mapCanvas.clientWidth;
+  if(max<=0) return;
+  const svg=mapCanvas.querySelector('.map-svg');
+  if(!svg) return;
+  const ratio=svg.getBoundingClientRect().width/1040;   /* viewBox units to rendered px */
+  const nodeCentre=(320+105)*ratio;                     /* hold node x plus half its width */
+  mapCanvas.scrollLeft=clamp(nodeCentre-mapCanvas.clientWidth/2,0,max);
+}
+let centreTimer=null;
+window.addEventListener('resize',()=>{
+  clearTimeout(centreTimer);
+  centreTimer=setTimeout(centreMap,180);
+},{passive:true});
+
+/* ============================================================
+   5. the one interactive moment: hold to close the loop
+   ============================================================ */
+const holdNode=document.getElementById('holdNode');
+const holdFill=document.getElementById('holdFill');
+const holdState=document.getElementById('holdState');
+const holdGauge=document.getElementById('holdGauge');
+const holdHint=document.getElementById('holdHint');
+const holdDone=document.getElementById('holdDone');
+const STATES=['OPEN','PATCHED','IN REVIEW','VERIFIED'];
+const GAUGE=56.5;
+let holding=false,hp=0,hraf=null,hlast=0,hstate=-1,completed=false;
+
+function drawHold(){
+  holdFill.setAttribute('width',(208*hp).toFixed(1));
+  holdGauge.setAttribute('stroke-dashoffset',(GAUGE*(1-(0.38+0.62*hp))).toFixed(1));
+  const si=hp>=1?3:Math.min(2,Math.floor(hp*3.2));
+  if(si!==hstate){
+    hstate=si;
+    holdState.textContent=STATES[si];
+    holdNode.classList.remove('s1','s2','s3');
+    if(si>0) holdNode.classList.add('s'+si);
+    const hot=si>0&&si<3,done=si===3;
+    document.querySelectorAll('.edge').forEach(e=>{
+      e.classList.toggle('hot',hot); e.classList.toggle('done',done);
+    });
+  }
+}
+function holdFrame(now){
+  const dt=Math.min(100,now-(hlast||now)); hlast=now;
+  if(!completed) hp=clamp(hp+(holding?1:-1)*dt/(holding?1500:900),0,1);
+  drawHold();
+  if(hp>=1&&!completed){
+    completed=true;                    /* proven fixed stays fixed: the state latches */
+    holdDone.classList.add('on');
+    holdHint.textContent='Done';
+  }
+  const moving=completed?false:((holding&&hp<1)||(!holding&&hp>0));
+  if(moving) hraf=requestAnimationFrame(holdFrame); else {hraf=null;hlast=0;}
+}
+function holdStart(e){
+  if(completed) return;
+  if(e&&e.type==='pointerdown'&&e.button!==0) return;
+  holding=true; if(hraf===null) hraf=requestAnimationFrame(holdFrame);
+}
+function holdEnd(){
+  holding=false;
+  if(hraf===null&&hp>0&&!completed) hraf=requestAnimationFrame(holdFrame);
+}
+if(holdNode){
+  holdNode.addEventListener('pointerdown',holdStart);
+  window.addEventListener('pointerup',holdEnd);
+  window.addEventListener('pointercancel',holdEnd);
+  holdNode.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();holdStart();}});
+  holdNode.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();holdEnd();}});
+}
+
+/* ============================================================
+   6. reduced motion, honoured live, in BOTH directions
+   ============================================================ */
+function pinToFinalStates(){
+  document.querySelectorAll('.rv').forEach(el=>el.classList.add('in','done'));
+  document.querySelectorAll('.map-canvas').forEach(el=>el.classList.add('in'));
+  document.querySelectorAll('[data-count]').forEach(el=>{el.textContent=el.dataset.count;});
+  scrollHeroes.forEach(h=>h.resetBands());
+  if(hraf!==null){cancelAnimationFrame(hraf);hraf=null;}
+  holding=false;hp=1;completed=true;
+  if(holdFill){
+    drawHold();
+    holdDone.classList.add('on');
+    holdHint.textContent='Done';
+  }
+}
+matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',e=>{
+  if(e.matches) pinToFinalStates(); else applyHeroMode();
+  showcases.forEach(sc=>sc.motionChanged(e.matches));
+});
+
+/* ============================================================
+   7. page furniture
+   ============================================================ */
+let navStuck=false;
+const nav=document.querySelector('.nav');
+window.addEventListener('scroll',()=>{
+  const s=window.scrollY>24;
+  if(s!==navStuck){navStuck=s;nav.classList.toggle('stuck',s);}
+},{passive:true});
+
+const tabs=[...document.querySelectorAll('.tab')];
+tabs.forEach(t=>t.addEventListener('click',()=>{
+  tabs.forEach(o=>{
+    const sel=o===t;
+    o.setAttribute('aria-selected',sel?'true':'false');
+    document.getElementById(o.getAttribute('aria-controls')).hidden=!sel;
+  });
+}));
+
+document.querySelectorAll('.faq-q').forEach(q=>{
+  const item=q.closest('.faq-item'),a=item.querySelector('.faq-a');
+  q.addEventListener('click',()=>{
+    const open=item.classList.toggle('open');
+    q.setAttribute('aria-expanded',open?'true':'false');
+    a.style.maxHeight=open?a.scrollHeight+'px':'0px';
+  });
+});
+
+/* the form: a JavaScript-only success state, exactly as the microcopy says */
+const form=document.getElementById('startForm'),formOk=document.getElementById('formOk');
+form.addEventListener('submit',e=>{
+  e.preventDefault();
+  const email=document.getElementById('email');
+  if(!email.value||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.value)){
+    email.focus();
+    email.style.borderColor='var(--alert)';
+    setTimeout(()=>{email.style.borderColor='';},1600);
+    return;
+  }
+  formOk.classList.add('on');
+  form.querySelector('button').textContent='Sent';
+  email.disabled=true;
+});
+
+document.addEventListener('visibilitychange',()=>{
+  document.body.classList.toggle('paused',document.hidden);
+  showcases.forEach(sc=>sc.refresh());
+  scrollHeroes.forEach(h=>h.check());
+});
+
+/* ============================================================
+   8. the showcases: each video plays on its own while it is on screen,
+   and the reader can pause it, drag the timeline or jump to a stage
+   ============================================================ */
+const showcases=[...document.querySelectorAll('.showcase')].map(initShowcase).filter(Boolean);
+
+function initShowcase(section){
+  const v=section.querySelector('.show-media>video');
+  const track=section.querySelector('.show-track');
+  const stageBtns=[...section.querySelectorAll('.show-stage')];
+  if(!v||!track||!stageBtns.length) return null;
+  const posterEl=section.querySelector('.poster'),ringEl=section.querySelector('.ring'),big=section.querySelector('.show-big');
+  const playBtn=section.querySelector('.show-play'),fill=section.querySelector('.show-fill'),knob=section.querySelector('.show-knob');
+  const nowEl=section.querySelector('.show-now'),note=section.querySelector('.show-note');
+  const chip=section.querySelector('.show-chip'),chipText=section.querySelector('.show-chip-text'),chipNum=section.querySelector('.show-chip-num');
+  const NAME=section.dataset.name||'the video',DUR=parseFloat(section.dataset.duration)||0;
+  const TAP=section.dataset.start==='tap';   /* tap to play: nothing loads until the reader asks */
+  const chapters=stageBtns.map(b=>{
+    const stamp=b.querySelector('b')?b.querySelector('b').textContent:'';
+    return {btn:b,t:parseFloat(b.dataset.t)||0,stamp,label:b.textContent.slice(stamp.length).trim()};
+  });
+  const LAST_STAMP=chapters.filter(c=>c.stamp).map(c=>c.stamp).pop()||'';
+  const reduceMQ=matchMedia('(prefers-reduced-motion: reduce)');
+  const saveData=!!(navigator.connection&&navigator.connection.saveData);
+  const seek=makeSeeker(v,fail);
+  /* intent: 'auto' follows the autoplay rules; 'play' and 'pause' are the reader's own choice */
+  let intent='auto',blocked=false,loading=false,ready=false,failed=false,visible=false,dragging=false,wasPlaying=false,pendingT=null;
+  let raf=null,trackW=track.clientWidth,lastF=-1,lastNow='',lastIdx=-1;
+
+  const dur=()=>v.duration||DUR;
+  const fmt=t=>{t=Math.max(0,Math.round(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');};
+  const autoplayAllowed=()=>!TAP&&!reduceMQ.matches&&!saveData&&!blocked;
+
+  /* chapter ticks on the timeline, placed from the markup's own stage times */
+  chapters.slice(1).forEach(c=>{
+    const tick=document.createElement('span');
+    tick.className='show-tick';
+    tick.style.left=(c.t/DUR*100).toFixed(3)+'%';
+    track.insertBefore(tick,knob);
+  });
+  if('ResizeObserver' in window) new ResizeObserver(()=>{trackW=track.clientWidth;lastF=-1;paint();}).observe(track);
+
+  function stageAt(t){ let i=0; chapters.forEach((c,n)=>{ if(t>=c.t-0.05) i=n; }); return i; }
+  /* at least half of it on screen (or half the screen, for a section taller than the screen), measured when it matters */
+  function onScreen(){ const r=section.getBoundingClientRect(); const seen=Math.min(r.bottom,innerHeight)-Math.max(r.top,0); return seen>=Math.min(r.height,innerHeight)*0.5; }
+
+  /* every write delta-gated */
+  function paint(){
+    const t=v.currentTime||0,d=dur(),f=d?clamp(t/d,0,1):0;
+    if(Math.abs(f-lastF)>0.0005){
+      lastF=f;
+      fill.style.transform='scaleX('+f.toFixed(4)+')';
+      knob.style.transform='translateX('+(f*trackW).toFixed(1)+'px)';
+    }
+    const idx=stageAt(t),now=fmt(t);
+    if(now!==lastNow||idx!==lastIdx){
+      lastNow=now; nowEl.textContent=now;
+      const c=chapters[idx];
+      track.setAttribute('aria-valuenow',t.toFixed(1));
+      track.setAttribute('aria-valuetext',now+' of '+fmt(d)+', '+(c.stamp?'stage '+c.stamp+' ':'')+c.label);
+    }
+    if(idx!==lastIdx){
+      lastIdx=idx;
+      chapters.forEach((c,n)=>{ if(n===idx) c.btn.setAttribute('aria-current','step'); else c.btn.removeAttribute('aria-current'); });
+      const c=chapters[idx];
+      chipText.textContent=c.label.toUpperCase();
+      chipNum.textContent=(c.stamp||LAST_STAMP)+'/'+LAST_STAMP;
+      chip.classList.toggle('ok',!c.stamp);
+    }
+  }
+
+  /* the loop runs only while the video moves or the reader drags, and rests otherwise */
+  function frame(){ paint(); raf=(!v.paused||dragging)?requestAnimationFrame(frame):null; }
+  function wake(){ if(raf===null) raf=requestAnimationFrame(frame); }
+  function setLabel(){ playBtn.setAttribute('aria-label',(v.paused?'Play ':'Pause ')+NAME); }
+  function setWaiting(){ if(big) big.hidden=!(!failed&&((TAP&&!loading)||(ready&&v.paused&&intent==='auto'&&!autoplayAllowed()))); }
+  function tryPlay(){
+    const pr=v.play();
+    if(pr&&pr.catch) pr.catch(err=>{ if(err&&err.name==='NotAllowedError'){ blocked=true; setWaiting(); } });
+  }
+  v.addEventListener('play',()=>{ section.classList.add('playing'); setLabel(); setWaiting(); wake(); });
+  v.addEventListener('pause',()=>{ section.classList.remove('playing'); setLabel(); setWaiting(); paint(); });
+  v.addEventListener('seeked',paint);
+
+  /* play while it is on screen and the tab is visible, if the reader wants it: by choice, or by the autoplay rules */
+  function refresh(){
+    if(!ready||failed||dragging) return;
+    const canRun=onScreen()&&!document.hidden;
+    const wants=intent==='play'||(intent==='auto'&&autoplayAllowed());
+    if(canRun&&wants&&v.paused) tryPlay();
+    else if((!canRun||!wants)&&!v.paused) v.pause();
+    setWaiting();
+  }
+
+  function showPoster(){ posterEl.style.backgroundImage="url('"+section.dataset.poster+"')"; }
+  function load(){
+    if(loading) return; loading=true;
+    showPoster();
+    let lastRing=0;
+    fetchVideoBlob(section.dataset.video,parseFloat(section.dataset.bytes)||0,frac=>{
+      const now=performance.now();
+      if(now-lastRing>100||frac===1){ lastRing=now; ringEl.style.setProperty('--ld',Math.round(126*(1-frac))); }
+    }).then(src=>{
+      ringEl.style.setProperty('--ld',0);
+      v.addEventListener('canplay',()=>{ ready=true; section.classList.add('ready'); if(pendingT!==null){ seek(pendingT); pendingT=null; } lastIdx=-1; paint(); refresh(); },{once:true});
+      v.src=src;
+      v.load();
+    }).catch(fail);
+  }
+  function fail(){
+    if(failed) return; failed=true;
+    section.classList.add('failed');
+    [playBtn,track,...stageBtns].forEach(el=>el.setAttribute('aria-disabled','true'));
+    track.tabIndex=-1;
+    if(big) big.hidden=true;
+    if(note) note.hidden=false;
+  }
+
+  /* posters a screen and a half ahead; the video a screen ahead, or only once on screen where the hero
+     stands still (phones, portrait tablets, reduced motion), so nothing heavy loads unseen */
+  if(TAP){
+    showPoster();
+    if('IntersectionObserver' in window) new IntersectionObserver(es=>{ visible=es[0].intersectionRatio>=0.5; refresh(); },{threshold:[0,0.5,1]}).observe(section);
+    else visible=true;
+  } else if('IntersectionObserver' in window){
+    const ahead=GATES.some(q=>matchMedia(q).matches)?'-1px 0px':'100% 0px';   /* -1px: a section only touching the fold is not on screen */
+    const pio=new IntersectionObserver(es=>{ if(es[0].isIntersecting){ pio.disconnect(); showPoster(); } },{rootMargin:'150% 0px'});
+    const lio=new IntersectionObserver(es=>{ if(es[0].isIntersecting){ lio.disconnect(); load(); } },{rootMargin:ahead});
+    const vio=new IntersectionObserver(es=>{ visible=es[0].intersectionRatio>=0.5; refresh(); },{threshold:[0,0.5,1]});
+    pio.observe(section); lio.observe(section); vio.observe(section);
+  } else { visible=true; load(); }
+
+  /* the reader's controls */
+  function userPlay(){ intent='play'; blocked=false; if(!ready){ load(); setWaiting(); return; } if(v.paused) tryPlay(); setWaiting(); }
+  playBtn.addEventListener('click',()=>{
+    if(failed) return;
+    if(!ready){ if(TAP) userPlay(); return; }
+    if(v.paused) userPlay(); else { intent='pause'; v.pause(); }
+  });
+  if(big) big.addEventListener('click',()=>{ if(!failed&&(ready||TAP)) userPlay(); });
+  stageBtns.forEach((b,n)=>b.addEventListener('click',()=>{
+    if(failed) return;
+    if(!ready){ if(TAP){ pendingT=chapters[n].t; userPlay(); } return; }
+    seek(chapters[n].t);
+    /* play on from the stage, unless the reader paused, or motion is reduced and they have not pressed play */
+    const wants=intent==='play'||(intent==='auto'&&autoplayAllowed());
+    if(wants&&onScreen()&&!document.hidden){ if(v.paused) tryPlay(); } else if(!v.paused) v.pause();
+    lastIdx=-1; paint();
+  }));
+
+  const timeAtX=x=>{ const r=track.getBoundingClientRect(); return clamp((x-r.left)/Math.max(1,r.width),0,1)*dur(); };
+  const lastSecond=()=>Math.max(0,dur()-0.05);
+  track.addEventListener('pointerdown',e=>{
+    if(!ready||failed||e.button>0) return;
+    dragging=true; wasPlaying=!v.paused;
+    try{ track.setPointerCapture(e.pointerId); }catch(err){}
+    if(wasPlaying) v.pause();
+    seek(Math.min(timeAtX(e.clientX),lastSecond())); wake();
+    e.preventDefault();
+  });
+  track.addEventListener('pointermove',e=>{ if(dragging) seek(Math.min(timeAtX(e.clientX),lastSecond())); });
+  const endDrag=()=>{
+    if(!dragging) return;
+    dragging=false;
+    if(wasPlaying&&onScreen()&&!document.hidden) tryPlay();
+    paint(); setWaiting();
+  };
+  track.addEventListener('pointerup',endDrag);
+  track.addEventListener('pointercancel',endDrag);
+  track.addEventListener('keydown',e=>{
+    if(!ready||failed) return;
+    const step={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1,PageUp:5,PageDown:-5}[e.key];
+    const t=step!==undefined?v.currentTime+step:e.key==='Home'?0:e.key==='End'?lastSecond():null;
+    if(t===null) return;
+    e.preventDefault();
+    seek(clamp(t,0,lastSecond())); paint();
+  });
+
+  setLabel(); paint();
+  return {
+    refresh,
+    motionChanged(reduced){ if(reduced&&intent==='play') intent='auto'; refresh(); }
+  };
+}
+
+/* ============================================================
+   9. the flow: the six-stage walkthrough in the hero's place.
+   Every word comes from content/flow.js; this only arranges it.
+   ============================================================ */
+const flowRoot=document.getElementById('flowRoot');
+if(window.SPECTRA_FLOW&&flowRoot) initFlow(window.SPECTRA_FLOW,flowRoot);
+
+function initFlow(F,root){
+  const STAGES=F.stages,LAST=STAGES.length-1,C=F.controls;
+  const DWELL=4000;      /* ms each stage holds while playing */
+  const SETTLE=900;      /* ms, the camera transition in the CSS */
+  const MAX_SCALE=1.1,MARGIN=20;
+  const DONE_ROOM=124;   /* px kept under the full chain for "Fixed" */
+  const NARROW=620;      /* frame width below which the chain runs top to bottom */
+  const reduceMQ=matchMedia('(prefers-reduced-motion: reduce)');
+  const reduced=()=>reduceMQ.matches;
+
+  let active=0,playing=false,inView=false,begun=false,spent=0,geo=null,raf=0,last=0,doneTimer=null,typeRaf=0,typedDone=false;
+
+  /* built with textContent only, never innerHTML */
+  function el(tag,attrs,kids){
+    const n=document.createElement(tag);
+    if(attrs) for(const k in attrs){
+      const v=attrs[k];
+      if(v==null) continue;
+      if(k==='class') n.className=v;
+      else if(k==='text') n.textContent=v;
+      else if(k==='style') for(const s in v) n.style.setProperty(s,v[s]);
+      else n.setAttribute(k,v);
+    }
+    (kids||[]).forEach(c=>{ if(c!=null) n.appendChild(typeof c==='string'?document.createTextNode(c):c); });
+    return n;
+  }
+
+  /* a small highlighter for the Python in the mocks */
+  const KEYWORDS=new Set(['def','return','import','from','if','not','None','and','or','in']);
+  function paintCode(code){
+    const out=document.createDocumentFragment();
+    const re=/"[^"]*"|'[^']*'|[A-Za-z_]\w*|\d+|\s+|./g;
+    let m,plain='';
+    const flush=()=>{ if(plain){ out.appendChild(document.createTextNode(plain)); plain=''; } };
+    while((m=re.exec(code))){
+      const t=m[0]; let cls='';
+      if(t[0]==='"'||t[0]==="'") cls='tk-str';
+      else if(KEYWORDS.has(t)) cls='tk-key';
+      else if(/^\d/.test(t)) cls='tk-num';
+      else if(/^[A-Za-z_]/.test(t)&&code[re.lastIndex]==='(') cls='tk-fn';
+      if(!cls){ plain+=t; continue; }
+      flush(); out.appendChild(el('span',{class:cls,text:t}));
+    }
+    flush();
+    return out;
+  }
+
+  const bar=(l,r,tone)=>el('span',{class:'flow-bar'},[el('span',{class:'flow-bar-l',text:l}),r?el('span',{class:'flow-bar-r','data-tone':tone||'none',text:r}):null]);
+  const chip=(text,tone)=>el('span',{class:'sev flow-chip','data-tone':tone||'none',text});
+  const codeRow=(n,code,mark)=>el('span',{class:'flow-line','data-mark':mark||'none'},[el('span',{class:'flow-ln',text:String(n)}),el('span',{class:'flow-src'},[paintCode(code)])]);
+
+  /* the themed picture inside each card: decorative, the card's words carry the meaning */
+  function mock(m){
+    const box=kids=>el('span',{class:'flow-mock','aria-hidden':'true'},kids);
+    switch(m.kind){
+      case 'tree': return box([
+        bar(m.root,m.status,'scan'),
+        el('span',{class:'flow-tree'},[
+          ...m.files.map(f=>el('span',{class:'flow-tree-row','data-dir':f.dir?'true':'false','data-flag':f.flag?'true':'false',style:{'--depth':String(f.depth)}},[
+            el('span',{class:'flow-tree-name',text:f.name}),
+            f.flag?el('span',{class:'flow-tree-flag',text:f.flag}):null
+          ])),
+          el('span',{class:'flow-scanline'})
+        ]),
+        el('span',{class:'flow-foot'},[chip(m.result,'vuln')])
+      ]);
+      case 'code': return box([
+        bar(m.file,m.mode),
+        el('span',{class:'flow-lines'},m.lines.map(l=>codeRow(l.n,l.code,l.mark))),
+        el('span',{class:'flow-finding'},[
+          el('span',{class:'flow-finding-top'},[el('span',{class:'sev sev-high',text:m.finding.severity}),chip(m.finding.id,'vuln'),el('b',{text:m.finding.name})]),
+          el('span',{class:'flow-finding-meta'},[el('span',{text:m.finding.where}),el('span',{text:m.finding.attack})]),
+          el('span',{class:'flow-finding-note',text:m.finding.note})
+        ])
+      ]);
+      case 'fix': return box([
+        bar(m.file,m.mode,'safe'),
+        el('span',{class:'flow-lines'},m.lines.map(l=>codeRow(l.n,l.code,l.mark))),
+        el('span',{class:'flow-foot'},[...m.tags.map(t=>chip(t,'safe')),el('span',{class:'flow-keep',text:m.keep})])
+      ]);
+      case 'diff': return box([
+        bar(m.file,m.stat),
+        el('span',{class:'flow-lines'},m.rows.map(r=>codeRow(r.sign,r.code,r.sign==='-'?'del':r.sign==='+'?'add':'none'))),
+        el('span',{class:'flow-foot flow-foot-stack'},[el('span',{class:'flow-summary',text:m.summary}),chip(m.status,'wait')])
+      ]);
+      case 'deliver': return box([
+        bar(m.folder,m.count,'safe'),
+        el('span',{class:'flow-files'},[
+          ...m.files.map(f=>el('span',{class:'flow-file'},[el('span',{class:'flow-file-dot'}),el('span',{class:'flow-file-path',text:f.path}),el('span',{class:'flow-file-stat',text:f.stat})])),
+          el('span',{class:'flow-orig',text:m.originals})
+        ]),
+        el('span',{class:'flow-log'},[
+          el('span',{class:'flow-log-head',text:m.log}),
+          ...m.entries.map(e=>el('span',{class:'flow-log-row'},[el('span',{text:e.file}),el('span',{text:e.id}),el('span',{text:e.what})]))
+        ])
+      ]);
+      case 'regen': return box([
+        bar(m.finding,m.attempt,'scan'),
+        el('span',{class:'flow-regen'},[
+          el('span',{class:'flow-regen-row'},[chip(m.id,'vuln'),el('code',{text:m.current})]),
+          el('span',{class:'flow-field-label',text:m.label}),
+          el('span',{class:'flow-field'},[m.feedback,el('span',{class:'flow-caret'})]),
+          el('span',{class:'flow-regen-row'},[el('span',{class:'flow-action',text:m.action}),el('span',{class:'flow-keep',text:m.others})])
+        ])
+      ]);
+    }
+    return null;
+  }
+
+  /* --- the section: eyebrow, heading, lede, then the walkthrough --- */
+  const typed=el('span',{class:'flow-typed'});
+  const caret=el('span',{class:'flow-caret'});
+  const eyebrow=el('p',{class:'kicker flow-eyebrow part'},[el('span',{class:'vh',text:F.source}),el('span',{'aria-hidden':'true'},[typed,caret])]);
+  const heading=el('h2',{class:'part',id:'flowTitle',text:F.head});
+  const ledes=el('div',{class:'part'},F.lede.map(p=>el('p',{class:'lede',text:p})));
+
+  const track=el('ol',{class:'flow-track','data-orient':'row','data-ready':'false'});
+  const items=[],cards=[];
+  STAGES.forEach((st,i)=>{
+    const card=el('button',{type:'button',class:'flow-card ticked','data-active':'false','aria-label':C.show+' '+st.stamp+': '+st.label,'aria-describedby':'flowDesc'+i},[
+      el('span',{class:'flow-card-head'},[
+        el('span',{class:'stage-num flow-stamp',text:st.stamp}),
+        el('span',{class:'flow-card-name'},[el('b',{text:st.label}),el('span',{text:st.line})])
+      ]),
+      el('span',{class:'flow-card-copy',id:'flowDesc'+i},[el('span',{class:'flow-card-title',text:st.title}),el('span',{class:'flow-card-body',text:st.body})]),
+      mock(st.mock)
+    ]);
+    /* an upcoming card can sit outside the frame, so keyboard focus brings it in */
+    card.addEventListener('focus',()=>{ if(i>active) choose(i); });
+    card.addEventListener('click',()=>choose(i));
+    const li=el('li',{class:'flow-item','data-state':'next'},[card]);
+    items.push(li); cards.push(card); track.appendChild(li);
+  });
+
+  const doneBox=el('div',{class:'flow-done',role:'status'});
+  const frame=el('div',{class:'flow-frame ticked',role:'group','aria-label':F.label},[track,doneBox]);
+  const prevBtn=el('button',{type:'button',class:'btn btn-ghost btn-sm',text:C.prev});
+  const playBtn=el('button',{type:'button',class:'btn btn-sm flow-play',text:C.play});
+  const nextBtn=el('button',{type:'button',class:'btn btn-ghost btn-sm',text:C.next});
+  const fill=el('span',{class:'flow-progress-fill'});
+  const progress=el('div',{class:'flow-progress',role:'progressbar','aria-label':C.progress,'aria-valuemin':'1','aria-valuemax':String(STAGES.length)},[fill]);
+  const countNow=el('b');
+  const count=el('p',{class:'flow-count','aria-hidden':'true'},[countNow,' / '+STAGES[LAST].stamp]);
+  const nowStamp=el('span',{class:'stage-num flow-stamp'}),nowLabel=el('b');
+  const nowTitle=el('p',{class:'flow-now-title'}),nowBody=el('p',{class:'flow-now-body'});
+  const nowBox=el('div',{class:'flow-now','aria-hidden':'true'},[el('p',{class:'flow-now-head'},[nowStamp,nowLabel]),nowTitle,nowBody]);
+  const flow=el('div',{class:'flow part','data-orient':'row','data-playing':'false'},[
+    frame,
+    el('div',{class:'flow-controls'},[prevBtn,playBtn,nextBtn,progress,count]),
+    nowBox
+  ]);
+  root.append(eyebrow,heading,ledes,flow);
+
+  /* --- the camera: fit cards 0..k, stepping the scale down evenly to the whole chain --- */
+  function measure(){
+    const fw=frame.clientWidth,fh=frame.clientHeight;
+    const orient=fw<NARROW?'col':'row';
+    if(track.dataset.orient!==orient){ track.dataset.orient=orient; flow.dataset.orient=orient; }
+    geo={fw,fh,boxes:items.map(li=>({x:li.offsetLeft,y:li.offsetTop,w:li.offsetWidth,h:li.offsetHeight}))};
+    place();
+  }
+  function frameRun(k){
+    const {fw,fh,boxes}=geo;
+    if(!boxes.length||!fw||!fh) return null;
+    const span=n=>{
+      const b=boxes.slice(0,n+1);
+      const x=Math.min(...b.map(q=>q.x)),y=Math.min(...b.map(q=>q.y));
+      return {x,y,w:Math.max(...b.map(q=>q.x+q.w))-x,h:Math.max(...b.map(q=>q.y+q.h))-y};
+    };
+    const room=n=>n===LAST?fh-DONE_ROOM:fh;
+    const fit=n=>{ const s=span(n); return (!s.w||!s.h)?1:Math.min((fw-2*MARGIN)/s.w,(room(n)-2*MARGIN)/s.h); };
+    const first=Math.min(MAX_SCALE,fit(0)),end=Math.min(first,fit(LAST));
+    const scale=Math.max(0.02,Math.min(first*Math.pow(end/first,k/LAST),fit(k)));
+    const s=span(k);
+    return {scale,x:(fw-scale*s.w)/2-scale*s.x,y:(room(k)-scale*s.h)/2-scale*s.y};
+  }
+  function place(){
+    if(!geo) return;
+    const cam=frameRun(active);
+    if(!cam) return;
+    track.style.transform='translate3d('+cam.x.toFixed(2)+'px, '+cam.y.toFixed(2)+'px, 0px) scale('+cam.scale.toFixed(4)+')';
+    track.style.setProperty('--flow-inv',Math.min(1/cam.scale,3).toFixed(3));
+  }
+
+  /* --- state onto the page --- */
+  const paintBar=t=>{ fill.style.transform='scaleX('+((active+t)/LAST).toFixed(4)+')'; };
+  function render(){
+    const st=STAGES[active];
+    items.forEach((li,i)=>{ li.dataset.state=i<active?'done':i===active?'active':'next'; });
+    cards.forEach((c,i)=>{
+      c.dataset.active=i===active?'true':'false';
+      if(i===active) c.setAttribute('aria-current','step'); else c.removeAttribute('aria-current');
+    });
+    prevBtn.setAttribute('aria-disabled',active===0?'true':'false');
+    nextBtn.setAttribute('aria-disabled',active===LAST?'true':'false');
+    playBtn.textContent=playing?C.pause:active===LAST?C.replay:C.play;
+    flow.dataset.playing=playing?'true':'false';
+    progress.setAttribute('aria-valuenow',String(active+1));
+    progress.setAttribute('aria-valuetext',C.stage+' '+st.stamp+' '+C.of+' '+STAGES[LAST].stamp+': '+st.label);
+    countNow.textContent=st.stamp;
+    nowStamp.textContent=st.stamp; nowLabel.textContent=st.label; nowTitle.textContent=st.title; nowBody.textContent=st.body;
+    paintBar(reduced()?0:spent/DWELL);
+    place();
+  }
+
+  /* the closing beat lands once the camera has settled on the whole chain */
+  function landDone(){
+    clearTimeout(doneTimer); doneTimer=null;
+    if(active!==LAST){ doneBox.textContent=''; return; }
+    const show=()=>{
+      if(doneBox.firstChild) return;
+      doneBox.appendChild(el('span',{class:'flow-done-in'},[el('span',{class:'flow-done-word',text:F.done.word}),el('span',{class:'flow-done-line',text:F.done.line})]));
+    };
+    if(reduced()) show(); else doneTimer=setTimeout(show,SETTLE);
+  }
+
+  function go(i){
+    spent=0;
+    active=clamp(i,0,LAST);
+    if(active===LAST) playing=false;
+    render(); landDone(); loop();
+  }
+  function choose(i){ playing=false; go(i); }   /* a visitor who picks a stage takes over */
+  function toggle(){
+    if(playing){ playing=false; render(); loop(); return; }
+    playing=true;
+    if(active===LAST){ go(0); return; }
+    render(); loop();
+  }
+
+  /* --- the clock: counts only while playing and on screen; rAF rests in hidden tabs --- */
+  function loop(){
+    cancelAnimationFrame(raf); raf=0; last=0;
+    if(playing&&inView&&active<LAST) raf=requestAnimationFrame(tick);
+  }
+  function tick(now){
+    spent+=last?Math.min(now-last,100):0; last=now;
+    if(spent>=DWELL){ go(active+1); return; }
+    if(!reduced()) paintBar(spent/DWELL);
+    raf=requestAnimationFrame(tick);
+  }
+
+  /* --- the eyebrow types itself, once --- */
+  function showFullSource(){
+    cancelAnimationFrame(typeRaf);
+    typed.textContent=F.source; typedDone=true; caret.dataset.done='true';
+  }
+  function typeSource(){
+    if(typedDone) return;
+    if(reduced()){ showFullSource(); return; }
+    const text=F.source,total=text.length*26;
+    let t0=0;
+    const step=now=>{
+      if(!t0) t0=now;
+      const k=Math.min(1,(now-t0)/total);
+      typed.textContent=text.slice(0,Math.round(k*text.length));
+      if(k<1) typeRaf=requestAnimationFrame(step); else { typedDone=true; caret.dataset.done='true'; }
+    };
+    typeRaf=requestAnimationFrame(step);
+  }
+
+  prevBtn.addEventListener('click',()=>{ if(active>0) choose(active-1); });
+  nextBtn.addEventListener('click',()=>{ if(active<LAST) choose(active+1); });
+  playBtn.addEventListener('click',toggle);
+
+  if(reduced()) showFullSource();
+  if('IntersectionObserver' in window){
+    const typeIO=new IntersectionObserver(es=>{ if(es[0].isIntersecting){ typeIO.disconnect(); typeSource(); } },{threshold:0.6});
+    typeIO.observe(eyebrow);
+    /* autoplay starts the first time the frame is on screen, never under reduced motion */
+    new IntersectionObserver(es=>{
+      inView=es[0].isIntersecting;
+      if(inView&&!begun){ begun=true; if(!reduced()){ playing=true; render(); } }
+      loop();
+    },{threshold:0.35}).observe(frame);
+  } else {
+    showFullSource(); inView=true;
+  }
+
+  reduceMQ.addEventListener('change',e=>{
+    if(e.matches){ playing=false; showFullSource(); }
+    render(); landDone(); loop();
+  });
+
+  if(typeof ResizeObserver!=='undefined'){
+    let mraf=0;
+    const ro=new ResizeObserver(()=>{ cancelAnimationFrame(mraf); mraf=requestAnimationFrame(measure); });
+    ro.observe(frame); ro.observe(track);
+  } else {
+    window.addEventListener('resize',measure,{passive:true});
+  }
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(measure);
+
+  measure(); render();
+  /* place the first frame without animating, then let the camera move */
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{ track.dataset.ready='true'; }));
+}
+
+if(io){ document.querySelectorAll('.rv,.map-canvas,[data-count]').forEach(el=>io.observe(el)); }
+else { pinToFinalStates(); }
+
+applyHeroMode();
+})();
+</script>
+</body>
+</html>

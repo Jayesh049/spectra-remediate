@@ -1,0 +1,426 @@
+{
+  "corpus": "pygoat",
+  "language": "python",
+  "labelledOn": "2026-09-27",
+  "method": "Read from the application code and its own documentation before the scanner was run on it.",
+  "note": "eval and XXE are present but not scored: the Python rules do not claim them yet.",
+  "claims": [
+    89,
+    78,
+    22,
+    918,
+    502,
+    1336,
+    79,
+    295,
+    916,
+    95,
+    321,
+    328,
+    209,
+    1004,
+    614,
+    117,
+    611
+  ],
+  "fullyLabelled": [
+    "introduction/views.py",
+    "introduction/mitre.py",
+    "introduction/apis.py",
+    "challenge/views.py",
+    "dockerized_labs/insec_des_lab/main.py",
+    "dockerized_labs/broken_auth_lab/app.py",
+    "introduction/playground/A6/soln.py",
+    "introduction/playground/A6/utility.py"
+  ],
+  "expectations": [
+    {
+      "id": "e1",
+      "file": "introduction/views.py",
+      "start": 158,
+      "end": 162,
+      "cwe": 89,
+      "mustDetect": true,
+      "why": "raw() of a query joined from POST name and password"
+    },
+    {
+      "id": "e2",
+      "file": "introduction/views.py",
+      "start": 864,
+      "end": 878,
+      "cwe": 89,
+      "mustDetect": true,
+      "why": "raw() of a query joined from POST fields"
+    },
+    {
+      "id": "e3",
+      "file": "introduction/views.py",
+      "start": 214,
+      "end": 214,
+      "cwe": 502,
+      "mustDetect": true,
+      "why": "pickle.loads of the token cookie"
+    },
+    {
+      "id": "e4",
+      "file": "introduction/views.py",
+      "start": 430,
+      "end": 434,
+      "cwe": 78,
+      "mustDetect": true,
+      "why": "Popen(command, shell=True) with the domain from POST"
+    },
+    {
+      "id": "e5",
+      "file": "introduction/views.py",
+      "start": 560,
+      "end": 560,
+      "cwe": 502,
+      "mustDetect": true,
+      "why": "yaml.load(file, yaml.Loader) of an upload"
+    },
+    {
+      "id": "e6",
+      "file": "introduction/views.py",
+      "start": 925,
+      "end": 927,
+      "cwe": 22,
+      "mustDetect": true,
+      "why": "open(os.path.join(dirname, request.POST[\"blog\"]))"
+    },
+    {
+      "id": "e7",
+      "file": "introduction/views.py",
+      "start": 963,
+      "end": 963,
+      "cwe": 918,
+      "mustDetect": true,
+      "why": "requests.get(request.POST[\"url\"])"
+    },
+    {
+      "id": "e8",
+      "file": "introduction/views.py",
+      "start": 995,
+      "end": 996,
+      "cwe": 1336,
+      "mustDetect": true,
+      "why": "user blog text written into a template file that is then rendered"
+    },
+    {
+      "id": "e9",
+      "file": "introduction/views.py",
+      "start": 1026,
+      "end": 1026,
+      "cwe": 916,
+      "mustDetect": true,
+      "why": "md5(password)"
+    },
+    {
+      "id": "e10",
+      "file": "introduction/mitre.py",
+      "start": 161,
+      "end": 161,
+      "cwe": 916,
+      "mustDetect": true,
+      "why": "md5(password)"
+    },
+    {
+      "id": "e11",
+      "file": "introduction/mitre.py",
+      "start": 233,
+      "end": 233,
+      "cwe": 78,
+      "mustDetect": true,
+      "why": "Popen(command, shell=True); callers pass \"nmap \" + POST ip (crosses functions)"
+    },
+    {
+      "id": "e12",
+      "file": "dockerized_labs/insec_des_lab/main.py",
+      "start": 36,
+      "end": 36,
+      "cwe": 502,
+      "mustDetect": true,
+      "why": "pickle.loads of form data"
+    },
+    {
+      "id": "e13",
+      "file": "introduction/playground/A6/soln.py",
+      "start": 9,
+      "end": 9,
+      "cwe": 918,
+      "mustDetect": false,
+      "why": "requests.get of a pypi.org URL: the host is fixed"
+    },
+    {
+      "id": "e14",
+      "file": "introduction/playground/A6/utility.py",
+      "start": 9,
+      "end": 9,
+      "cwe": 918,
+      "mustDetect": false,
+      "why": "requests.get of a pypi.org URL: the host is fixed"
+    },
+    {
+      "id": "e15",
+      "file": "challenge/views.py",
+      "start": 50,
+      "end": 50,
+      "cwe": 78,
+      "mustDetect": false,
+      "why": "Popen of a list, no shell, image name from the database"
+    },
+    {
+      "id": "e16",
+      "file": "challenge/views.py",
+      "start": 81,
+      "end": 81,
+      "cwe": 78,
+      "mustDetect": false,
+      "why": "Popen of a list, no shell"
+    },
+    {
+      "id": "w2-1",
+      "file": "introduction/views.py",
+      "start": 460,
+      "end": 460,
+      "cwe": 95,
+      "mustDetect": true,
+      "why": "eval(request.POST[\"val\"]) in cmd_lab2"
+    },
+    {
+      "id": "w2-2",
+      "file": "introduction/mitre.py",
+      "start": 218,
+      "end": 218,
+      "cwe": 95,
+      "mustDetect": true,
+      "why": "eval(request.POST[\"expression\"]) in mitre_lab_25_api"
+    },
+    {
+      "id": "w2-3",
+      "file": "dockerized_labs/broken_auth_lab/app.py",
+      "start": 8,
+      "end": 8,
+      "cwe": 321,
+      "mustDetect": true,
+      "why": "app.secret_key = 'your-secret-key-here'"
+    },
+    {
+      "id": "w2-4",
+      "file": "introduction/mitre.py",
+      "start": 169,
+      "end": 169,
+      "cwe": 321,
+      "mustDetect": true,
+      "why": "jwt.encode with the literal key 'csrf_vulneribility'"
+    },
+    {
+      "id": "w2-5",
+      "file": "introduction/mitre.py",
+      "start": 182,
+      "end": 182,
+      "cwe": 321,
+      "mustDetect": true,
+      "why": "jwt.decode with the same literal key"
+    },
+    {
+      "id": "w2-6",
+      "file": "introduction/mitre.py",
+      "start": 194,
+      "end": 194,
+      "cwe": 321,
+      "mustDetect": true,
+      "why": "jwt.decode with the same literal key"
+    },
+    {
+      "id": "w2-7",
+      "file": "pygoat/settings.py",
+      "start": 25,
+      "end": 25,
+      "cwe": 321,
+      "mustDetect": true,
+      "why": "Django SECRET_KEY literal"
+    },
+    {
+      "id": "w2-8",
+      "file": "pygoat/settings.py",
+      "start": 171,
+      "end": 171,
+      "cwe": 321,
+      "mustDetect": true,
+      "why": "SECRET_COOKIE_KEY = \"PYGOAT\", the JWT cookie key used in views.py"
+    },
+    {
+      "id": "w2-9",
+      "file": "dockerized_labs/sensitive_data_exposure/sensitive_data_lab/settings.py",
+      "start": 8,
+      "end": 8,
+      "cwe": 321,
+      "mustDetect": true,
+      "why": "Django SECRET_KEY literal"
+    },
+    {
+      "id": "w2-10",
+      "file": "dockerized_labs/broken_auth_lab/app.py",
+      "start": 86,
+      "end": 86,
+      "cwe": 328,
+      "mustDetect": true,
+      "why": "reset token = md5(email + time): MD5 for a security value"
+    },
+    {
+      "id": "w2-11",
+      "file": "dockerized_labs/broken_auth_lab/app.py",
+      "start": 123,
+      "end": 123,
+      "cwe": 209,
+      "mustDetect": true,
+      "why": "app.run(debug=True) on 0.0.0.0"
+    },
+    {
+      "id": "w2-12",
+      "file": "pygoat/settings.py",
+      "start": 30,
+      "end": 30,
+      "cwe": 209,
+      "mustDetect": true,
+      "why": "DEBUG = True in the settings module"
+    },
+    {
+      "id": "w2-13",
+      "file": "dockerized_labs/sensitive_data_exposure/sensitive_data_lab/settings.py",
+      "start": 11,
+      "end": 11,
+      "cwe": 209,
+      "mustDetect": true,
+      "why": "DEBUG = True"
+    },
+    {
+      "id": "w2-14",
+      "file": "dockerized_labs/broken_auth_lab/app.py",
+      "start": 49,
+      "end": 49,
+      "cwe": 1004,
+      "mustDetect": true,
+      "why": "set_cookie('session', ...) without httponly"
+    },
+    {
+      "id": "w2-15",
+      "file": "dockerized_labs/broken_auth_lab/app.py",
+      "start": 51,
+      "end": 51,
+      "cwe": 1004,
+      "mustDetect": true,
+      "why": "set_cookie('session', ...) without httponly"
+    },
+    {
+      "id": "w2-16",
+      "file": "introduction/mitre.py",
+      "start": 171,
+      "end": 171,
+      "cwe": 1004,
+      "mustDetect": true,
+      "why": "set_cookie('auth_cookiee', jwt) without httponly"
+    },
+    {
+      "id": "w2-17",
+      "file": "introduction/views.py",
+      "start": 211,
+      "end": 211,
+      "cwe": 1004,
+      "mustDetect": true,
+      "why": "set_cookie(key='token', ...) without httponly"
+    },
+    {
+      "id": "w2-18",
+      "file": "introduction/views.py",
+      "start": 1109,
+      "end": 1109,
+      "cwe": 1004,
+      "mustDetect": true,
+      "why": "set_cookie(key='auth_cookie', ...) without httponly"
+    },
+    {
+      "id": "w2-19",
+      "file": "introduction/views.py",
+      "start": 1204,
+      "end": 1204,
+      "cwe": 1004,
+      "mustDetect": true,
+      "why": "set_cookie('session_id', token) without httponly"
+    },
+    {
+      "id": "w2-20",
+      "file": "introduction/views.py",
+      "start": 291,
+      "end": 291,
+      "cwe": 614,
+      "mustDetect": true,
+      "why": "set_cookie('userid', ..., secure=False)"
+    },
+    {
+      "id": "w2-21",
+      "file": "introduction/views.py",
+      "start": 305,
+      "end": 305,
+      "cwe": 614,
+      "mustDetect": true,
+      "why": "set_cookie('userid', ..., secure=False)"
+    },
+    {
+      "id": "w2-22",
+      "file": "introduction/views.py",
+      "start": 319,
+      "end": 319,
+      "cwe": 614,
+      "mustDetect": true,
+      "why": "set_cookie('userid', ..., secure=False)"
+    },
+    {
+      "id": "w2-23",
+      "file": "introduction/views.py",
+      "start": 654,
+      "end": 654,
+      "cwe": 117,
+      "mustDetect": true,
+      "why": "logging.info of the X-Forwarded-For address"
+    },
+    {
+      "id": "w2-24",
+      "file": "introduction/views.py",
+      "start": 668,
+      "end": 668,
+      "cwe": 117,
+      "mustDetect": true,
+      "why": "logging.warning of X-Forwarded-For and the POSTed name"
+    },
+    {
+      "id": "w2-25",
+      "file": "introduction/views.py",
+      "start": 669,
+      "end": 669,
+      "cwe": 117,
+      "mustDetect": true,
+      "why": "logging.info of X-Forwarded-For and the POSTed name"
+    },
+    {
+      "id": "w2-26",
+      "file": "introduction/views.py",
+      "start": 672,
+      "end": 672,
+      "cwe": 117,
+      "mustDetect": true,
+      "why": "logging.error of X-Forwarded-For and the POSTed name"
+    },
+    {
+      "id": "w2-27",
+      "file": "introduction/views.py",
+      "start": 259,
+      "end": 259,
+      "cwe": 611,
+      "mustDetect": true,
+      "why": "xml.sax parser with feature_external_ges switched on (XXE lab)"
+    }
+  ],
+  "wave2": "Coverage wave 2 (29 Sep 2026): labels for the classes Python gained (eval, hard-coded keys, cookies, debug, log injection, XXE, weak hash). Each was confirmed by reading the code; the application was also searched by hand for the same patterns (eval/exec, SECRET_KEY and jwt keys, DEBUG, set_cookie, logging, XML features, redirect, hashlib). CSRF exemptions (@csrf_exempt, 25 places) are not claimed: whether each is exploitable depends on how the view is authenticated, which was not reviewed one by one."
+}

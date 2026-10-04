@@ -1,0 +1,67 @@
+# Pinned benchmark corpus: one mid-size, widely used open-source repository per language.
+# Tags resolved to commit SHAs on 2026-09-14 with `git ls-remote`; the SHA is what is fetched.
+# `python bench/bench_parse.py --fetch` downloads each into .tmp/corpus/<name> (not committed).
+
+[[repo]]
+name = "requests"
+language = "python"
+repo = "psf/requests"
+tag = "v2.32.3"
+commit = "0e322af87745eff34caffe4df68456ebc20d9068"
+
+[[repo]]
+name = "express"
+language = "javascript"
+repo = "expressjs/express"
+tag = "4.21.2"
+commit = "1faf228935aa0a13111f92c28ee795be64ce3f0f"
+
+[[repo]]
+name = "ky"
+language = "typescript"
+repo = "sindresorhus/ky"
+tag = "v1.7.2"
+commit = "3ba40cc6333cf1847c02c51744e22ab7c04407f5"
+
+[[repo]]
+name = "gson"
+language = "java"
+repo = "google/gson"
+tag = "gson-parent-2.11.0"
+commit = "828a97be0f8d58108b140b77df8dc76b657f4a87"
+
+[[repo]]
+name = "newtonsoft-json"
+language = "csharp"
+repo = "JamesNK/Newtonsoft.Json"
+tag = "13.0.3"
+commit = "0a2e291c0d9c0c7675d445703e51750363a549ef"
+
+[[repo]]
+name = "curl"
+language = "c"
+repo = "curl/curl"
+tag = "curl-8_11_1"
+commit = "75a2079d5c28debb2eaa848ca9430f1fe0d7844c"
+subdir = "lib"
+
+[[repo]]
+name = "fmt"
+language = "cpp"
+repo = "fmtlib/fmt"
+tag = "11.0.2"
+commit = "0c9fce2ffefecfdce794e1859584e25877b7b592"
+
+[[repo]]
+name = "gin"
+language = "go"
+repo = "gin-gonic/gin"
+tag = "v1.10.0"
+commit = "75ccf94d605a05fe24817fc2f166f6f2959d5cea"
+
+[[repo]]
+name = "guzzle"
+language = "php"
+repo = "guzzle/guzzle"
+tag = "7.9.2"
+commit = "d281ed313b989f213357e3be1a179f02196ac99b"

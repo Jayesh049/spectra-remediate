@@ -1,0 +1,359 @@
+{
+  "corpus": "dvwa",
+  "language": "php",
+  "labelledOn": "2026-09-27",
+  "method": "Read from the application code and its own documentation before the scanner was run on it.",
+  "note": "Stored XSS is not labelled: its output is second-order, in a shared include.",
+  "claims": [
+    89,
+    78,
+    22,
+    918,
+    79,
+    94,
+    502,
+    611,
+    295,
+    916
+  ],
+  "fullyLabelled": [
+    "vulnerabilities/sqli/source/low.php",
+    "vulnerabilities/sqli/source/medium.php",
+    "vulnerabilities/sqli/source/high.php",
+    "vulnerabilities/sqli/source/impossible.php",
+    "vulnerabilities/sqli_blind/source/low.php",
+    "vulnerabilities/sqli_blind/source/medium.php",
+    "vulnerabilities/sqli_blind/source/high.php",
+    "vulnerabilities/sqli_blind/source/impossible.php",
+    "vulnerabilities/exec/source/low.php",
+    "vulnerabilities/exec/source/medium.php",
+    "vulnerabilities/exec/source/high.php",
+    "vulnerabilities/exec/source/impossible.php",
+    "vulnerabilities/fi/source/low.php",
+    "vulnerabilities/fi/source/medium.php",
+    "vulnerabilities/fi/source/high.php",
+    "vulnerabilities/fi/source/impossible.php",
+    "vulnerabilities/xss_r/source/low.php",
+    "vulnerabilities/xss_r/source/medium.php",
+    "vulnerabilities/xss_r/source/high.php",
+    "vulnerabilities/xss_r/source/impossible.php",
+    "vulnerabilities/fi/index.php"
+  ],
+  "expectations": [
+    {
+      "id": "e1",
+      "file": "vulnerabilities/sqli/source/low.php",
+      "start": 10,
+      "end": 11,
+      "cwe": 89,
+      "mustDetect": true,
+      "why": "quoted '$id' from $_REQUEST"
+    },
+    {
+      "id": "e2",
+      "file": "vulnerabilities/sqli/source/low.php",
+      "start": 31,
+      "end": 34,
+      "cwe": 89,
+      "mustDetect": true,
+      "why": "same query on the SQLite path"
+    },
+    {
+      "id": "e3",
+      "file": "vulnerabilities/sqli/source/medium.php",
+      "start": 11,
+      "end": 12,
+      "cwe": 89,
+      "mustDetect": true,
+      "why": "escaped, but unquoted: user_id = $id"
+    },
+    {
+      "id": "e4",
+      "file": "vulnerabilities/sqli/source/medium.php",
+      "start": 27,
+      "end": 30,
+      "cwe": 89,
+      "mustDetect": true,
+      "why": "same, SQLite path"
+    },
+    {
+      "id": "e5",
+      "file": "vulnerabilities/sqli/source/high.php",
+      "start": 10,
+      "end": 11,
+      "cwe": 89,
+      "mustDetect": true,
+      "why": "from $_SESSION, set from a form (second order)"
+    },
+    {
+      "id": "e6",
+      "file": "vulnerabilities/sqli/source/high.php",
+      "start": 28,
+      "end": 31,
+      "cwe": 89,
+      "mustDetect": true,
+      "why": "same, SQLite path"
+    },
+    {
+      "id": "e7",
+      "file": "vulnerabilities/sqli/source/impossible.php",
+      "start": 16,
+      "end": 18,
+      "cwe": 89,
+      "mustDetect": false,
+      "why": "PDO prepare with a bound integer"
+    },
+    {
+      "id": "e8",
+      "file": "vulnerabilities/sqli/source/impossible.php",
+      "start": 34,
+      "end": 36,
+      "cwe": 89,
+      "mustDetect": false,
+      "why": "SQLite prepare with a bound integer"
+    },
+    {
+      "id": "e9",
+      "file": "vulnerabilities/sqli/source/low.php",
+      "start": 20,
+      "end": 20,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "{$id} from the request echoed into HTML"
+    },
+    {
+      "id": "e10",
+      "file": "vulnerabilities/sqli/source/low.php",
+      "start": 47,
+      "end": 47,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "{$id} echoed, SQLite path"
+    },
+    {
+      "id": "e11",
+      "file": "vulnerabilities/sqli/source/medium.php",
+      "start": 21,
+      "end": 21,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "SQL escaping is not HTML escaping"
+    },
+    {
+      "id": "e12",
+      "file": "vulnerabilities/sqli/source/medium.php",
+      "start": 43,
+      "end": 43,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "same, SQLite path"
+    },
+    {
+      "id": "e13",
+      "file": "vulnerabilities/sqli/source/high.php",
+      "start": 20,
+      "end": 20,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "session value from a form, echoed"
+    },
+    {
+      "id": "e14",
+      "file": "vulnerabilities/sqli/source/high.php",
+      "start": 44,
+      "end": 44,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "same, SQLite path"
+    },
+    {
+      "id": "e15",
+      "file": "vulnerabilities/sqli_blind/source/low.php",
+      "start": 11,
+      "end": 13,
+      "cwe": 89,
+      "mustDetect": true,
+      "why": "quoted '$id' from $_GET"
+    },
+    {
+      "id": "e16",
+      "file": "vulnerabilities/sqli_blind/source/low.php",
+      "start": 32,
+      "end": 34,
+      "cwe": 89,
+      "mustDetect": true,
+      "why": "SQLite path"
+    },
+    {
+      "id": "e17",
+      "file": "vulnerabilities/sqli_blind/source/medium.php",
+      "start": 13,
+      "end": 15,
+      "cwe": 89,
+      "mustDetect": true,
+      "why": "escaped, but unquoted"
+    },
+    {
+      "id": "e18",
+      "file": "vulnerabilities/sqli_blind/source/medium.php",
+      "start": 34,
+      "end": 36,
+      "cwe": 89,
+      "mustDetect": true,
+      "why": "SQLite path"
+    },
+    {
+      "id": "e19",
+      "file": "vulnerabilities/sqli_blind/source/high.php",
+      "start": 11,
+      "end": 13,
+      "cwe": 89,
+      "mustDetect": true,
+      "why": "quoted '$id' from $_COOKIE"
+    },
+    {
+      "id": "e20",
+      "file": "vulnerabilities/sqli_blind/source/high.php",
+      "start": 33,
+      "end": 35,
+      "cwe": 89,
+      "mustDetect": true,
+      "why": "SQLite path"
+    },
+    {
+      "id": "e21",
+      "file": "vulnerabilities/sqli_blind/source/impossible.php",
+      "start": 17,
+      "end": 19,
+      "cwe": 89,
+      "mustDetect": false,
+      "why": "PDO prepare, bound integer"
+    },
+    {
+      "id": "e22",
+      "file": "vulnerabilities/sqli_blind/source/impossible.php",
+      "start": 26,
+      "end": 28,
+      "cwe": 89,
+      "mustDetect": false,
+      "why": "SQLite prepare, bound integer"
+    },
+    {
+      "id": "e23",
+      "file": "vulnerabilities/exec/source/low.php",
+      "start": 10,
+      "end": 10,
+      "cwe": 78,
+      "mustDetect": true,
+      "why": "shell_exec('ping ' . $target)"
+    },
+    {
+      "id": "e24",
+      "file": "vulnerabilities/exec/source/low.php",
+      "start": 14,
+      "end": 14,
+      "cwe": 78,
+      "mustDetect": true,
+      "why": "same, non-Windows"
+    },
+    {
+      "id": "e25",
+      "file": "vulnerabilities/exec/source/medium.php",
+      "start": 19,
+      "end": 19,
+      "cwe": 78,
+      "mustDetect": true,
+      "why": "blacklist of && and ; is bypassable"
+    },
+    {
+      "id": "e26",
+      "file": "vulnerabilities/exec/source/medium.php",
+      "start": 23,
+      "end": 23,
+      "cwe": 78,
+      "mustDetect": true,
+      "why": "same"
+    },
+    {
+      "id": "e27",
+      "file": "vulnerabilities/exec/source/high.php",
+      "start": 26,
+      "end": 26,
+      "cwe": 78,
+      "mustDetect": true,
+      "why": "blacklist is bypassable"
+    },
+    {
+      "id": "e28",
+      "file": "vulnerabilities/exec/source/high.php",
+      "start": 30,
+      "end": 30,
+      "cwe": 78,
+      "mustDetect": true,
+      "why": "same"
+    },
+    {
+      "id": "e29",
+      "file": "vulnerabilities/exec/source/impossible.php",
+      "start": 22,
+      "end": 22,
+      "cwe": 78,
+      "mustDetect": false,
+      "why": "each octet checked with is_numeric and the address rebuilt"
+    },
+    {
+      "id": "e30",
+      "file": "vulnerabilities/exec/source/impossible.php",
+      "start": 26,
+      "end": 26,
+      "cwe": 78,
+      "mustDetect": false,
+      "why": "same"
+    },
+    {
+      "id": "e31",
+      "file": "vulnerabilities/fi/index.php",
+      "start": 35,
+      "end": 36,
+      "cwe": 22,
+      "mustDetect": true,
+      "why": "include($file), $file set from $_GET in the level file it includes"
+    },
+    {
+      "id": "e32",
+      "file": "vulnerabilities/xss_r/source/low.php",
+      "start": 8,
+      "end": 8,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "$_GET['name'] into HTML"
+    },
+    {
+      "id": "e33",
+      "file": "vulnerabilities/xss_r/source/medium.php",
+      "start": 8,
+      "end": 11,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "removing <script> is bypassable"
+    },
+    {
+      "id": "e34",
+      "file": "vulnerabilities/xss_r/source/high.php",
+      "start": 8,
+      "end": 11,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "the script pattern is bypassable (img onerror)"
+    },
+    {
+      "id": "e35",
+      "file": "vulnerabilities/xss_r/source/impossible.php",
+      "start": 9,
+      "end": 12,
+      "cwe": 79,
+      "mustDetect": false,
+      "why": "htmlspecialchars"
+    }
+  ]
+}

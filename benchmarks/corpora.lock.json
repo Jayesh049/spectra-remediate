@@ -1,0 +1,82 @@
+{
+  "benchmark-java": {
+    "repo": "OWASP-Benchmark/BenchmarkJava",
+    "sha": "20cbf3d11123347e47ed89541e6942836def53f7",
+    "licence": "GPL-2.0",
+    "sha256": "3751f0c4c2892573006ad3652ca9f73947c6bfb7522310fdc12cdc2a59b4702c",
+    "bytes": 11408523,
+    "recorded": "2026-09-27T16:53:49.831Z"
+  },
+  "nodegoat": {
+    "repo": "OWASP/NodeGoat",
+    "sha": "c5cb68a7084e4ae7dcc60e6a98768720a81841e8",
+    "licence": "Apache-2.0",
+    "sha256": "f9455e6c5c57471fcc213959f523d640d9454337cbdf870c731f1b588a19b5c3",
+    "bytes": 936952,
+    "recorded": "2026-09-27T16:54:01.265Z"
+  },
+  "dvwa": {
+    "repo": "digininja/DVWA",
+    "sha": "b496a5d3de6b967410155e1b7d3e51e9d035eb22",
+    "licence": "GPL-3.0",
+    "sha256": "f72061b3b1ebd8d3239e6bee98682e47d114f36595a9776927f05124e9b02e3e",
+    "bytes": 932061,
+    "recorded": "2026-09-27T16:54:02.956Z"
+  },
+  "railsgoat": {
+    "repo": "OWASP/railsgoat",
+    "sha": "f5951f13089d85c979de09e7da3c8c0fb982f94a",
+    "licence": "MIT",
+    "sha256": "6246634d11415e2178cbef40cbe8432bdff12c02011cbe7ba561fc586e1becb7",
+    "bytes": 6313839,
+    "recorded": "2026-09-27T16:54:05.439Z"
+  },
+  "pygoat": {
+    "repo": "adeyosemanputra/pygoat",
+    "sha": "19d17cc8874861142b330636d068bbde54e86b85",
+    "licence": "MIT",
+    "sha256": "3cd7c1e39838d8fe9f10f15665f453828676c7b5cb9d456ab65ec02e07970f0f",
+    "bytes": 574599,
+    "recorded": "2026-09-27T16:54:07.170Z"
+  },
+  "dvcsharp-api": {
+    "repo": "appsecco/dvcsharp-api",
+    "sha": "76c1de3c9d8d9c2e8ec0b50abe3b198a4330d7fc",
+    "licence": "MIT",
+    "sha256": "b828bce9ec0bee25f132582d78334c6dd22179f5368465eb4591037167868ad3",
+    "bytes": 18647,
+    "recorded": "2026-09-27T16:54:08.013Z"
+  },
+  "go-test-bench": {
+    "repo": "Contrast-Security-OSS/go-test-bench",
+    "sha": "92445700823205281369911a72b7127f18c8c9ed",
+    "licence": "MIT",
+    "sha256": "f43092350119b37616b401e12b91254f984fa059991106eaf3d8c9511171f5ce",
+    "bytes": 90357,
+    "recorded": "2026-09-27T16:54:08.505Z"
+  },
+  "mutillidae": {
+    "repo": "webpwnized/mutillidae",
+    "sha": "126a1fdb4ff977f87e980d018f0def477afc3d5d",
+    "licence": "GPL-3.0",
+    "sha256": "2f6eb6ae7c178ce861ef9ab3b8d7c52551755b8298b0bbeef9b62ed39a91ec8b",
+    "bytes": 2528213,
+    "recorded": "2026-09-28T04:29:23.537Z"
+  },
+  "go-dvwa": {
+    "repo": "sqreen/go-dvwa",
+    "sha": "822f4bf8d04972fc7af221e713726174a4ef10f4",
+    "licence": "MIT",
+    "sha256": "4af08446e9045f5709fcf9fbdedfc4abab96296fd4e8aec894001c8c81bd96da",
+    "bytes": 11130041,
+    "recorded": "2026-09-28T04:29:25.863Z"
+  },
+  "juice-shop": {
+    "repo": "juice-shop/juice-shop",
+    "sha": "1618a611b173b4bf114028e6e02549950606e29d",
+    "licence": "MIT",
+    "sha256": "7af054380b3f14c509de62394436c67d2654360b87df1a3e5606975215f4a0e9",
+    "bytes": 17263647,
+    "recorded": "2026-09-28T10:08:15.298Z"
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "note": "The marketing site is a separate deployable. These hashes are what CI compares against; update them only when the marketing page is meant to change.",
+  "recordedAt": "2026-10-04T02:51:04.130Z",
+  "files": {
+    "assets/hero-ending.jpg": {
+      "bytes": 100060,
+      "sha256": "5547f48cb9644a618c459a5fac3287cc564a081f9847cbfd511ffc3be9a7b7ad"
+    },
+    "assets/hero-poster.jpg": {
+      "bytes": 96433,
+      "sha256": "7c24554f3cbe2ded5d53c85ea402a881252d16f544cb2d75c64b4f78ecb5cd54"
+    },
+    "assets/hero-scrub.mp4": {
+      "bytes": 5899253,
+      "sha256": "219085e5204913fb88ce50b45824f7ffc446a48fed06ba12a0c7866fefcb9c16"
+    },
+    "assets/hero-six-film-ending.jpg": {
+      "bytes": 51370,
+      "sha256": "157bb6bd59d5bd16824bd0e337cc739009022e9c599003b62b474133cbf90f27"
+    },
+    "assets/hero-six-film-poster.jpg": {
+      "bytes": 40965,
+      "sha256": "9badfb53111e365fec3178d697cc5d9ce8bc0dbe1766b55098ed9ace043130c6"
+    },
+    "assets/hero-six-film.mp4": {
+      "bytes": 8027521,
+      "sha256": "c614cbfd37113df08db0c04929257607281306ede3fb1c0260cbf3f0596c67e8"
+    },
+    "assets/hero-six-walkthrough-ending.jpg": {
+      "bytes": 141375,
+      "sha256": "b5135efc2be363893b00f5caaf4bc53ceb4c0b37313b0d36cff9ee0ccb545f7b"
+    },
+    "assets/hero-six-walkthrough-poster.jpg": {
+      "bytes": 106371,
+      "sha256": "899e7a688a45042dc2d900bc11cfe537b1f1179d2771e239f5cb1064f9cab381"
+    },
+    "assets/hero-six-walkthrough.mp4": {
+      "bytes": 6893702,
+      "sha256": "2fef09dde32baa630194f88ebabda7c7ffdc49116153b18590c0645b3eb519a1"
+    },
+    "config.js": {
+      "bytes": 675,
+      "sha256": "3d72a39c836e0d8398cf5b0cf9db8af347355eabaac23c61e31e07989b564822"
+    },
+    "content/flow.js": {
+      "bytes": 6482,
+      "sha256": "779e44e1e2fb7889627edfa919011a8521fa69eadd087cf7384819659a6d5fcf"
+    },
+    "index.html": {
+      "bytes": 155690,
+      "sha256": "bb48b680a5295cfa5a402df71eb43a9fe335f16259b7d975681e6ceacefbb7db"
+    }
+  }
+}

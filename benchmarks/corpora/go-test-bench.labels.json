@@ -1,0 +1,152 @@
+{
+  "corpus": "go-test-bench",
+  "language": "go",
+  "labelledOn": "2026-09-27",
+  "method": "Read from the application code and its own documentation before the scanner was run on it.",
+  "note": "The request is read in other packages and handed to these sinks as a plain argument, so every flow here crosses functions.",
+  "claims": [
+    89,
+    78,
+    22,
+    918,
+    79,
+    295,
+    916
+  ],
+  "fullyLabelled": [
+    "internal/injection/cmdi/cmd-injection.go",
+    "internal/injection/sqli/sql-injection.go",
+    "internal/pathtraversal/path-traversal.go",
+    "internal/ssrf/ssrf.go",
+    "internal/xss/xss.go",
+    "internal/unvalidated/unvalidated-redirect.go"
+  ],
+  "expectations": [
+    {
+      "id": "e1",
+      "file": "internal/injection/cmdi/cmd-injection.go",
+      "start": 53,
+      "end": 53,
+      "cwe": 78,
+      "mustDetect": true,
+      "why": "unsafe mode: exec.Command(args[0], args[1:]...) from the input"
+    },
+    {
+      "id": "e2",
+      "file": "internal/injection/cmdi/cmd-injection.go",
+      "start": 84,
+      "end": 84,
+      "cwe": 78,
+      "mustDetect": true,
+      "why": "unsafe mode: exec.CommandContext(ctx, args[0], ...) from the input"
+    },
+    {
+      "id": "e3",
+      "file": "internal/injection/cmdi/cmd-injection.go",
+      "start": 47,
+      "end": 47,
+      "cwe": 78,
+      "mustDetect": false,
+      "why": "safe mode: exec.Command(\"echo\", in), no shell, fixed program"
+    },
+    {
+      "id": "e4",
+      "file": "internal/injection/cmdi/cmd-injection.go",
+      "start": 78,
+      "end": 78,
+      "cwe": 78,
+      "mustDetect": false,
+      "why": "safe mode: exec.CommandContext(ctx, \"echo\", in)"
+    },
+    {
+      "id": "e5",
+      "file": "internal/injection/sqli/sql-injection.go",
+      "start": 56,
+      "end": 57,
+      "cwe": 89,
+      "mustDetect": true,
+      "why": "unsafe mode: fmt.Sprintf(\"SELECT '%s'...\", in) then db.Exec"
+    },
+    {
+      "id": "e6",
+      "file": "internal/injection/sqli/sql-injection.go",
+      "start": 61,
+      "end": 62,
+      "cwe": 89,
+      "mustDetect": false,
+      "why": "safe mode: parameterised db.Exec(query, in, \"test\")"
+    },
+    {
+      "id": "e7",
+      "file": "internal/pathtraversal/path-traversal.go",
+      "start": 74,
+      "end": 74,
+      "cwe": 22,
+      "mustDetect": true,
+      "why": "os.ReadFile(payload)"
+    },
+    {
+      "id": "e8",
+      "file": "internal/pathtraversal/path-traversal.go",
+      "start": 87,
+      "end": 87,
+      "cwe": 22,
+      "mustDetect": true,
+      "why": "os.Open(payload)"
+    },
+    {
+      "id": "e9",
+      "file": "internal/pathtraversal/path-traversal.go",
+      "start": 103,
+      "end": 103,
+      "cwe": 22,
+      "mustDetect": true,
+      "why": "os.WriteFile(payload, ...)"
+    },
+    {
+      "id": "e10",
+      "file": "internal/pathtraversal/path-traversal.go",
+      "start": 110,
+      "end": 110,
+      "cwe": 22,
+      "mustDetect": true,
+      "why": "os.Create(payload)"
+    },
+    {
+      "id": "e11",
+      "file": "internal/ssrf/ssrf.go",
+      "start": 51,
+      "end": 51,
+      "cwe": 918,
+      "mustDetect": true,
+      "why": "unsafe mode: http.Get(payload)"
+    },
+    {
+      "id": "e12",
+      "file": "pkg/servestd/servestd.go",
+      "start": 119,
+      "end": 119,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "writes the sink output (raw payload, text/html on the XSS route)"
+    },
+    {
+      "id": "e13",
+      "file": "pkg/servechi/servechi.go",
+      "start": 59,
+      "end": 59,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "writes the sink output (raw payload, text/html on the XSS route)"
+    },
+    {
+      "id": "e14",
+      "file": "pkg/servejschmidt/servejschmidt.go",
+      "start": 60,
+      "end": 60,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "writes the sink output (raw payload, text/html on the XSS route)"
+    }
+  ]
+}

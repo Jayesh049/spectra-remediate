@@ -1,0 +1,32 @@
+{
+  "info": {
+    "name": "AISecurity demo API smoke",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/health"
+      }
+    },
+    {
+      "name": "List users (safe)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/users?name=alice"
+      }
+    },
+    {
+      "name": "NoSQLi probe (should not crash fixed app)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/users?name[$ne]=1"
+      }
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "spectra-site",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["site-review/serve.py", "8100"],
+      "port": 8100
+    },
+    {
+      "name": "spectra-api",
+      "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
+      "cwd": "apps/api",
+      "runtimeArgs": [
+        "--env-file=../../.claude/local-3200.env",
+        "../../node_modules/tsx/dist/cli.mjs",
+        "watch",
+        "src/index.ts"
+      ],
+      "port": 4000
+    },
+    {
+      "name": "spectra-console",
+      "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
+      "runtimeArgs": [
+        "--env-file=.claude/local-3200.env",
+        "apps/web/node_modules/next/dist/bin/next",
+        "dev",
+        "apps/web",
+        "-p",
+        "3200"
+      ],
+      "port": 3200
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+<%# Fixture: EJS writes <%- %> out unescaped; <%= %> escapes. %>
+<% layout('layout') %>
+<h1><%= user.name %></h1>
+<%# ruleid: aise.javascript.xss.template-unescaped %>
+<div class="bio"><%- user.bio %></div>
+<%# ok: aise.javascript.xss.template-unescaped %>
+<%- include('partials/footer') %>
+<%# ok: aise.javascript.xss.template-unescaped %>
+<p><%= comment.text %></p>

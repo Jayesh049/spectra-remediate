@@ -1,0 +1,453 @@
+{
+  "generatedAt": "2026-09-30T05:30:09.518Z",
+  "counts": {
+    "tp": 14,
+    "fp": 0,
+    "fn": 0,
+    "tn": 4
+  },
+  "detectionAccuracy": 1,
+  "verificationAccuracy": null,
+  "processingTimeMs": 1622,
+  "memoryBytes": 380102632,
+  "throughputDetectionsPerSec": 23.42896461239861,
+  "vulnerableDetections": 37,
+  "secureDetections": 1,
+  "rows": [
+    {
+      "id": "sqli-ef-search",
+      "weakness": "sql-injection",
+      "twin": "vulnerable",
+      "path": "Vulnerable/Controllers/ProductsController.cs",
+      "expected": "tp",
+      "found": true,
+      "bucket": "tp"
+    },
+    {
+      "id": "sqli-ado",
+      "weakness": "sql-injection",
+      "twin": "vulnerable",
+      "path": "Vulnerable/Controllers/ProductsController.cs",
+      "expected": "tp",
+      "found": true,
+      "bucket": "tp"
+    },
+    {
+      "id": "sqli-dapper",
+      "weakness": "sql-injection",
+      "twin": "vulnerable",
+      "path": "Vulnerable/Controllers/ProductsController.cs",
+      "expected": "tp",
+      "found": true,
+      "bucket": "tp"
+    },
+    {
+      "id": "sqli-orderby",
+      "weakness": "sql-injection",
+      "twin": "vulnerable",
+      "path": "Vulnerable/Controllers/ProductsController.cs",
+      "expected": "tp",
+      "found": true,
+      "bucket": "tp"
+    },
+    {
+      "id": "sqli-exec",
+      "weakness": "sql-injection",
+      "twin": "vulnerable",
+      "path": "Vulnerable/Controllers/ReportsController.cs",
+      "expected": "tp",
+      "found": true,
+      "bucket": "tp"
+    },
+    {
+      "id": "sqli-secure",
+      "weakness": "sql-injection",
+      "twin": "secure",
+      "path": "Secure/Controllers/ProductsController.cs",
+      "expected": "tn",
+      "found": false,
+      "bucket": "tn"
+    },
+    {
+      "id": "xss-content",
+      "weakness": "xss",
+      "twin": "vulnerable",
+      "path": "Vulnerable/Controllers/CommentsController.cs",
+      "expected": "tp",
+      "found": true,
+      "bucket": "tp"
+    },
+    {
+      "id": "xss-razor",
+      "weakness": "xss",
+      "twin": "vulnerable",
+      "path": "Vulnerable/Views/Comments/Index.cshtml",
+      "expected": "tp",
+      "found": true,
+      "bucket": "tp"
+    },
+    {
+      "id": "xss-secure",
+      "weakness": "xss",
+      "twin": "secure",
+      "path": "Secure/Controllers/CommentsController.cs",
+      "expected": "tn",
+      "found": false,
+      "bucket": "tn"
+    },
+    {
+      "id": "idor-orders",
+      "weakness": "idor",
+      "twin": "vulnerable",
+      "path": "Vulnerable/Controllers/OrdersController.cs",
+      "expected": "tp",
+      "found": true,
+      "bucket": "tp"
+    },
+    {
+      "id": "idor-secure",
+      "weakness": "idor",
+      "twin": "secure",
+      "path": "Secure/Controllers/OrdersController.cs",
+      "expected": "tn",
+      "found": false,
+      "bucket": "tn"
+    },
+    {
+      "id": "authz-orders",
+      "weakness": "authorization",
+      "twin": "vulnerable",
+      "path": "Vulnerable/Controllers/OrdersController.cs",
+      "expected": "tp",
+      "found": true,
+      "bucket": "tp"
+    },
+    {
+      "id": "ssrf-preview",
+      "weakness": "ssrf",
+      "twin": "vulnerable",
+      "path": "Vulnerable/Controllers/PreviewController.cs",
+      "expected": "tp",
+      "found": true,
+      "bucket": "tp"
+    },
+    {
+      "id": "ssrf-secure",
+      "weakness": "ssrf",
+      "twin": "secure",
+      "path": "Secure/Controllers/PreviewController.cs",
+      "expected": "tn",
+      "found": false,
+      "bucket": "tn"
+    },
+    {
+      "id": "upload-name",
+      "weakness": "file-upload",
+      "twin": "vulnerable",
+      "path": "Vulnerable/Controllers/FilesController.cs",
+      "expected": "tp",
+      "found": true,
+      "bucket": "tp"
+    },
+    {
+      "id": "jwt-validation",
+      "weakness": "jwt",
+      "twin": "vulnerable",
+      "path": "Vulnerable/Program.cs",
+      "expected": "tp",
+      "found": true,
+      "bucket": "tp"
+    },
+    {
+      "id": "csrf-ignore",
+      "weakness": "csrf",
+      "twin": "vulnerable",
+      "path": "Vulnerable/Controllers/CommentsController.cs",
+      "expected": "tp",
+      "found": true,
+      "bucket": "tp"
+    },
+    {
+      "id": "config-debug",
+      "weakness": "dotnet-config",
+      "twin": "vulnerable",
+      "path": "Vulnerable/web.config",
+      "expected": "tp",
+      "found": true,
+      "bucket": "tp"
+    }
+  ],
+  "detections": {
+    "vulnerable": [
+      {
+        "weakness": "sql-injection",
+        "file": "Controllers/ProductsController.cs",
+        "ruleId": "aise.csharp.sqli.tainted-sql-string",
+        "cwe": 89,
+        "line": 27
+      },
+      {
+        "weakness": "sql-injection",
+        "file": "Controllers/ProductsController.cs",
+        "ruleId": "aise.csharp.sqli.tainted-sql-string",
+        "cwe": 89,
+        "line": 36
+      },
+      {
+        "weakness": "sql-injection",
+        "file": "Controllers/ProductsController.cs",
+        "ruleId": "aise.csharp.sqli.tainted-sql-string",
+        "cwe": 89,
+        "line": 52
+      },
+      {
+        "weakness": "sql-injection",
+        "file": "Controllers/ProductsController.cs",
+        "ruleId": "aise.csharp.sqli.tainted-sql-string",
+        "cwe": 89,
+        "line": 60
+      },
+      {
+        "weakness": "sql-injection",
+        "file": "Controllers/ReportsController.cs",
+        "ruleId": "aise.csharp.sqli.tainted-sql-string",
+        "cwe": 89,
+        "line": 29
+      },
+      {
+        "weakness": "xss",
+        "file": "Controllers/CommentsController.cs",
+        "ruleId": "aise.csharp.xss.tainted-html",
+        "cwe": 79,
+        "line": 13
+      },
+      {
+        "weakness": "xss",
+        "file": "Views/Comments/Index.cshtml",
+        "ruleId": "aise.csharp.xss.razor-raw",
+        "cwe": 79,
+        "line": 7
+      },
+      {
+        "weakness": "authentication",
+        "file": "Controllers/AccountsController.cs",
+        "ruleId": "aise.generic.config.insecure-cookie",
+        "cwe": 1004,
+        "line": 15
+      },
+      {
+        "weakness": "authentication",
+        "file": "Controllers/AccountsController.cs",
+        "ruleId": "aise.generic.config.insecure-cookie",
+        "cwe": 614,
+        "line": 15
+      },
+      {
+        "weakness": "authorization",
+        "file": "Controllers/FilesController.cs",
+        "ruleId": "aise.dotnet.authz.missing-authorize",
+        "cwe": 862,
+        "line": 11
+      },
+      {
+        "weakness": "authorization",
+        "file": "Controllers/OrdersController.cs",
+        "ruleId": "aise.dotnet.authz.missing-authorize",
+        "cwe": 862,
+        "line": 21
+      },
+      {
+        "weakness": "idor",
+        "file": "Controllers/AccountsController.cs",
+        "ruleId": "aise.dotnet.access.missing-ownership-check",
+        "cwe": 639,
+        "line": 20
+      },
+      {
+        "weakness": "idor",
+        "file": "Controllers/OrdersController.cs",
+        "ruleId": "aise.dotnet.access.missing-ownership-check",
+        "cwe": 639,
+        "line": 14
+      },
+      {
+        "weakness": "ssrf",
+        "file": "Controllers/PreviewController.cs",
+        "ruleId": "aise.csharp.ssrf.tainted-url",
+        "cwe": 918,
+        "line": 14
+      },
+      {
+        "weakness": "file-upload",
+        "file": "Controllers/FilesController.cs",
+        "ruleId": "aise.generic.upload.client-file-name",
+        "cwe": 434,
+        "line": 15
+      },
+      {
+        "weakness": "path-traversal",
+        "file": "Controllers/FilesController.cs",
+        "ruleId": "aise.csharp.path.tainted-path",
+        "cwe": 22,
+        "line": 25
+      },
+      {
+        "weakness": "csrf",
+        "file": "Controllers/CommentsController.cs",
+        "ruleId": "aise.generic.config.csrf-disabled",
+        "cwe": 352,
+        "line": 23
+      },
+      {
+        "weakness": "jwt",
+        "file": "Program.cs",
+        "ruleId": "aise.generic.auth.jwt-validation-disabled",
+        "cwe": 347,
+        "line": 17
+      },
+      {
+        "weakness": "cors",
+        "file": "Program.cs",
+        "ruleId": "aise.dotnet.cors.allow-any-origin",
+        "cwe": 942,
+        "line": 12
+      },
+      {
+        "weakness": "api-security",
+        "file": "Controllers/OrdersController.cs",
+        "ruleId": "aise.dotnet.api.entity-overposting",
+        "cwe": 915,
+        "line": 21
+      },
+      {
+        "weakness": "security-header",
+        "file": "Program.cs",
+        "ruleId": "aise.generic.config.error-details-exposed",
+        "cwe": 209,
+        "line": 27
+      },
+      {
+        "weakness": "security-header",
+        "file": "Program.cs",
+        "ruleId": "aise.dotnet.header.missing-usehsts",
+        "cwe": 693,
+        "line": 1
+      },
+      {
+        "weakness": "security-header",
+        "file": "Program.cs",
+        "ruleId": "aise.dotnet.header.missing-usehttpsredirection",
+        "cwe": 693,
+        "line": 1
+      },
+      {
+        "weakness": "dotnet-config",
+        "file": "appsettings.json",
+        "ruleId": "aise.dotnet.config.DetailedErrors",
+        "cwe": 209,
+        "line": 9
+      },
+      {
+        "weakness": "dotnet-config",
+        "file": "appsettings.json",
+        "ruleId": "aise.dotnet.config.AllowedHosts",
+        "cwe": 16,
+        "line": 8
+      },
+      {
+        "weakness": "dotnet-config",
+        "file": "appsettings.json",
+        "ruleId": "aise.dotnet.config.ConnectionStrings.Lab",
+        "cwe": 798,
+        "line": 12
+      },
+      {
+        "weakness": "dotnet-config",
+        "file": "appsettings.json",
+        "ruleId": "aise.dotnet.config.Cors.AllowAnyOrigin",
+        "cwe": 942,
+        "line": 10
+      },
+      {
+        "weakness": "dotnet-config",
+        "file": "web.config",
+        "ruleId": "aise.dotnet.config.compilation.debug",
+        "cwe": 489,
+        "line": 4
+      },
+      {
+        "weakness": "dotnet-config",
+        "file": "web.config",
+        "ruleId": "aise.dotnet.config.customErrors.mode",
+        "cwe": 209,
+        "line": 5
+      },
+      {
+        "weakness": "dotnet-config",
+        "file": "web.config",
+        "ruleId": "aise.dotnet.config.httpCookies.httpOnlyCookies",
+        "cwe": 1004,
+        "line": 7
+      },
+      {
+        "weakness": "dotnet-config",
+        "file": "web.config",
+        "ruleId": "aise.dotnet.config.cookies.requireSSL",
+        "cwe": 614,
+        "line": 7
+      },
+      {
+        "weakness": "dotnet-config",
+        "file": "web.config",
+        "ruleId": "aise.dotnet.config.forms.protection",
+        "cwe": 287,
+        "line": 9
+      },
+      {
+        "weakness": "dotnet-config",
+        "file": "web.config",
+        "ruleId": "aise.dotnet.config.machineKey.validation",
+        "cwe": 327,
+        "line": 11
+      },
+      {
+        "weakness": "dotnet-config",
+        "file": "web.config",
+        "ruleId": "aise.dotnet.config.connectionStrings",
+        "cwe": 798,
+        "line": 22
+      },
+      {
+        "weakness": "dotnet-config",
+        "file": "web.config",
+        "ruleId": "aise.dotnet.config.directoryBrowse",
+        "cwe": 548,
+        "line": 14
+      },
+      {
+        "weakness": "dotnet-config",
+        "file": "web.config",
+        "ruleId": "aise.dotnet.config.trace.enabled",
+        "cwe": 489,
+        "line": 6
+      },
+      {
+        "weakness": "dotnet-config",
+        "file": "web.config",
+        "ruleId": "aise.dotnet.config.requestLimits.maxAllowedContentLength",
+        "cwe": 400,
+        "line": 17
+      }
+    ],
+    "secure": [
+      {
+        "weakness": "dotnet-config",
+        "file": "appsettings.json",
+        "ruleId": "aise.dotnet.config.AllowedHosts",
+        "cwe": 16,
+        "line": 8
+      }
+    ]
+  },
+  "intelligence": "offline OSV snapshot plus static analyzers; not a live advisory check unless SPECTRA_OSV_REFRESHED=1"
+}

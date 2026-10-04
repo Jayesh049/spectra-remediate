@@ -1,0 +1,11 @@
+@* Fixture: Razor encodes @Model.Value; Html.Raw and HtmlString write it out as it is. *@
+@model ProfileModel
+<h1>@Model.Name</h1>
+@* // ruleid: aise.csharp.xss.razor-raw *@
+<div>@Html.Raw(Model.Bio)</div>
+@* // ok: aise.csharp.xss.razor-raw *@
+<div>@Html.Raw("<hr />")</div>
+@* // ok: aise.csharp.xss.razor-raw *@
+<script>var settings = @Html.Raw(Json.Serialize(Model.Settings));</script>
+@* // ruleid: aise.csharp.xss.razor-raw *@
+@(new HtmlString(ViewData["Banner"]?.ToString()))

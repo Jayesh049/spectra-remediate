@@ -1,0 +1,8 @@
+//- Fixture: Pug writes !{ } and != out unescaped; #{ } and = escape.
+h1= user.name
+//- ruleid: aise.javascript.xss.template-unescaped
+p.bio!= user.bio
+//- ruleid: aise.javascript.xss.template-unescaped
+p Signed by !{user.signature}
+//- ok: aise.javascript.xss.template-unescaped
+p Hello #{user.name}

@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Spectra.Observer/Spectra.Observer.csproj" />
+  <Project Path="Spectra.Observer.Tests/Spectra.Observer.Tests.csproj" />
+</Solution>

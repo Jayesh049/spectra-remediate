@@ -1,0 +1,459 @@
+{
+  "version": "corpus-v0",
+  "generatedAt": "2026-09-29T01:54:03.836Z",
+  "scanners": {
+    "sast": {
+      "durationMs": 18,
+      "findingCount": 17,
+      "extensions": [
+        ".js",
+        ".jsx",
+        ".ts",
+        ".tsx",
+        ".mjs",
+        ".cjs",
+        ".cs",
+        ".cshtml"
+      ],
+      "samples": [
+        {
+          "sample": "vulnerable-mern",
+          "fileCount": 2,
+          "findings": [
+            {
+              "file": "server.js",
+              "line": 17,
+              "cwe": 943,
+              "ruleId": "MongoDB $where injection surface"
+            },
+            {
+              "file": "server.js",
+              "line": 9,
+              "cwe": 943,
+              "ruleId": "NoSQL injection: raw req.query passed to find()"
+            },
+            {
+              "file": "server.js",
+              "line": 15,
+              "cwe": 943,
+              "ruleId": "String concatenation of request input into query"
+            },
+            {
+              "file": "src/Comment.jsx",
+              "line": 3,
+              "cwe": 79,
+              "ruleId": "React dangerouslySetInnerHTML XSS risk"
+            }
+          ]
+        },
+        {
+          "sample": "vulnerable-mean",
+          "fileCount": 2,
+          "findings": [
+            {
+              "file": "server.js",
+              "line": 6,
+              "cwe": 943,
+              "ruleId": "NoSQL injection: raw req.query passed to find()"
+            },
+            {
+              "file": "src/unsafe.component.ts",
+              "line": 12,
+              "cwe": 79,
+              "ruleId": "Angular bypassSecurityTrustHtml XSS risk"
+            },
+            {
+              "file": "src/unsafe.component.ts",
+              "line": 6,
+              "cwe": 79,
+              "ruleId": "Angular innerHTML binding XSS risk"
+            }
+          ]
+        },
+        {
+          "sample": "vulnerable-dotnet",
+          "fileCount": 2,
+          "findings": [
+            {
+              "file": "ClientApp/banner.component.ts",
+              "line": 11,
+              "cwe": 79,
+              "ruleId": "Angular bypassSecurityTrustHtml XSS risk"
+            },
+            {
+              "file": "ClientApp/banner.component.ts",
+              "line": 6,
+              "cwe": 79,
+              "ruleId": "Angular innerHTML binding XSS risk"
+            },
+            {
+              "file": "VulnerableQueries.cs",
+              "line": 20,
+              "cwe": 89,
+              "ruleId": "EF Core FromSqlRaw may allow SQL injection"
+            }
+          ]
+        },
+        {
+          "sample": "corpus-vulnerable",
+          "fileCount": 3,
+          "findings": [
+            {
+              "file": "queries.js",
+              "line": 21,
+              "cwe": 943,
+              "ruleId": "MongoDB $where injection surface"
+            },
+            {
+              "file": "queries.js",
+              "line": 13,
+              "cwe": 943,
+              "ruleId": "NoSQL injection: raw req.query passed to find()"
+            },
+            {
+              "file": "queries.js",
+              "line": 28,
+              "cwe": 943,
+              "ruleId": "String concatenation of request input into query"
+            },
+            {
+              "file": "queries.js",
+              "line": 34,
+              "cwe": 89,
+              "ruleId": "Raw SQL template with interpolated user input"
+            },
+            {
+              "file": "Render.jsx",
+              "line": 8,
+              "cwe": 79,
+              "ruleId": "React dangerouslySetInnerHTML XSS risk"
+            },
+            {
+              "file": "Render.jsx",
+              "line": 18,
+              "cwe": 79,
+              "ruleId": "DOM innerHTML assignment XSS risk"
+            }
+          ]
+        },
+        {
+          "sample": "corpus-safe",
+          "fileCount": 3,
+          "findings": [
+            {
+              "file": "SafeRender.jsx",
+              "line": 20,
+              "cwe": 79,
+              "ruleId": "React dangerouslySetInnerHTML XSS risk"
+            }
+          ]
+        }
+      ]
+    },
+    "detector": {
+      "durationMs": 9,
+      "findingCount": 15,
+      "extensions": [
+        ".js",
+        ".jsx",
+        ".ts",
+        ".tsx",
+        ".mjs",
+        ".cjs",
+        ".cs",
+        ".cshtml"
+      ],
+      "samples": [
+        {
+          "sample": "vulnerable-mern",
+          "fileCount": 2,
+          "findings": [
+            {
+              "file": "server.js",
+              "line": 9,
+              "cwe": 943,
+              "ruleId": "nosql-operator"
+            },
+            {
+              "file": "server.js",
+              "line": 16,
+              "cwe": 943,
+              "ruleId": "nosql-where"
+            },
+            {
+              "file": "src/Comment.jsx",
+              "line": 5,
+              "cwe": 79,
+              "ruleId": "react-dangerously-set-inner-html"
+            },
+            {
+              "file": "src/Comment.jsx",
+              "line": 9,
+              "cwe": 79,
+              "ruleId": "react-dangerously-set-inner-html"
+            }
+          ]
+        },
+        {
+          "sample": "vulnerable-mean",
+          "fileCount": 2,
+          "findings": [
+            {
+              "file": "server.js",
+              "line": 6,
+              "cwe": 943,
+              "ruleId": "nosql-operator"
+            },
+            {
+              "file": "src/unsafe.component.ts",
+              "line": 12,
+              "cwe": 79,
+              "ruleId": "angular-bypass-trust-html"
+            }
+          ]
+        },
+        {
+          "sample": "vulnerable-dotnet",
+          "fileCount": 2,
+          "findings": [
+            {
+              "file": "ClientApp/banner.component.ts",
+              "line": 11,
+              "cwe": 79,
+              "ruleId": "angular-bypass-trust-html"
+            },
+            {
+              "file": "VulnerableQueries.cs",
+              "line": 20,
+              "cwe": 89,
+              "ruleId": "ef-fromsqlraw"
+            }
+          ]
+        },
+        {
+          "sample": "corpus-vulnerable",
+          "fileCount": 3,
+          "findings": [
+            {
+              "file": "Render.jsx",
+              "line": 8,
+              "cwe": 79,
+              "ruleId": "react-dangerously-set-inner-html"
+            },
+            {
+              "file": "Render.jsx",
+              "line": 13,
+              "cwe": 79,
+              "ruleId": "react-dangerously-set-inner-html"
+            },
+            {
+              "file": "Render.jsx",
+              "line": 18,
+              "cwe": 79,
+              "ruleId": "dom-inner-html"
+            },
+            {
+              "file": "queries.js",
+              "line": 13,
+              "cwe": 943,
+              "ruleId": "nosql-operator"
+            },
+            {
+              "file": "queries.js",
+              "line": 19,
+              "cwe": 943,
+              "ruleId": "nosql-where"
+            },
+            {
+              "file": "queries.js",
+              "line": 28,
+              "cwe": 89,
+              "ruleId": "sql-concat"
+            },
+            {
+              "file": "queries.js",
+              "line": 34,
+              "cwe": 89,
+              "ruleId": "sql-template"
+            }
+          ]
+        },
+        {
+          "sample": "corpus-safe",
+          "fileCount": 3,
+          "findings": []
+        }
+      ]
+    },
+    "rules": {
+      "durationMs": 68,
+      "findingCount": 21,
+      "extensions": [
+        ".js",
+        ".jsx",
+        ".ts",
+        ".tsx",
+        ".mjs",
+        ".cjs",
+        ".py"
+      ],
+      "samples": [
+        {
+          "sample": "vulnerable-mern",
+          "fileCount": 2,
+          "findings": [
+            {
+              "file": "server.js",
+              "line": 9,
+              "cwe": 943,
+              "ruleId": "aise.javascript.nosqli.tainted-filter"
+            },
+            {
+              "file": "server.js",
+              "line": 17,
+              "cwe": 943,
+              "ruleId": "aise.javascript.nosqli.where-expression"
+            },
+            {
+              "file": "src/Comment.jsx",
+              "line": 5,
+              "cwe": 79,
+              "ruleId": "aise.javascript.xss.unsanitised-html-sink"
+            },
+            {
+              "file": "src/Comment.jsx",
+              "line": 9,
+              "cwe": 79,
+              "ruleId": "aise.javascript.xss.unsanitised-html-sink"
+            }
+          ]
+        },
+        {
+          "sample": "vulnerable-mean",
+          "fileCount": 2,
+          "findings": [
+            {
+              "file": "server.js",
+              "line": 6,
+              "cwe": 943,
+              "ruleId": "aise.javascript.nosqli.tainted-filter"
+            },
+            {
+              "file": "src/unsafe.component.ts",
+              "line": 12,
+              "cwe": 79,
+              "ruleId": "aise.javascript.xss.unsanitised-html-sink"
+            }
+          ]
+        },
+        {
+          "sample": "vulnerable-dotnet",
+          "fileCount": 2,
+          "findings": [
+            {
+              "file": "ClientApp/banner.component.ts",
+              "line": 11,
+              "cwe": 79,
+              "ruleId": "aise.javascript.xss.unsanitised-html-sink"
+            }
+          ]
+        },
+        {
+          "sample": "corpus-vulnerable",
+          "fileCount": 3,
+          "findings": [
+            {
+              "file": "app.py",
+              "line": 18,
+              "cwe": 89,
+              "ruleId": "aise.python.sqli.tainted-sql-string"
+            },
+            {
+              "file": "app.py",
+              "line": 27,
+              "cwe": 89,
+              "ruleId": "aise.python.sqli.tainted-sql-string"
+            },
+            {
+              "file": "app.py",
+              "line": 35,
+              "cwe": 78,
+              "ruleId": "aise.python.cmdi.tainted-command"
+            },
+            {
+              "file": "app.py",
+              "line": 43,
+              "cwe": 78,
+              "ruleId": "aise.python.cmdi.tainted-command"
+            },
+            {
+              "file": "app.py",
+              "line": 51,
+              "cwe": 22,
+              "ruleId": "aise.python.path.tainted-path"
+            },
+            {
+              "file": "app.py",
+              "line": 58,
+              "cwe": 918,
+              "ruleId": "aise.python.ssrf.tainted-url"
+            },
+            {
+              "file": "app.py",
+              "line": 65,
+              "cwe": 502,
+              "ruleId": "aise.python.deserialize.unsafe-load"
+            },
+            {
+              "file": "queries.js",
+              "line": 13,
+              "cwe": 943,
+              "ruleId": "aise.javascript.nosqli.tainted-filter"
+            },
+            {
+              "file": "queries.js",
+              "line": 21,
+              "cwe": 943,
+              "ruleId": "aise.javascript.nosqli.where-expression"
+            },
+            {
+              "file": "queries.js",
+              "line": 28,
+              "cwe": 89,
+              "ruleId": "aise.javascript.sqli.tainted-sql-string"
+            },
+            {
+              "file": "queries.js",
+              "line": 34,
+              "cwe": 89,
+              "ruleId": "aise.javascript.sqli.tainted-sql-string"
+            },
+            {
+              "file": "Render.jsx",
+              "line": 8,
+              "cwe": 79,
+              "ruleId": "aise.javascript.xss.unsanitised-html-sink"
+            },
+            {
+              "file": "Render.jsx",
+              "line": 13,
+              "cwe": 79,
+              "ruleId": "aise.javascript.xss.unsanitised-html-sink"
+            },
+            {
+              "file": "Render.jsx",
+              "line": 18,
+              "cwe": 79,
+              "ruleId": "aise.javascript.xss.unsanitised-html-sink"
+            }
+          ]
+        },
+        {
+          "sample": "corpus-safe",
+          "fileCount": 3,
+          "findings": []
+        }
+      ]
+    }
+  }
+}

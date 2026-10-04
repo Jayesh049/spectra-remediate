@@ -1,0 +1,11 @@
+{
+  "name": "vulnerable-mean-sample",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "@angular/core": "^17.0.0",
+    "@angular/platform-browser": "^17.0.0",
+    "express": "^4.21.0",
+    "mongoose": "^8.0.0"
+  }
+}

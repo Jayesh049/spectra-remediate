@@ -1,0 +1,48 @@
+{
+  "control.ts": {
+    "classify": {
+      "edges": [
+        ["ENTRY", "1:if_statement", "FALLTHROUGH"],
+        ["1:if_statement", "2:return_statement", "TRUE"],
+        ["2:return_statement", "EXIT", "RETURN"],
+        ["1:if_statement", "4:switch_statement", "FALSE"],
+        ["4:switch_statement", "5:switch_case", "CASE"],
+        ["5:switch_case", "6:return_statement", "FALLTHROUGH"],
+        ["6:return_statement", "EXIT", "RETURN"],
+        ["4:switch_statement", "8:return_statement", "DEFAULT"],
+        ["8:return_statement", "EXIT", "RETURN"]
+      ]
+    },
+    "Repo.constructor": {
+      "edges": [
+        ["ENTRY", "EXIT", "FALLTHROUGH"]
+      ]
+    },
+    "Repo.load": {
+      "edges": [
+        ["ENTRY", "2:return_statement", "FALLTHROUGH"],
+        ["2:return_statement", "3:finally_clause", "EXCEPTION"],
+        ["2:return_statement", "3:finally_clause", "RETURN"],
+        ["3:finally_clause", "4:expression_statement", "FALLTHROUGH"],
+        ["4:expression_statement", "EXIT", "FINALLY"]
+      ]
+    },
+    "double": {
+      "edges": [
+        ["ENTRY", "0:binary_expression", "FALLTHROUGH"],
+        ["0:binary_expression", "EXIT", "RETURN"]
+      ]
+    }
+  },
+  "view.tsx": {
+    "Badge": {
+      "edges": [
+        ["ENTRY", "1:if_statement", "FALLTHROUGH"],
+        ["1:if_statement", "2:return_statement", "TRUE"],
+        ["2:return_statement", "EXIT", "RETURN"],
+        ["1:if_statement", "4:return_statement", "FALSE"],
+        ["4:return_statement", "EXIT", "RETURN"]
+      ]
+    }
+  }
+}

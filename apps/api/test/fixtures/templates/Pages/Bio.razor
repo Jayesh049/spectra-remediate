@@ -1,0 +1,12 @@
+@* Fixture: Blazor writes a MarkupString out as it is. *@
+@page "/bio"
+<h3>@Title</h3>
+@* // ruleid: aise.csharp.xss.razor-raw *@
+<div>@((MarkupString)Bio)</div>
+@* // ok: aise.csharp.xss.razor-raw *@
+<p>@Bio</p>
+
+@code {
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public string Bio { get; set; } = "";
+}

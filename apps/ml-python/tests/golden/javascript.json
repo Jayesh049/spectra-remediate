@@ -1,0 +1,145 @@
+{
+  "control.js": {
+    "seq": {
+      "edges": [
+        ["ENTRY", "1:lexical_declaration", "FALLTHROUGH"],
+        ["1:lexical_declaration", "2:expression_statement", "FALLTHROUGH"],
+        ["2:expression_statement", "3:return_statement", "FALLTHROUGH"],
+        ["3:return_statement", "EXIT", "RETURN"]
+      ]
+    },
+    "ifElse": {
+      "edges": [
+        ["ENTRY", "1:if_statement", "FALLTHROUGH"],
+        ["1:if_statement", "2:expression_statement", "TRUE"],
+        ["1:if_statement", "3:if_statement", "FALSE"],
+        ["3:if_statement", "4:expression_statement", "TRUE"],
+        ["3:if_statement", "6:expression_statement", "FALSE"],
+        ["2:expression_statement", "8:expression_statement", "FALLTHROUGH"],
+        ["4:expression_statement", "8:expression_statement", "FALLTHROUGH"],
+        ["6:expression_statement", "8:expression_statement", "FALLTHROUGH"],
+        ["8:expression_statement", "EXIT", "FALLTHROUGH"]
+      ]
+    },
+    "loops": {
+      "edges": [
+        ["ENTRY", "1:lexical_declaration", "FALLTHROUGH"],
+        ["1:lexical_declaration", "2:while_statement", "FALLTHROUGH"],
+        ["2:while_statement", "3:if_statement", "TRUE"],
+        ["3:if_statement", "4:continue_statement", "TRUE"],
+        ["4:continue_statement", "2:while_statement", "CONTINUE"],
+        ["3:if_statement", "6:if_statement", "FALSE"],
+        ["6:if_statement", "7:break_statement", "TRUE"],
+        ["6:if_statement", "9:expression_statement", "FALSE"],
+        ["9:expression_statement", "2:while_statement", "BACK"],
+        ["7:break_statement", "11:return_statement", "BREAK"],
+        ["2:while_statement", "11:return_statement", "FALSE"],
+        ["11:return_statement", "EXIT", "RETURN"]
+      ]
+    },
+    "forLoops": {
+      "edges": [
+        ["ENTRY", "1:lexical_declaration", "FALLTHROUGH"],
+        ["1:lexical_declaration", "1:for_statement", "FALLTHROUGH"],
+        ["1:for_statement", "2:expression_statement", "TRUE"],
+        ["2:expression_statement", "1:update_expression", "FALLTHROUGH"],
+        ["1:update_expression", "1:for_statement", "BACK"],
+        ["1:for_statement", "4:for_in_statement", "FALSE"],
+        ["4:for_in_statement", "5:expression_statement", "TRUE"],
+        ["5:expression_statement", "4:for_in_statement", "BACK"],
+        ["4:for_in_statement", "8:expression_statement", "FALSE"],
+        ["8:expression_statement", "9:do_statement", "FALLTHROUGH"],
+        ["9:do_statement", "8:expression_statement", "BACK"],
+        ["9:do_statement", "EXIT", "FALSE"]
+      ]
+    },
+    "labeled": {
+      "edges": [
+        ["ENTRY", "1:labeled_statement", "FALLTHROUGH"],
+        ["1:labeled_statement", "1:for_in_statement", "FALLTHROUGH"],
+        ["1:for_in_statement", "2:for_in_statement", "TRUE"],
+        ["2:for_in_statement", "3:if_statement", "TRUE"],
+        ["3:if_statement", "4:break_statement", "TRUE"],
+        ["4:break_statement", "8:return_statement", "BREAK"],
+        ["3:if_statement", "2:for_in_statement", "FALSE"],
+        ["2:for_in_statement", "1:for_in_statement", "FALSE"],
+        ["1:for_in_statement", "8:return_statement", "FALSE"],
+        ["8:return_statement", "EXIT", "RETURN"]
+      ]
+    },
+    "sw": {
+      "edges": [
+        ["ENTRY", "1:switch_statement", "FALLTHROUGH"],
+        ["1:switch_statement", "2:switch_case", "CASE"],
+        ["1:switch_statement", "4:switch_case", "CASE"],
+        ["1:switch_statement", "7:switch_default", "DEFAULT"],
+        ["2:switch_case", "3:expression_statement", "FALLTHROUGH"],
+        ["3:expression_statement", "4:switch_case", "FALLTHROUGH"],
+        ["4:switch_case", "5:expression_statement", "FALLTHROUGH"],
+        ["5:expression_statement", "6:break_statement", "FALLTHROUGH"],
+        ["6:break_statement", "10:return_statement", "BREAK"],
+        ["7:switch_default", "8:expression_statement", "FALLTHROUGH"],
+        ["8:expression_statement", "10:return_statement", "FALLTHROUGH"],
+        ["10:return_statement", "EXIT", "RETURN"]
+      ]
+    },
+    "guarded": {
+      "edges": [
+        ["ENTRY", "2:lexical_declaration", "FALLTHROUGH"],
+        ["2:lexical_declaration", "3:return_statement", "FALLTHROUGH"],
+        ["2:lexical_declaration", "4:catch_clause", "EXCEPTION"],
+        ["3:return_statement", "4:catch_clause", "EXCEPTION"],
+        ["3:return_statement", "6:finally_clause", "RETURN"],
+        ["4:catch_clause", "5:expression_statement", "FALLTHROUGH"],
+        ["5:expression_statement", "6:finally_clause", "EXCEPTION"],
+        ["5:expression_statement", "6:finally_clause", "FALLTHROUGH"],
+        ["6:finally_clause", "7:expression_statement", "FALLTHROUGH"],
+        ["7:expression_statement", "EXIT", "FINALLY"],
+        ["7:expression_statement", "9:return_statement", "FALLTHROUGH"],
+        ["9:return_statement", "EXIT", "RETURN"]
+      ]
+    },
+    "thrower": {
+      "edges": [
+        ["ENTRY", "1:if_statement", "FALLTHROUGH"],
+        ["1:if_statement", "2:throw_statement", "TRUE"],
+        ["2:throw_statement", "EXIT", "THROW"],
+        ["1:if_statement", "4:return_statement", "FALSE"],
+        ["4:return_statement", "EXIT", "RETURN"],
+        ["5:expression_statement", "EXIT", "FALLTHROUGH"]
+      ],
+      "unreachable": ["5:expression_statement"]
+    },
+    "outer": {
+      "edges": [
+        ["ENTRY", "1:lexical_declaration", "FALLTHROUGH"],
+        ["1:lexical_declaration", "4:return_statement", "FALLTHROUGH"],
+        ["4:return_statement", "EXIT", "RETURN"]
+      ]
+    },
+    "outer.inner": {
+      "edges": [
+        ["ENTRY", "1:return_statement", "FALLTHROUGH"],
+        ["1:return_statement", "EXIT", "RETURN"]
+      ]
+    }
+  },
+  "module.js": {
+    "<module>": {
+      "edges": [
+        ["ENTRY", "0:lexical_declaration", "FALLTHROUGH"],
+        ["0:lexical_declaration", "1:if_statement", "FALLTHROUGH"],
+        ["1:if_statement", "2:expression_statement", "TRUE"],
+        ["1:if_statement", "4:lexical_declaration", "FALSE"],
+        ["2:expression_statement", "4:lexical_declaration", "FALLTHROUGH"],
+        ["4:lexical_declaration", "EXIT", "FALLTHROUGH"]
+      ]
+    },
+    "expr": {
+      "edges": [
+        ["ENTRY", "0:binary_expression", "FALLTHROUGH"],
+        ["0:binary_expression", "EXIT", "RETURN"]
+      ]
+    }
+  }
+}

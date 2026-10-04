@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Lab.Shared/Lab.Shared.csproj" />
+  <Project Path="Vulnerable/Vulnerable.csproj" />
+  <Project Path="Secure/Secure.csproj" />
+  <Project Path="Lab.Tests/Lab.Tests.csproj" />
+</Solution>

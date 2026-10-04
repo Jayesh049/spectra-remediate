@@ -1,0 +1,78 @@
+/* SPECTRA theme, sampled from theme2.mp4.
+   Every value below was measured off 21 extracted frames with
+   .claude/skills/repo-site-brief/scripts/sample-theme.py, not eyeballed.
+   The sampled source value is in the comment beside each one.
+   Contrast is stated against --spectra-bg. */
+:root {
+  /* the surface ladder, by luminance percentile of the footage's neutral pixels */
+  --spectra-void: #070605;              /* p2  #000000, lifted and warmed off pure black */
+  --spectra-bg: #0b0a09;                /* p10 #030303, tinted warm to the footage grade */
+  --spectra-bg-raised: #100e0d;         /* p25 #0d0d0d */
+  --spectra-bg-elevated: #161413;       /* p50 #131313 */
+  --spectra-bg-panel: rgba(32, 29, 27, 0.72); /* p75 #1e1c1d */
+  --spectra-border: rgba(232, 224, 214, 0.09);  /* p90 #28282a, hairlines only */
+  --spectra-border-strong: rgba(232, 224, 214, 0.18); /* p97 #403e3f */
+  /* interactive borders need 3:1 and hairlines do not reach it */
+  --spectra-border-interactive: #6b635a; /* 3.35:1 */
+
+  --spectra-text: #f2ede6;              /* 16.99:1 */
+  --spectra-text-secondary: #b8b0a6;    /* 9.23:1 */
+  --spectra-text-muted: #8b8379;        /* p99.5 #757577, brightened to 5.29:1 */
+
+  /* the accent: hue 15-30deg, 78.6% of all saturated pixels in the footage.
+     saturated pixels are only 2.6% of the frame, so the accent is RARE by
+     design. Keep it that way: calls to action, focus, one or two emphases. */
+  --spectra-amber: #dbb498;             /* hue 15-30 peak, 10.36:1 */
+  --spectra-amber-hot: #f0d2b4;         /* 13.74:1 */
+  --spectra-copper: #8a6a4b;            /* 4.00:1, borders and dim strokes only */
+  --spectra-glow-copper: 0 0 24px rgba(219, 180, 152, 0.35);
+
+  --spectra-alert: #e57f81;             /* hue 345-360, 2.2%, 7.24:1 */
+
+  /* cyan is 0.4% of the whole film and marks exactly one selected node.
+     Reserved here for one meaning too: verified. */
+  --spectra-verify: #6bcff2;            /* 11.15:1 */
+
+  /* no green and no yellow appear in the footage at usable volume; these two
+     are the console's own semantics, not sampled, and are left as they were */
+  --spectra-success: #3d9a6a;
+  --spectra-warning: #d4a017;
+
+  --spectra-font: "Segoe UI", "Helvetica Neue", system-ui, sans-serif;
+  --spectra-mono: "Cascadia Code", "Consolas", "Courier New", monospace;
+  --spectra-radius: 4px;
+  --spectra-chamfer: 10px;
+}
+
+.spectra-shell {
+  min-height: 100vh;
+  /* the footage's own warm top-right glow, at the strength it reads in frame */
+  background:
+    radial-gradient(1200px 600px at 70% 0%, rgba(219, 180, 152, 0.1) 0%, transparent 62%),
+    var(--spectra-bg);
+  color: var(--spectra-text);
+  font-family: var(--spectra-font);
+}
+
+.spectra-panel {
+  background: var(--spectra-bg-panel);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--spectra-border);
+  border-radius: var(--spectra-radius);
+  clip-path: polygon(
+    var(--spectra-chamfer) 0,
+    100% 0,
+    100% calc(100% - var(--spectra-chamfer)),
+    calc(100% - var(--spectra-chamfer)) 100%,
+    0 100%,
+    0 var(--spectra-chamfer)
+  );
+}
+
+.spectra-accent {
+  color: var(--spectra-amber);
+}
+
+.spectra-alert {
+  color: var(--spectra-alert);
+}

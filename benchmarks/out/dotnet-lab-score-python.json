@@ -1,0 +1,268 @@
+{
+  "generatedAt": "2026-09-30T05:30:11Z",
+  "scorer": "python",
+  "counts": {
+    "tp": 14,
+    "fp": 0,
+    "fn": 0,
+    "tn": 4
+  },
+  "detectionAccuracy": 1.0,
+  "verificationAccuracy": null,
+  "perCwe": {
+    "16": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "tn": 0,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "79": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "tn": 1,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "89": {
+      "tp": 5,
+      "fp": 0,
+      "fn": 0,
+      "tn": 1,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "347": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "tn": 0,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "352": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "tn": 0,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "434": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "tn": 0,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "639": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "tn": 1,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "862": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "tn": 0,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "918": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "tn": 1,
+      "precision": 1.0,
+      "recall": 1.0
+    }
+  },
+  "csharpCfg": {
+    "available": true,
+    "files": 16,
+    "functions": 60,
+    "failed": 0,
+    "byStatus": {
+      "ok": 16
+    },
+    "processingTimeMs": 254,
+    "intelligence": "tree-sitter C# CFG from apps/ml-python; not a live advisory check"
+  },
+  "nodeCounts": {
+    "tp": 14,
+    "fp": 0,
+    "fn": 0,
+    "tn": 4
+  },
+  "rows": [
+    {
+      "id": "sqli-ef-search",
+      "weakness": "sql-injection",
+      "twin": "vulnerable",
+      "path": "Vulnerable/Controllers/ProductsController.cs",
+      "expected": "tp",
+      "found": true,
+      "bucket": "tp"
+    },
+    {
+      "id": "sqli-ado",
+      "weakness": "sql-injection",
+      "twin": "vulnerable",
+      "path": "Vulnerable/Controllers/ProductsController.cs",
+      "expected": "tp",
+      "found": true,
+      "bucket": "tp"
+    },
+    {
+      "id": "sqli-dapper",
+      "weakness": "sql-injection",
+      "twin": "vulnerable",
+      "path": "Vulnerable/Controllers/ProductsController.cs",
+      "expected": "tp",
+      "found": true,
+      "bucket": "tp"
+    },
+    {
+      "id": "sqli-orderby",
+      "weakness": "sql-injection",
+      "twin": "vulnerable",
+      "path": "Vulnerable/Controllers/ProductsController.cs",
+      "expected": "tp",
+      "found": true,
+      "bucket": "tp"
+    },
+    {
+      "id": "sqli-exec",
+      "weakness": "sql-injection",
+      "twin": "vulnerable",
+      "path": "Vulnerable/Controllers/ReportsController.cs",
+      "expected": "tp",
+      "found": true,
+      "bucket": "tp"
+    },
+    {
+      "id": "sqli-secure",
+      "weakness": "sql-injection",
+      "twin": "secure",
+      "path": "Secure/Controllers/ProductsController.cs",
+      "expected": "tn",
+      "found": false,
+      "bucket": "tn"
+    },
+    {
+      "id": "xss-content",
+      "weakness": "xss",
+      "twin": "vulnerable",
+      "path": "Vulnerable/Controllers/CommentsController.cs",
+      "expected": "tp",
+      "found": true,
+      "bucket": "tp"
+    },
+    {
+      "id": "xss-razor",
+      "weakness": "xss",
+      "twin": "vulnerable",
+      "path": "Vulnerable/Views/Comments/Index.cshtml",
+      "expected": "tp",
+      "found": true,
+      "bucket": "tp"
+    },
+    {
+      "id": "xss-secure",
+      "weakness": "xss",
+      "twin": "secure",
+      "path": "Secure/Controllers/CommentsController.cs",
+      "expected": "tn",
+      "found": false,
+      "bucket": "tn"
+    },
+    {
+      "id": "idor-orders",
+      "weakness": "idor",
+      "twin": "vulnerable",
+      "path": "Vulnerable/Controllers/OrdersController.cs",
+      "expected": "tp",
+      "found": true,
+      "bucket": "tp"
+    },
+    {
+      "id": "idor-secure",
+      "weakness": "idor",
+      "twin": "secure",
+      "path": "Secure/Controllers/OrdersController.cs",
+      "expected": "tn",
+      "found": false,
+      "bucket": "tn"
+    },
+    {
+      "id": "authz-orders",
+      "weakness": "authorization",
+      "twin": "vulnerable",
+      "path": "Vulnerable/Controllers/OrdersController.cs",
+      "expected": "tp",
+      "found": true,
+      "bucket": "tp"
+    },
+    {
+      "id": "ssrf-preview",
+      "weakness": "ssrf",
+      "twin": "vulnerable",
+      "path": "Vulnerable/Controllers/PreviewController.cs",
+      "expected": "tp",
+      "found": true,
+      "bucket": "tp"
+    },
+    {
+      "id": "ssrf-secure",
+      "weakness": "ssrf",
+      "twin": "secure",
+      "path": "Secure/Controllers/PreviewController.cs",
+      "expected": "tn",
+      "found": false,
+      "bucket": "tn"
+    },
+    {
+      "id": "upload-name",
+      "weakness": "file-upload",
+      "twin": "vulnerable",
+      "path": "Vulnerable/Controllers/FilesController.cs",
+      "expected": "tp",
+      "found": true,
+      "bucket": "tp"
+    },
+    {
+      "id": "jwt-validation",
+      "weakness": "jwt",
+      "twin": "vulnerable",
+      "path": "Vulnerable/Program.cs",
+      "expected": "tp",
+      "found": true,
+      "bucket": "tp"
+    },
+    {
+      "id": "csrf-ignore",
+      "weakness": "csrf",
+      "twin": "vulnerable",
+      "path": "Vulnerable/Controllers/CommentsController.cs",
+      "expected": "tp",
+      "found": true,
+      "bucket": "tp"
+    },
+    {
+      "id": "config-debug",
+      "weakness": "dotnet-config",
+      "twin": "vulnerable",
+      "path": "Vulnerable/web.config",
+      "expected": "tp",
+      "found": true,
+      "bucket": "tp"
+    }
+  ],
+  "intelligence": "offline labels vs Node detections; C# CFG from ml-python when installed; not a live advisory check unless SPECTRA_OSV_REFRESHED=1"
+}

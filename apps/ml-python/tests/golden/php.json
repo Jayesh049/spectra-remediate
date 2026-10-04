@@ -1,0 +1,94 @@
+{
+  "control.php": {
+    "branches": {
+      "edges": [
+        ["ENTRY", "1:if_statement", "FALLTHROUGH"],
+        ["1:if_statement", "2:expression_statement", "TRUE"],
+        ["1:if_statement", "3:else_if_clause", "FALSE"],
+        ["3:else_if_clause", "4:expression_statement", "TRUE"],
+        ["3:else_if_clause", "6:expression_statement", "FALSE"],
+        ["2:expression_statement", "8:if_statement", "FALLTHROUGH"],
+        ["4:expression_statement", "8:if_statement", "FALLTHROUGH"],
+        ["6:expression_statement", "8:if_statement", "FALLTHROUGH"],
+        ["8:if_statement", "9:expression_statement", "TRUE"],
+        ["8:if_statement", "11:return_statement", "FALSE"],
+        ["9:expression_statement", "11:return_statement", "FALLTHROUGH"],
+        ["11:return_statement", "EXIT", "RETURN"]
+      ]
+    },
+    "loops": {
+      "edges": [
+        ["ENTRY", "1:foreach_statement", "FALLTHROUGH"],
+        ["1:foreach_statement", "2:while_statement", "TRUE"],
+        ["2:while_statement", "3:if_statement", "TRUE"],
+        ["3:if_statement", "4:break_statement", "TRUE"],
+        ["4:break_statement", "9:assignment_expression", "BREAK"],
+        ["3:if_statement", "6:continue_statement", "FALSE"],
+        ["6:continue_statement", "2:while_statement", "CONTINUE"],
+        ["2:while_statement", "1:foreach_statement", "FALSE"],
+        ["1:foreach_statement", "9:assignment_expression", "FALSE"],
+        ["9:assignment_expression", "9:for_statement", "FALLTHROUGH"],
+        ["9:for_statement", "10:expression_statement", "TRUE"],
+        ["10:expression_statement", "9:update_expression", "FALLTHROUGH"],
+        ["9:update_expression", "9:for_statement", "BACK"],
+        ["9:for_statement", "EXIT", "FALSE"]
+      ]
+    },
+    "sw": {
+      "edges": [
+        ["ENTRY", "1:switch_statement", "FALLTHROUGH"],
+        ["1:switch_statement", "2:case_statement", "CASE"],
+        ["1:switch_statement", "4:case_statement", "CASE"],
+        ["1:switch_statement", "7:default_statement", "DEFAULT"],
+        ["2:case_statement", "3:expression_statement", "FALLTHROUGH"],
+        ["3:expression_statement", "4:case_statement", "FALLTHROUGH"],
+        ["4:case_statement", "5:expression_statement", "FALLTHROUGH"],
+        ["5:expression_statement", "6:break_statement", "FALLTHROUGH"],
+        ["6:break_statement", "EXIT", "BREAK"],
+        ["7:default_statement", "8:expression_statement", "FALLTHROUGH"],
+        ["8:expression_statement", "EXIT", "FALLTHROUGH"]
+      ]
+    },
+    "guarded": {
+      "edges": [
+        ["ENTRY", "2:expression_statement", "FALLTHROUGH"],
+        ["2:expression_statement", "3:catch_clause", "EXCEPTION"],
+        ["2:expression_statement", "5:finally_clause", "FALLTHROUGH"],
+        ["3:catch_clause", "4:expression_statement", "FALLTHROUGH"],
+        ["4:expression_statement", "5:finally_clause", "THROW"],
+        ["5:finally_clause", "6:expression_statement", "FALLTHROUGH"],
+        ["6:expression_statement", "EXIT", "FINALLY"],
+        ["6:expression_statement", "8:goto_statement", "FALLTHROUGH"],
+        ["8:goto_statement", "10:named_label_statement", "GOTO"],
+        ["9:expression_statement", "10:named_label_statement", "FALLTHROUGH"],
+        ["10:named_label_statement", "11:return_statement", "FALLTHROUGH"],
+        ["11:return_statement", "EXIT", "RETURN"]
+      ],
+      "unreachable": ["9:expression_statement"]
+    },
+    "$handler": {
+      "edges": [
+        ["ENTRY", "1:return_statement", "FALLTHROUGH"],
+        ["1:return_statement", "EXIT", "RETURN"]
+      ]
+    },
+    "$short": {
+      "edges": [
+        ["ENTRY", "0:binary_expression", "FALLTHROUGH"],
+        ["0:binary_expression", "EXIT", "RETURN"]
+      ]
+    }
+  },
+  "module.php": {
+    "<module>": {
+      "edges": [
+        ["ENTRY", "1:expression_statement", "FALLTHROUGH"],
+        ["1:expression_statement", "2:if_statement", "FALLTHROUGH"],
+        ["2:if_statement", "3:echo_statement", "TRUE"],
+        ["2:if_statement", "5:echo_statement", "FALSE"],
+        ["3:echo_statement", "5:echo_statement", "FALLTHROUGH"],
+        ["5:echo_statement", "EXIT", "FALLTHROUGH"]
+      ]
+    }
+  }
+}

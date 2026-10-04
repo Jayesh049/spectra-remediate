@@ -1,0 +1,24 @@
+{
+  "lab": "DotNetSecurityLab",
+  "generatedAt": "2026-09-29",
+  "labels": [
+    { "id": "sqli-ef-search", "weakness": "sql-injection", "twin": "vulnerable", "path": "Vulnerable/Controllers/ProductsController.cs", "expected": "tp" },
+    { "id": "sqli-ado", "weakness": "sql-injection", "twin": "vulnerable", "path": "Vulnerable/Controllers/ProductsController.cs", "expected": "tp" },
+    { "id": "sqli-dapper", "weakness": "sql-injection", "twin": "vulnerable", "path": "Vulnerable/Controllers/ProductsController.cs", "expected": "tp" },
+    { "id": "sqli-orderby", "weakness": "sql-injection", "twin": "vulnerable", "path": "Vulnerable/Controllers/ProductsController.cs", "expected": "tp" },
+    { "id": "sqli-exec", "weakness": "sql-injection", "twin": "vulnerable", "path": "Vulnerable/Controllers/ReportsController.cs", "expected": "tp" },
+    { "id": "sqli-secure", "weakness": "sql-injection", "twin": "secure", "path": "Secure/Controllers/ProductsController.cs", "expected": "tn" },
+    { "id": "xss-content", "weakness": "xss", "twin": "vulnerable", "path": "Vulnerable/Controllers/CommentsController.cs", "expected": "tp" },
+    { "id": "xss-razor", "weakness": "xss", "twin": "vulnerable", "path": "Vulnerable/Views/Comments/Index.cshtml", "expected": "tp" },
+    { "id": "xss-secure", "weakness": "xss", "twin": "secure", "path": "Secure/Controllers/CommentsController.cs", "expected": "tn" },
+    { "id": "idor-orders", "weakness": "idor", "twin": "vulnerable", "path": "Vulnerable/Controllers/OrdersController.cs", "expected": "tp" },
+    { "id": "idor-secure", "weakness": "idor", "twin": "secure", "path": "Secure/Controllers/OrdersController.cs", "expected": "tn" },
+    { "id": "authz-orders", "weakness": "authorization", "twin": "vulnerable", "path": "Vulnerable/Controllers/OrdersController.cs", "expected": "tp" },
+    { "id": "ssrf-preview", "weakness": "ssrf", "twin": "vulnerable", "path": "Vulnerable/Controllers/PreviewController.cs", "expected": "tp" },
+    { "id": "ssrf-secure", "weakness": "ssrf", "twin": "secure", "path": "Secure/Controllers/PreviewController.cs", "expected": "tn" },
+    { "id": "upload-name", "weakness": "file-upload", "twin": "vulnerable", "path": "Vulnerable/Controllers/FilesController.cs", "expected": "tp" },
+    { "id": "jwt-validation", "weakness": "jwt", "twin": "vulnerable", "path": "Vulnerable/Program.cs", "expected": "tp" },
+    { "id": "csrf-ignore", "weakness": "csrf", "twin": "vulnerable", "path": "Vulnerable/Controllers/CommentsController.cs", "expected": "tp" },
+    { "id": "config-debug", "weakness": "dotnet-config", "twin": "vulnerable", "path": "Vulnerable/web.config", "expected": "tp" }
+  ]
+}

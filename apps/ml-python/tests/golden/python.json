@@ -1,0 +1,99 @@
+{
+  "control.py": {
+    "branches": {
+      "edges": [
+        ["ENTRY", "1:if_statement", "FALLTHROUGH"],
+        ["1:if_statement", "2:expression_statement", "TRUE"],
+        ["1:if_statement", "3:elif_clause", "FALSE"],
+        ["3:elif_clause", "4:expression_statement", "TRUE"],
+        ["3:elif_clause", "6:expression_statement", "FALSE"],
+        ["2:expression_statement", "7:return_statement", "FALLTHROUGH"],
+        ["4:expression_statement", "7:return_statement", "FALLTHROUGH"],
+        ["6:expression_statement", "7:return_statement", "FALLTHROUGH"],
+        ["7:return_statement", "EXIT", "RETURN"]
+      ]
+    },
+    "loops": {
+      "edges": [
+        ["ENTRY", "1:for_statement", "FALLTHROUGH"],
+        ["1:for_statement", "2:if_statement", "TRUE"],
+        ["2:if_statement", "3:continue_statement", "TRUE"],
+        ["3:continue_statement", "1:for_statement", "CONTINUE"],
+        ["2:if_statement", "4:if_statement", "FALSE"],
+        ["4:if_statement", "5:break_statement", "TRUE"],
+        ["4:if_statement", "6:expression_statement", "FALSE"],
+        ["6:expression_statement", "1:for_statement", "BACK"],
+        ["1:for_statement", "8:expression_statement", "FALSE"],
+        ["8:expression_statement", "9:while_statement", "FALLTHROUGH"],
+        ["5:break_statement", "9:while_statement", "BREAK"],
+        ["9:while_statement", "10:expression_statement", "TRUE"],
+        ["10:expression_statement", "9:while_statement", "BACK"],
+        ["9:while_statement", "11:return_statement", "FALSE"],
+        ["11:return_statement", "EXIT", "RETURN"]
+      ]
+    },
+    "handled": {
+      "edges": [
+        ["ENTRY", "2:expression_statement", "FALLTHROUGH"],
+        ["2:expression_statement", "3:except_clause", "EXCEPTION"],
+        ["2:expression_statement", "7:expression_statement", "FALLTHROUGH"],
+        ["3:except_clause", "4:expression_statement", "FALLTHROUGH"],
+        ["4:expression_statement", "8:finally_clause", "EXCEPTION"],
+        ["4:expression_statement", "5:raise_statement", "FALLTHROUGH"],
+        ["5:raise_statement", "8:finally_clause", "THROW"],
+        ["7:expression_statement", "8:finally_clause", "EXCEPTION"],
+        ["7:expression_statement", "8:finally_clause", "FALLTHROUGH"],
+        ["8:finally_clause", "9:expression_statement", "FALLTHROUGH"],
+        ["9:expression_statement", "EXIT", "FINALLY"],
+        ["9:expression_statement", "10:return_statement", "FALLTHROUGH"],
+        ["10:return_statement", "EXIT", "RETURN"]
+      ]
+    },
+    "matcher": {
+      "edges": [
+        ["ENTRY", "1:match_statement", "FALLTHROUGH"],
+        ["1:match_statement", "2:case_clause", "CASE"],
+        ["1:match_statement", "4:case_clause", "CASE"],
+        ["1:match_statement", "6:with_statement", "DEFAULT"],
+        ["2:case_clause", "3:expression_statement", "FALLTHROUGH"],
+        ["3:expression_statement", "6:with_statement", "FALLTHROUGH"],
+        ["4:case_clause", "5:expression_statement", "FALLTHROUGH"],
+        ["5:expression_statement", "6:with_statement", "FALLTHROUGH"],
+        ["6:with_statement", "7:expression_statement", "FALLTHROUGH"],
+        ["7:expression_statement", "EXIT", "FALLTHROUGH"]
+      ]
+    },
+    "Service.__init__": {
+      "edges": [
+        ["ENTRY", "1:expression_statement", "FALLTHROUGH"],
+        ["1:expression_statement", "EXIT", "FALLTHROUGH"]
+      ]
+    },
+    "Service.fetch": {
+      "edges": [
+        ["ENTRY", "1:return_statement", "FALLTHROUGH"],
+        ["1:return_statement", "EXIT", "RETURN"],
+        ["2:expression_statement", "EXIT", "FALLTHROUGH"]
+      ],
+      "unreachable": ["2:expression_statement"]
+    },
+    "scale": {
+      "edges": [
+        ["ENTRY", "0:binary_operator", "FALLTHROUGH"],
+        ["0:binary_operator", "EXIT", "RETURN"]
+      ]
+    }
+  },
+  "module.py": {
+    "<module>": {
+      "edges": [
+        ["ENTRY", "0:import_statement", "FALLTHROUGH"],
+        ["0:import_statement", "2:if_statement", "FALLTHROUGH"],
+        ["2:if_statement", "3:expression_statement", "TRUE"],
+        ["2:if_statement", "5:expression_statement", "FALSE"],
+        ["3:expression_statement", "EXIT", "FALLTHROUGH"],
+        ["5:expression_statement", "EXIT", "FALLTHROUGH"]
+      ]
+    }
+  }
+}

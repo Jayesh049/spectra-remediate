@@ -1,0 +1,64 @@
+{
+  "control.c": {
+    "sum": {
+      "edges": [
+        ["ENTRY", "1:declaration", "FALLTHROUGH"],
+        ["1:declaration", "2:declaration", "FALLTHROUGH"],
+        ["2:declaration", "2:for_statement", "FALLTHROUGH"],
+        ["2:for_statement", "3:if_statement", "TRUE"],
+        ["3:if_statement", "4:continue_statement", "TRUE"],
+        ["4:continue_statement", "2:update_expression", "CONTINUE"],
+        ["3:if_statement", "6:expression_statement", "FALSE"],
+        ["6:expression_statement", "2:update_expression", "FALLTHROUGH"],
+        ["2:update_expression", "2:for_statement", "BACK"],
+        ["2:for_statement", "8:return_statement", "FALSE"],
+        ["8:return_statement", "EXIT", "RETURN"]
+      ]
+    },
+    "find": {
+      "edges": [
+        ["ENTRY", "1:declaration", "FALLTHROUGH"],
+        ["1:declaration", "2:while_statement", "FALLTHROUGH"],
+        ["2:while_statement", "3:if_statement", "TRUE"],
+        ["3:if_statement", "4:goto_statement", "TRUE"],
+        ["4:goto_statement", "9:labeled_statement", "GOTO"],
+        ["3:if_statement", "6:expression_statement", "FALSE"],
+        ["6:expression_statement", "2:while_statement", "BACK"],
+        ["2:while_statement", "8:return_statement", "FALSE"],
+        ["8:return_statement", "EXIT", "RETURN"],
+        ["9:labeled_statement", "10:return_statement", "FALLTHROUGH"],
+        ["10:return_statement", "EXIT", "RETURN"]
+      ]
+    },
+    "classify": {
+      "edges": [
+        ["ENTRY", "1:switch_statement", "FALLTHROUGH"],
+        ["1:switch_statement", "2:case_statement", "CASE"],
+        ["1:switch_statement", "4:case_statement", "CASE"],
+        ["1:switch_statement", "7:case_statement", "DEFAULT"],
+        ["2:case_statement", "3:expression_statement", "FALLTHROUGH"],
+        ["3:expression_statement", "4:case_statement", "FALLTHROUGH"],
+        ["4:case_statement", "5:expression_statement", "FALLTHROUGH"],
+        ["5:expression_statement", "6:break_statement", "FALLTHROUGH"],
+        ["6:break_statement", "12:expression_statement", "BREAK"],
+        ["7:case_statement", "8:expression_statement", "FALLTHROUGH"],
+        ["8:expression_statement", "9:break_statement", "FALLTHROUGH"],
+        ["9:break_statement", "12:expression_statement", "BREAK"],
+        ["12:expression_statement", "13:do_statement", "FALLTHROUGH"],
+        ["13:do_statement", "12:expression_statement", "BACK"],
+        ["13:do_statement", "EXIT", "FALSE"]
+      ]
+    },
+    "early": {
+      "edges": [
+        ["ENTRY", "1:if_statement", "FALLTHROUGH"],
+        ["1:if_statement", "2:return_statement", "TRUE"],
+        ["2:return_statement", "EXIT", "RETURN"],
+        ["1:if_statement", "4:return_statement", "FALSE"],
+        ["4:return_statement", "EXIT", "RETURN"],
+        ["6:expression_statement", "EXIT", "FALLTHROUGH"]
+      ],
+      "unreachable": ["6:expression_statement"]
+    }
+  }
+}

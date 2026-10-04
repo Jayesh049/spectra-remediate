@@ -1,0 +1,6 @@
+{
+  "name": "@aisecurity/scan-rules",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Semgrep rule packs for SQLi/NoSQLi + XSS (POC scope)"
+}
