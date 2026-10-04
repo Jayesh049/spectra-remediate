@@ -80,10 +80,22 @@ npm run site:check          # marketing site bytes must match site-review/site-m
 npm run lab:test            # .NET security lab
 ```
 
+## Deploy on Render
+
+Blueprint: [`render.yaml`](render.yaml) · step-by-step: [`docs/deploy/render.md`](docs/deploy/render.md)
+
+| Service | URL (default) |
+| --- | --- |
+| Hero | https://spectra-site.onrender.com |
+| Console | https://spectra-web.onrender.com |
+| API | https://spectra-api.onrender.com |
+
+In Render → **Blueprints** → New → this repo → `render.yaml`. Then set Neon `AISE_PG_*` secrets on `spectra-api` and redeploy.
+
 ## Publishing notes
 
 - Keep `.env` out of git (already in `.gitignore`). Copy from `.env.example` only.
-- For a live deploy: host `site/` as the public root; host the console at your app origin; set `SPECTRA_APP_ORIGIN` / `NEXT_PUBLIC_MARKETING_URL` to those URLs.
+- Live URLs are wired in `render.yaml` (`SPECTRA_APP_ORIGIN`, `NEXT_PUBLIC_*`, `CORS_ORIGIN`).
 - After deliberate edits under `site/`, refresh the guard: `npm run site:check -- --update`.
 
 ## License

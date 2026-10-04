@@ -1,0 +1,69 @@
+# Deploy SPECTRA on Render
+
+The Blueprint in [`render.yaml`](../../render.yaml) creates three services:
+
+| Service | Type | URL (default names) | Role |
+| --- | --- | --- | --- |
+| `spectra-site` | Static | https://spectra-site.onrender.com | Hero / marketing home |
+| `spectra-web` | Web (Node) | https://spectra-web.onrender.com | Console (login → Remediate) |
+| `spectra-api` | Web (Node) + disk | https://spectra-api.onrender.com | API + uploads on `/var/data` |
+
+Linked flow: **site → web `/login?next=/remediate` → api**.
+
+## 1. Prerequisites
+
+1. Private GitHub repo pushed (this one: `Jayesh049/spectra-remediate`).
+2. A Neon (or other) Postgres database with migrations already applied, **or** leave it empty and let the API migrate on boot.
+3. A [Render](https://dashboard.render.com) account connected to GitHub.
+
+## 2. Create the Blueprint
+
+1. Open [Render → Blueprints](https://dashboard.render.com/blueprints) → **New Blueprint Instance**.
+2. Select the `spectra-remediate` repo, branch `main`, Blueprint path `render.yaml`.
+3. Apply. Render creates the three services.
+
+## 3. Set database secrets on `spectra-api`
+
+In **spectra-api → Environment**, set the `sync: false` values (same shape as local `.env`):
+
+| Key | Example |
+| --- | --- |
+| `AISE_PG_HOST` | `ep-….aws.neon.tech` (direct host, not `-pooler`) |
+| `AISE_PG_DATABASE` | `neondb` |
+| `AISE_PG_ADMIN_USER` | `neondb_owner` |
+| `AISE_PG_ADMIN_PASSWORD` | *(Neon owner password)* |
+| `AISE_PG_APP_PASSWORD` | strong password for role `aise_app` |
+
+Keep `AISE_PG_SSL=require`, `AISE_PG_PORT=5432`, `AISE_PG_SCHEMA=spectra`, `AISE_PG_APP_USER=aise_app`.
+
+Redeploy `spectra-api` after saving. On boot it migrates and seeds Demo Corp / Acme when those tenants are missing.
+
+Demo login after seed: `owner@demo.aisecurity` / `demo-password` — change this before any real use.
+
+## 4. Confirm the three URLs match
+
+If Render had to rename a service (name taken), update:
+
+- `spectra-site` env `SPECTRA_APP_ORIGIN` → console URL  
+- `spectra-web` env `NEXT_PUBLIC_API_URL` / `NEXT_PUBLIC_MARKETING_URL`  
+- `spectra-api` env `CORS_ORIGIN` (comma-separated console + site)  
+
+Then clear build cache / redeploy site and web so `NEXT_PUBLIC_*` is baked in.
+
+## 5. Plans and disks
+
+- All three services default to the **free** plan (web/API may spin down when idle).
+- On free, API uploads live in ephemeral disk and are lost on redeploy.
+- For lasting uploads: set `spectra-api` to **starter**, add a disk at `/var/data`, and set `ARTIFACTS_DIR=/var/data/artifacts` (see comments in `render.yaml`).
+
+## 6. Local check of the same scripts
+
+```bash
+bash scripts/render/build-site.sh
+bash scripts/render/build-web.sh
+bash scripts/render/build-api.sh
+```
+
+## 7. Custom domains (optional)
+
+Attach domains in each service’s **Settings**, then point the three env vars above at those hostnames and redeploy.
