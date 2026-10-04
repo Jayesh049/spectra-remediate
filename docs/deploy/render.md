@@ -52,7 +52,8 @@ Then clear build cache / redeploy site and web so `NEXT_PUBLIC_*` is baked in.
 
 ## 5. Plans and disks
 
-- All three services default to the **free** plan (web/API may spin down when idle).
+- **Site** is a static CDN host (no `plan` field — Render does not allow `plan` on static sites).
+- **Web** and **API** use `plan: free` (may spin down when idle).
 - On free, API uploads live in ephemeral disk and are lost on redeploy.
 - For lasting uploads: set `spectra-api` to **starter**, add a disk at `/var/data`, and set `ARTIFACTS_DIR=/var/data/artifacts` (see comments in `render.yaml`).
 
