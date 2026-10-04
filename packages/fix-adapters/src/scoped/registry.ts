@@ -1,3 +1,4 @@
+import { CONFIG_STRATEGIES } from './strategies/config';
 import { adoNetParameters, dapperParameters, efInterpolated, efRawPlaceholder } from './strategies/dotnet';
 import { mongoInlineStrip, mongoRejectOperators, mongoSanitizeFilter, whereToEquality } from './strategies/nosql';
 import { sqlPlaceholders } from './strategies/sql';
@@ -51,7 +52,8 @@ export function createDefaultRegistry(): StrategyRegistry {
     domTextContent,
     domSanitize,
     ngSanitize,
-    razorEncode
+    razorEncode,
+    ...CONFIG_STRATEGIES
   );
 }
 

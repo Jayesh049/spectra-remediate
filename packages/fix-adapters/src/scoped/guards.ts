@@ -97,6 +97,13 @@ export const parseGuard: FileGuard = {
         ? pass('parse')
         : fail('parse', 'the fix would change bracket balance');
     }
+    if (language === 'config') {
+      // A configuration fix changes an attribute value, never the markup around it. The caller
+      // checks the fixed file is still well-formed XML with a real parser.
+      return markupCounts(original) === markupCounts(fixed)
+        ? pass('parse')
+        : fail('parse', 'the fix would change the XML markup, not only a setting');
+    }
     return pass('parse');
   },
 };
@@ -143,6 +150,12 @@ function syntaxErrors(text: string, language: 'js' | 'jsx' | 'ts' | 'tsx'): numb
     },
   });
   return (out.diagnostics ?? []).filter((d) => d.category === ts.DiagnosticCategory.Error).length;
+}
+
+/** How many of each markup character an XML file has: tags, and the quotes around attribute values. */
+function markupCounts(text: string): string {
+  const count = (ch: string) => text.split(ch).length - 1;
+  return ['<', '>', '"', "'", '='].map(count).join(',');
 }
 
 function bracketBalance(text: string, language: Language): string {

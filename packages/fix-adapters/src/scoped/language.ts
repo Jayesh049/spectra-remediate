@@ -13,6 +13,7 @@ const BY_EXTENSION: Record<string, Language> = {
   '.cshtml': 'cshtml',
   '.html': 'html',
   '.htm': 'html',
+  '.config': 'config',
 };
 
 export function languageOf(filePath: string): Language {

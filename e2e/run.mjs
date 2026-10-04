@@ -146,6 +146,11 @@ async function main() {
   log('exploit feeds: fixtures');
   run(process.execPath, ['--import', 'tsx', 'src/services/feeds/cli.ts', '--no-snapshot', '--no-rescore', '--fixtures', 'test/fixtures/feeds'], api);
 
+  // The vulnerability catalogue the Remediate search reads, from the small fixture rather than the
+  // full MITRE file, so a run needs no download and the words it understands never move.
+  log('vulnerability catalogue: fixture');
+  run(process.execPath, ['--import', 'tsx', 'src/services/catalogue/cli.ts', '--file', 'test/fixtures/catalogue/cwe-sample.xml'], api);
+
   const nextBin = path.join(web, 'node_modules', 'next', 'dist', 'bin', 'next');
   const buildId = path.join(web, DIST_DIR, 'BUILD_ID');
   const stale = !fs.existsSync(buildId) || newest(path.join(web, 'src')) > fs.statSync(buildId).mtimeMs;

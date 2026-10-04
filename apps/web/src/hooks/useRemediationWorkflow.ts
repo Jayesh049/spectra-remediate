@@ -9,6 +9,7 @@ import { uploadLabel } from '@/lib/uploads';
 import {
   remediationApi,
   remediationDownloads,
+  type AnalysisProgress,
   type AnalyzeInput,
   type ChangeSet,
   type DeliveryResult,
@@ -26,6 +27,41 @@ export const BUSY = {
 } as const;
 
 const safeFileName = (value: string) => value.replace(/[^\w.-]+/g, '_');
+
+/** How often the console asks how far an analysis has got. The answer comes from API memory, not the database. */
+const PROGRESS_POLL_MS = 1000;
+
+export type UploadProgress = { sent: number; total: number };
+
+/** A fresh id for one analysis, so its progress can be read while the request runs. */
+function newProgressId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
+/**
+ * Ask for an analysis's progress every second until stopped. A failed ask is ignored: before the
+ * API has started the analysis, or when another API instance answers, the page keeps the plain
+ * "Analyzing…" line it always had.
+ */
+function followProgress(progressId: string, onUpdate: (progress: AnalysisProgress) => void): () => void {
+  let stopped = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const tick = async () => {
+    try {
+      const progress = await remediationApi.getProgress(progressId);
+      if (!stopped) onUpdate(progress);
+    } catch {
+      // not known yet: try again on the next tick
+    }
+    if (!stopped) timer = setTimeout(tick, PROGRESS_POLL_MS);
+  };
+  timer = setTimeout(tick, PROGRESS_POLL_MS);
+  return () => {
+    stopped = true;
+    clearTimeout(timer);
+  };
+}
 
 /** Keeps the session in the URL so a refresh returns to the same place. */
 function rememberSession(sessionId: string | null) {
@@ -46,6 +82,11 @@ export function useRemediationWorkflow() {
   const [regenerating, setRegenerating] = useState<string | null>(null);
   const [regenResults, setRegenResults] = useState<Record<string, RegenerateResult>>({});
   const [error, setError] = useState('');
+  // While an analysis runs: how much of the upload has gone, and which server step is running.
+  const [upload, setUpload] = useState<UploadProgress | null>(null);
+  const [analysisProgress, setAnalysisProgress] = useState<AnalysisProgress | null>(null);
+  // The finished analysis's step times, for the one-line summary above the review.
+  const [lastAnalysis, setLastAnalysis] = useState<AnalysisProgress | null>(null);
 
   const run = useCallback(async (label: string, task: () => Promise<void>) => {
     setBusy(label);
@@ -83,18 +124,53 @@ export function useRemediationWorkflow() {
   const analyze = useCallback(
     (input: AnalyzeInput) =>
       run(input.kind === 'project' ? BUSY.analyze : 'Uploading…', async () => {
-        // An upload can be gigabytes: the busy line says how far it has got, then that the API is
-        // unpacking and analysing it.
-        const created = await remediationApi.analyze(input, (sent, total) => setBusy(uploadLabel(sent, total)));
-        setSession(created);
-        setChangeSet(null);
-        setLastDelivery(null);
-        setRegenResults({});
-        rememberSession(created.id);
-        refreshProjects();
+        const progressId = newProgressId();
+        setUpload(null);
+        setAnalysisProgress(null);
+        setLastAnalysis(null);
+        const stop = followProgress(progressId, setAnalysisProgress);
+        try {
+          // An upload can be gigabytes: the busy line says how far it has got, then the progress
+          // panel shows which analysis step is running.
+          const created = await remediationApi.analyze(
+            input,
+            (sent, total) => {
+              setBusy(uploadLabel(sent, total));
+              setUpload({ sent, total });
+            },
+            progressId
+          );
+          stop();
+          setLastAnalysis(await remediationApi.getProgress(progressId).catch(() => null));
+          setSession(created);
+          setChangeSet(null);
+          setLastDelivery(null);
+          setRegenResults({});
+          rememberSession(created.id);
+          refreshProjects();
+        } finally {
+          stop();
+          setUpload(null);
+          setAnalysisProgress(null);
+        }
       }),
     [run, refreshProjects]
   );
+
+  /** Read the session again, after something outside this page changed it (a proven fix from the search). */
+  const reload = useCallback(() => {
+    if (!session) return;
+    const { id } = session;
+    void (async () => {
+      try {
+        const loaded = await remediationApi.getSession(id);
+        setSession(loaded);
+        if (loaded.stage === 'proposed' || loaded.stage === 'delivered') setChangeSet(await remediationApi.getChanges(id));
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+      }
+    })();
+  }, [session]);
 
   /** Approval and generation are separate server steps; this runs them in order after the user's explicit click. */
   const approveAndGenerate = useCallback(() => {
@@ -161,6 +237,7 @@ export function useRemediationWorkflow() {
     setSession(null);
     setChangeSet(null);
     setLastDelivery(null);
+    setLastAnalysis(null);
     setRegenResults({});
     setError('');
     rememberSession(null);
@@ -210,7 +287,11 @@ export function useRemediationWorkflow() {
     regenerating,
     regenResults,
     steps,
+    upload,
+    analysisProgress,
+    lastAnalysis,
     analyze,
+    reload,
     approveAndGenerate,
     regenerate,
     deliver,

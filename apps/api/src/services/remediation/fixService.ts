@@ -95,8 +95,12 @@ export function proposalOf(fix: FixRecord): FixProposal {
   };
 }
 
-/** Compose proposals for one file and run every guard against all of their scopes together. */
-export function verifyComposition(f: FindingRecord, content: string, proposals: readonly ScopedProposal[]): GuardVerdict {
+/**
+ * Compose proposals for one file and run every guard against all of their scopes together.
+ * Takes only the file and its language, so a caller that is fixing something other than one of the
+ * session's findings (a configuration setting) can use the same checks.
+ */
+export function verifyComposition(f: Pick<FindingRecord, 'file' | 'language'>, content: string, proposals: readonly ScopedProposal[]): GuardVerdict {
   const composed = composeFile({ language: f.language, original: content, proposals });
   if (!composed.ok) return { ok: false, guard: 'compose', reason: composed.reason };
   return runGuards({

@@ -11,16 +11,17 @@
     "start": "node dist/index.js",
     "db:migrate": "tsx src/db/migrate.ts",
     "feeds:import": "tsx src/services/feeds/cli.ts",
+    "catalogue:import": "tsx src/services/catalogue/cli.ts",
     "seed": "tsx src/db/seed.ts",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --import ./test/setup.ts --test test/tenancy.test.ts test/audit-chain.test.ts test/foundations.test.ts test/sandbox.test.ts test/uploads.test.ts test/inventory.test.ts test/languages.test.ts test/project.test.ts test/templates.test.ts test/fingerprint.test.ts test/rules.test.ts test/sqlScripts.test.ts test/catalogue.test.ts test/secrets.test.ts test/dependencies.test.ts test/osv-refresh.test.ts test/scan-lifecycle.test.ts test/github.test.ts test/webhook-flow.test.ts test/performance.test.ts test/workflow.test.ts test/detector.test.ts test/sastBaseline.test.ts test/security-core.test.ts test/analyzers.test.ts test/traffic.test.ts test/risk-engine.test.ts test/risk-inputs.test.ts test/feeds.test.ts test/advisory-data.test.ts test/advisory-store.test.ts test/risk-pipeline.test.ts",
+    "test": "node --import tsx --import ./test/setup.ts --test test/tenancy.test.ts test/audit-chain.test.ts test/foundations.test.ts test/sandbox.test.ts test/uploads.test.ts test/inventory.test.ts test/languages.test.ts test/project.test.ts test/templates.test.ts test/fingerprint.test.ts test/rules.test.ts test/sqlScripts.test.ts test/catalogue.test.ts test/secrets.test.ts test/dependencies.test.ts test/osv-refresh.test.ts test/scan-lifecycle.test.ts test/ingest-batches.test.ts test/github.test.ts test/webhook-flow.test.ts test/performance.test.ts test/workflow.test.ts test/analysis-progress.test.ts test/vuln-catalogue.test.ts test/vuln-search.test.ts test/config-fix.test.ts test/fix-proof.test.ts test/container-runner.test.ts test/runtime-check.test.ts test/fix-job.test.ts test/detector.test.ts test/sastBaseline.test.ts test/security-core.test.ts test/analyzers.test.ts test/traffic.test.ts test/risk-engine.test.ts test/risk-inputs.test.ts test/feeds.test.ts test/advisory-data.test.ts test/advisory-store.test.ts test/risk-pipeline.test.ts",
     "test:core": "node --import tsx --import ./test/setup.ts --test test/security-core.test.ts test/analyzers.test.ts test/analyzers-wave.test.ts test/traffic.test.ts test/dotnet-semantics.test.ts test/dotnet-correlation.test.ts test/dotnet-sqli-analyzer.test.ts test/dotnet-verify.test.ts test/finding-detail.test.ts test/slice.test.ts",
     "test:slice": "node --import tsx --import ./test/setup.ts --test test/dotnet-sqli-slice.test.ts",
     "test:tenancy": "node --import tsx --import ./test/setup.ts --test test/tenancy.test.ts",
     "test:audit": "node --import tsx --import ./test/setup.ts --test test/audit-chain.test.ts",
     "test:risk": "node --import tsx --import ./test/setup.ts --test test/risk-engine.test.ts test/risk-inputs.test.ts test/feeds.test.ts test/advisory-data.test.ts test/advisory-store.test.ts test/risk-pipeline.test.ts",
     "audit:verify": "tsx src/db/audit-verify.ts",
-    "test:scan": "node --import tsx --import ./test/setup.ts --test test/sandbox.test.ts test/uploads.test.ts test/inventory.test.ts test/languages.test.ts test/project.test.ts test/templates.test.ts test/fingerprint.test.ts test/rules.test.ts test/sqlScripts.test.ts test/catalogue.test.ts test/secrets.test.ts test/dependencies.test.ts test/osv-refresh.test.ts test/scan-lifecycle.test.ts test/github.test.ts test/webhook-flow.test.ts test/performance.test.ts"
+    "test:scan": "node --import tsx --import ./test/setup.ts --test test/sandbox.test.ts test/uploads.test.ts test/inventory.test.ts test/languages.test.ts test/project.test.ts test/templates.test.ts test/fingerprint.test.ts test/rules.test.ts test/sqlScripts.test.ts test/catalogue.test.ts test/secrets.test.ts test/dependencies.test.ts test/osv-refresh.test.ts test/scan-lifecycle.test.ts test/ingest-batches.test.ts test/github.test.ts test/webhook-flow.test.ts test/performance.test.ts"
   },
   "dependencies": {
     "@aisecurity/ai-core": "*",
@@ -37,6 +38,7 @@
     "fastify": "^5.2.1",
     "nanoid": "^3.3.11",
     "pg": "^8.23.0",
+    "saxes": "6.0.0",
     "uuid": "^14.0.2",
     "yaml": "^2.9.1",
     "zod": "^3.24.2"

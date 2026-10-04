@@ -1,0 +1,39 @@
+Rule change: aise.javascript.nosqli.tainted-filter learns SPECTRA's own NoSQL fix forms (4 Oct 2026)
+=====================================================================================================
+
+Why: the Remediate fix proof re-scans a fixed file with the rule engine. The three NoSQL operator
+injection fixes (packages/fix-adapters strategies/nosql.ts) neutralise the attack, but the rule did not
+recognise them, so every such fix was refused. Approved by the user on 4 Oct 2026.
+
+Change (apps/api/src/services/scan/rules/catalog.ts, sanitisers of that one rule):
+  + sanitizeMongoFilter(...)     helper that drops $ keys and nested objects
+  + rejectMongoOperators(...)    helper that rejects them with a 400 error
+  + Object.fromEntries(Object.entries(x).filter(([k, v]) => !k.startsWith('$') ...   the inline form
+
+Known risk: a project defining its own function with one of these names that does not sanitise would
+be trusted by this rule.
+
+Before and after, every rule finding over the same inputs (scanFiles, readRepository):
+
+  corpus/benchmark-java   5674 files  2590 findings
+  corpus/dvcsharp-api       54 files     8 findings
+  corpus/dvwa              232 files    72 findings
+  corpus/go-dvwa           116 files    11 findings
+  corpus/go-test-bench     160 files    12 findings
+  corpus/juice-shop       1166 files    80 findings
+  corpus/mutillidae        355 files    81 findings
+  corpus/nodegoat           94 files     5 findings
+  corpus/pygoat            268 files    63 findings
+  corpus/railsgoat         218 files    20 findings
+  sample/vulnerable-mern     3 files     4 findings
+  sample/vulnerable-mean     3 files     2 findings
+  sample/vulnerable-dotnet   3 files     1 findings
+  bench/vulnerable           3 files    14 findings
+  bench/safe                 3 files     0 findings
+  fixtures/rules            60 files   317 findings
+  total                                3280 findings
+
+Differences between before and after: 0 (no finding added, none removed).
+
+Effect on the fix proof (every candidate strategy on the samples): the three NoSQL operator fixes on
+vulnerable-mern, vulnerable-mean and benchmarks/corpus/vulnerable go from refused to proven.

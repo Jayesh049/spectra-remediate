@@ -273,9 +273,24 @@ export function normaliseHygiene(
   }));
 }
 
+/** Rows per statement when saving in bulk: well inside any parameter limit, and few round trips. */
+export const BATCH_ROWS = 500;
+
+/** Rows in statement-sized groups. */
+function inBatches<T>(rows: readonly T[]): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < rows.length; i += BATCH_ROWS) out.push(rows.slice(i, i + BATCH_ROWS));
+  return out;
+}
+
 /**
  * Record what a scan saw. Runs inside the caller's tenant transaction, so either the whole scan
  * lands or none of it does.
+ *
+ * Each finding's fate (new, seen again, back after a fix) is decided first, in memory and in scan
+ * order, by the same rules a one-at-a-time save followed; the rows are then written a batch at a
+ * time. Against a remote database every statement is a round trip: 292 findings saved one by one
+ * took five minutes on 4 Oct 2026. Audit entries stay one per finding, so the trail reads as before.
  */
 export async function ingestFindings(
   scan: ScanRecord,
@@ -284,124 +299,185 @@ export async function ingestFindings(
 ): Promise<IngestResult> {
   const result: IngestResult = { created: 0, updated: 0, regressed: 0, fixed: 0, total: findings.length };
   const timestamp = now();
+
+  // What the project already has, in one query rather than one per finding.
+  const known = new Map<string, { id: string; status: FindingStatus }>();
+  const fingerprints = [...new Set(findings.map((f) => f.fingerprint))];
+  if (fingerprints.length) {
+    const rows = await q<{ id: string; fingerprint: string; status: FindingStatus }>(
+      `SELECT id, fingerprint, status FROM scan_findings WHERE tenant_id = $1 AND project_id = $2 AND fingerprint = ANY($3::text[])`,
+      [scan.tenantId, scan.projectId, fingerprints]
+    );
+    for (const row of rows) known.set(row.fingerprint, { id: row.id, status: row.status });
+  }
+
+  // Decide, in order. A fingerprint that appears twice in one scan is created by the first and
+  // updated by the rest, so the last one's values win, as they did statement by statement.
+  const inserts = new Map<string, NormalisedFinding>();
+  const updates = new Map<string, NormalisedFinding>();
+  const occurrences = new Map<string, NormalisedFinding['occurrence']>();
+  const secrets = new Map<string, NonNullable<NormalisedFinding['secret']>>();
+  const regressions: Array<{ id: string; ruleId: string }> = [];
   const seen: string[] = [];
 
   for (const finding of findings) {
-    const existing = await q1<{ id: string; status: FindingStatus }>(
-      `SELECT id, status FROM scan_findings WHERE tenant_id = $1 AND project_id = $2 AND fingerprint = $3`,
-      [scan.tenantId, scan.projectId, finding.fingerprint]
-    );
+    let entry = known.get(finding.fingerprint);
+    if (!entry) {
+      entry = { id: nanoid(), status: 'open' };
+      known.set(finding.fingerprint, entry);
+      inserts.set(entry.id, finding);
+      result.created += 1;
+    } else {
+      updates.set(entry.id, finding);
+      result.updated += 1;
+      if (entry.status === 'fixed') {
+        result.regressed += 1;
+        regressions.push({ id: entry.id, ruleId: finding.ruleId });
+        entry.status = 'open'; // the update reopens it, so a second sighting is not a second regression
+      }
+    }
+    seen.push(entry.id);
+    occurrences.set(entry.id, finding.occurrence);
+    if (finding.secret) {
+      // The first sighting describes the secret; later ones only move where and when it was seen.
+      const first = secrets.get(entry.id);
+      secrets.set(entry.id, first ? { ...first, inHistoryOnly: finding.secret.inHistoryOnly, commitSha: finding.secret.commitSha } : finding.secret);
+    }
+  }
 
-    let findingId: string;
-
-    if (!existing) {
-      findingId = nanoid();
-      await exec(
+  // Write, a batch per statement.
+  const writes: Array<() => Promise<unknown>> = [
+    ...inBatches([...inserts]).map((batch) => () =>
+      exec(
         `INSERT INTO scan_findings (
            id, tenant_id, project_id, fingerprint, kind, rule_id, title, message, remediation,
            cwe, owasp, severity, confidence, status, first_seen_scan, last_seen_scan,
            first_seen_at, last_seen_at, extra, lifecycle_state, origin, where_facts)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,'open',$14,$14,$15,$15,$16::jsonb,'analyzed',$17,$18::jsonb)`,
+         SELECT x.id, $1::text, $2::text, x.fingerprint, x.kind, x.rule_id, x.title, x.message, x.remediation,
+                x.cwe, x.owasp, x.severity, x.confidence, 'open', $3::text, $3::text,
+                $4::text, $4::text, x.extra, 'analyzed', x.origin, x.where_facts
+           FROM jsonb_to_recordset($5::jsonb) AS x(
+                id text, fingerprint text, kind text, rule_id text, title text, message text, remediation text,
+                cwe integer[], owasp text[], severity text, confidence text, extra jsonb, origin text, where_facts jsonb)`,
         [
-          findingId,
           scan.tenantId,
           scan.projectId,
-          finding.fingerprint,
-          finding.kind,
-          finding.ruleId,
-          finding.title,
-          finding.message,
-          finding.remediation,
-          finding.cwe,
-          finding.owasp,
-          finding.severity,
-          finding.confidence,
           scan.id,
           timestamp,
-          JSON.stringify(finding.extra ?? {}),
-          classifyOrigin({ kind: finding.kind, ruleId: finding.ruleId, path: finding.occurrence.path, evidenceKinds: [] }),
-          JSON.stringify({ file: finding.occurrence.path, startLine: finding.occurrence.startLine, endLine: finding.occurrence.endLine }),
+          JSON.stringify(
+            batch.map(([id, f]) => ({
+              id,
+              fingerprint: f.fingerprint,
+              kind: f.kind,
+              rule_id: f.ruleId,
+              title: f.title,
+              message: f.message,
+              remediation: f.remediation,
+              cwe: f.cwe,
+              owasp: f.owasp,
+              severity: f.severity,
+              confidence: f.confidence,
+              extra: f.extra ?? {},
+              origin: classifyOrigin({ kind: f.kind, ruleId: f.ruleId, path: f.occurrence.path, evidenceKinds: [] }),
+              where_facts: { file: f.occurrence.path, startLine: f.occurrence.startLine, endLine: f.occurrence.endLine },
+            }))
+          ),
         ]
-      );
-      result.created += 1;
-    } else {
-      findingId = existing.id;
-      const regressed = existing.status === 'fixed';
-      await exec(
-        `UPDATE scan_findings
-            SET last_seen_scan = $1, last_seen_at = $2, severity = $3, confidence = $4,
-                title = $5, message = $6, remediation = $7, extra = $8::jsonb,
-                status = CASE WHEN status = 'fixed' THEN 'open' ELSE status END,
-                lifecycle_state = CASE WHEN status = 'fixed' THEN 'reopened' ELSE lifecycle_state END
-          WHERE id = $9 AND tenant_id = $10`,
+      )
+    ),
+    ...inBatches([...updates]).map((batch) => () =>
+      exec(
+        `UPDATE scan_findings f
+            SET last_seen_scan = $3, last_seen_at = $4, severity = x.severity, confidence = x.confidence,
+                title = x.title, message = x.message, remediation = x.remediation, extra = x.extra,
+                status = CASE WHEN f.status = 'fixed' THEN 'open' ELSE f.status END,
+                lifecycle_state = CASE WHEN f.status = 'fixed' THEN 'reopened' ELSE f.lifecycle_state END
+           FROM jsonb_to_recordset($2::jsonb) AS x(
+                id text, severity text, confidence text, title text, message text, remediation text, extra jsonb)
+          WHERE f.id = x.id AND f.tenant_id = $1`,
         [
+          scan.tenantId,
+          JSON.stringify(
+            batch.map(([id, f]) => ({
+              id,
+              severity: f.severity,
+              confidence: f.confidence,
+              title: f.title,
+              message: f.message,
+              remediation: f.remediation,
+              extra: f.extra ?? {},
+            }))
+          ),
           scan.id,
           timestamp,
-          finding.severity,
-          finding.confidence,
-          finding.title,
-          finding.message,
-          finding.remediation,
-          JSON.stringify(finding.extra ?? {}),
-          findingId,
-          scan.tenantId,
         ]
-      );
-      result.updated += 1;
-      if (regressed) {
-        result.regressed += 1;
-        await writeAudit({
-          tenantId: scan.tenantId,
-          actorType: 'system',
-          actorUserId: options.actorUserId ?? null,
-          action: 'finding.regressed',
-          resourceType: 'finding',
-          resourceId: findingId,
-          metadata: { scanId: scan.id, commit: scan.commitSha, ruleId: finding.ruleId },
-        });
-      }
-    }
-
-    seen.push(findingId);
-
-    await exec(
-      `INSERT INTO scan_finding_occurrences (tenant_id, finding_id, scan_id, path, start_line, end_line, snippet, trace)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb)
-       ON CONFLICT (tenant_id, finding_id, scan_id) DO UPDATE
-         SET path = excluded.path, start_line = excluded.start_line, end_line = excluded.end_line,
-             snippet = excluded.snippet, trace = excluded.trace`,
-      [
-        scan.tenantId,
-        findingId,
-        scan.id,
-        finding.occurrence.path,
-        finding.occurrence.startLine,
-        finding.occurrence.endLine,
-        finding.occurrence.snippet ?? null,
-        JSON.stringify(finding.occurrence.trace ?? []),
-      ]
-    );
-
-    if (finding.secret) {
-      await exec(
+      )
+    ),
+    ...inBatches([...occurrences]).map((batch) => () =>
+      exec(
+        `INSERT INTO scan_finding_occurrences (tenant_id, finding_id, scan_id, path, start_line, end_line, snippet, trace)
+         SELECT $1::text, x.finding_id, $2::text, x.path, x.start_line, x.end_line, x.snippet, x.trace
+           FROM jsonb_to_recordset($3::jsonb) AS x(
+                finding_id text, path text, start_line integer, end_line integer, snippet text, trace jsonb)
+         ON CONFLICT (tenant_id, finding_id, scan_id) DO UPDATE
+           SET path = excluded.path, start_line = excluded.start_line, end_line = excluded.end_line,
+               snippet = excluded.snippet, trace = excluded.trace`,
+        [
+          scan.tenantId,
+          scan.id,
+          JSON.stringify(
+            batch.map(([id, o]) => ({
+              finding_id: id,
+              path: o.path,
+              start_line: o.startLine,
+              end_line: o.endLine,
+              snippet: o.snippet ?? null,
+              trace: o.trace ?? [],
+            }))
+          ),
+        ]
+      )
+    ),
+    ...inBatches([...secrets]).map((batch) => () =>
+      exec(
         `INSERT INTO secret_details (tenant_id, finding_id, secret_sha256, preview, detector, entropy, in_history_only, commit_sha)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+         SELECT $1::text, x.finding_id, x.secret_sha256, x.preview, x.detector, x.entropy, x.in_history_only, x.commit_sha
+           FROM jsonb_to_recordset($2::jsonb) AS x(
+                finding_id text, secret_sha256 text, preview text, detector text, entropy numeric, in_history_only integer, commit_sha text)
          ON CONFLICT (tenant_id, finding_id) DO UPDATE
            SET in_history_only = excluded.in_history_only, commit_sha = excluded.commit_sha`,
         [
           scan.tenantId,
-          findingId,
-          finding.secret.sha256,
-          finding.secret.preview,
-          finding.secret.detector,
-          finding.secret.entropy ?? null,
-          finding.secret.inHistoryOnly ? 1 : 0,
-          finding.secret.commitSha ?? null,
+          JSON.stringify(
+            batch.map(([id, s]) => ({
+              finding_id: id,
+              secret_sha256: s.sha256,
+              preview: s.preview,
+              detector: s.detector,
+              entropy: s.entropy ?? null,
+              in_history_only: s.inHistoryOnly ? 1 : 0,
+              commit_sha: s.commitSha ?? null,
+            }))
+          ),
         ]
-      );
-    }
+      )
+    ),
+  ];
+  for (const [index, write] of writes.entries()) {
+    await write();
+    options.onProgress?.(Math.round((findings.length * (index + 1)) / writes.length), findings.length);
+  }
 
-    options.onProgress?.(seen.length, findings.length);
+  for (const { id, ruleId } of regressions) {
+    await writeAudit({
+      tenantId: scan.tenantId,
+      actorType: 'system',
+      actorUserId: options.actorUserId ?? null,
+      action: 'finding.regressed',
+      resourceType: 'finding',
+      resourceId: id,
+      metadata: { scanId: scan.id, commit: scan.commitSha, ruleId },
+    });
   }
 
   // Only a scan of the main branch can say that something is gone: a pull request scan sees one
@@ -414,13 +490,15 @@ export async function ingestFindings(
       [scan.tenantId, scan.projectId, seen]
     );
 
-    for (const row of stale) {
-      // The scan saw the code change, so the weakness is `fixed`; only the verifier can say `resolved`.
-      await exec(`UPDATE scan_findings SET status = 'fixed', lifecycle_state = 'fixed', last_seen_at = $1 WHERE id = $2 AND tenant_id = $3`, [
+    // The scan saw the code change, so the weakness is `fixed`; only the verifier can say `resolved`.
+    if (stale.length) {
+      await exec(`UPDATE scan_findings SET status = 'fixed', lifecycle_state = 'fixed', last_seen_at = $1 WHERE tenant_id = $2 AND id = ANY($3::text[])`, [
         timestamp,
-        row.id,
         scan.tenantId,
+        stale.map((row) => row.id),
       ]);
+    }
+    for (const row of stale) {
       await writeAudit({
         tenantId: scan.tenantId,
         actorType: 'system',
@@ -435,9 +513,6 @@ export async function ingestFindings(
 
   return result;
 }
-
-/** Rows per statement when saving in bulk: well inside any parameter limit, and few round trips. */
-export const BATCH_ROWS = 500;
 
 /**
  * Record the libraries a scan saw. One INSERT per batch of rows, not per library: a large lockfile

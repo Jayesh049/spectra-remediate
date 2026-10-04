@@ -2,7 +2,9 @@
 
 import { FormEvent, useId, useRef, useState } from 'react';
 import { api } from '@/lib/api';
-import type { AnalyzeInput, ProjectOption } from '@/lib/remediationApi';
+import type { UploadProgress } from '@/hooks/useRemediationWorkflow';
+import type { AnalysisProgress, AnalyzeInput, ProjectOption } from '@/lib/remediationApi';
+import { AnalysisProgressPanel } from './AnalysisProgress';
 import { capacityProblem, formatBytes, MAX_FOLDER_FILES, MAX_UPLOAD_BYTES, uploadProblem, withoutVendored, type UploadCapacity } from '@/lib/uploads';
 
 type Mode = 'zip' | 'folder' | 'project';
@@ -20,10 +22,12 @@ type Props = {
   projects: ProjectOption[];
   busy: boolean;
   onAnalyze: (input: AnalyzeInput) => void;
+  /** Set while an analysis runs, so the panel can show which step it is on. */
+  analyzing?: { upload: UploadProgress | null; progress: AnalysisProgress | null } | null;
 };
 
 /** Stage 1: pick a codebase. Reuses the Upload page's picker markup and styling. */
-export function AnalyzePanel({ projects, busy, onAnalyze }: Props) {
+export function AnalyzePanel({ projects, busy, onAnalyze, analyzing = null }: Props) {
   const [mode, setMode] = useState<Mode>('zip');
   const [zip, setZip] = useState<File | null>(null);
   const [folder, setFolder] = useState<File[]>([]);
@@ -209,6 +213,8 @@ export function AnalyzePanel({ projects, busy, onAnalyze }: Props) {
           {busy ? 'Analyzing…' : checking ? 'Checking the server…' : 'Analyze code'}
         </button>
       </div>
+
+      {busy && analyzing && <AnalysisProgressPanel upload={analyzing.upload} progress={analyzing.progress} />}
     </form>
   );
 }
