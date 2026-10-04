@@ -4,9 +4,12 @@ The Blueprint in [`render.yaml`](../../render.yaml) creates three services:
 
 | Service | Type | URL (default names) | Role |
 | --- | --- | --- | --- |
-| `spectra-site` | Static | https://spectra-site.onrender.com | Hero / marketing home (HTML **plus** `site/assets/*.mp4` — see `site/README.md`) |
-| `spectra-web` | Web (Node) | https://spectra-web.onrender.com | Console (login → Remediate) |
-| `spectra-api` | Web (Node) + disk | https://spectra-api.onrender.com | API + uploads on `/var/data` |
+| `spectra-remediate-site` | Static | https://spectra-remediate-site.onrender.com | Hero / marketing home (HTML **plus** `site/assets/*.mp4` — see `site/README.md`) |
+| `spectra-remediate-web` | Web (Node) | https://spectra-remediate-web.onrender.com | Console (login → Remediate) |
+| `spectra-remediate-api` | Web (Node) | https://spectra-remediate-api.onrender.com | API |
+
+> Do **not** use `spectra-web` / `spectra-api` / `spectra-site` — those names already belong to
+> another app on the account (**Spectra Aviation Capital**). Signing in there will never reach Remediate.
 
 Linked flow: **site → web `/login?next=/remediate` → api**.
 
