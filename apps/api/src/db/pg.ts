@@ -28,15 +28,29 @@ export interface PgSettings {
   schema: string;
 }
 
+/** Strip accidental shell/dotenv quotes from Render dashboard pastes. */
+function envSecret(name: string, fallback: string): string {
+  const raw = process.env[name];
+  if (raw == null || raw === '') return fallback;
+  const trimmed = raw.trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1);
+  }
+  return trimmed;
+}
+
 export function pgSettings(): PgSettings {
   return {
     host: process.env.AISE_PG_HOST ?? '127.0.0.1',
     port: Number(process.env.AISE_PG_PORT ?? 5433),
     database: process.env.AISE_PG_DATABASE ?? 'spectra',
     adminUser: process.env.AISE_PG_ADMIN_USER ?? 'postgres',
-    adminPassword: process.env.AISE_PG_ADMIN_PASSWORD ?? 'postgres',
+    adminPassword: envSecret('AISE_PG_ADMIN_PASSWORD', 'postgres'),
     appUser: process.env.AISE_PG_APP_USER ?? 'aise_app',
-    appPassword: process.env.AISE_PG_APP_PASSWORD ?? 'aise_app',
+    appPassword: envSecret('AISE_PG_APP_PASSWORD', 'aise_app'),
     schema: process.env.AISE_PG_SCHEMA ?? 'spectra',
   };
 }

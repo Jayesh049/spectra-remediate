@@ -7,7 +7,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { closePools, withAdmin } from './pg';
+import { closePools, pgSettings, withAdmin } from './pg';
 
 function migrationsDir(): string {
   const candidates = [
@@ -26,6 +26,8 @@ export async function migrate(): Promise<{ applied: string[]; skipped: string[] 
   const applied: string[] = [];
   const skipped: string[] = [];
 
+  const { appPassword } = pgSettings();
+
   await withAdmin(async (client) => {
     await client.query(`
       CREATE TABLE IF NOT EXISTS public.spectra_migrations (
@@ -42,7 +44,7 @@ export async function migrate(): Promise<{ applied: string[]; skipped: string[] 
       const sql = fs.readFileSync(path.join(dir, file), 'utf8');
       try {
         await client.query('BEGIN');
-        await client.query(`SELECT set_config('aise.app_password', $1, true)`, [process.env.AISE_PG_APP_PASSWORD || 'aise_app']);
+        await client.query(`SELECT set_config('aise.app_password', $1, true)`, [appPassword]);
         await client.query(sql);
         await client.query('INSERT INTO public.spectra_migrations (name) VALUES ($1)', [file]);
         await client.query('COMMIT');
@@ -52,6 +54,10 @@ export async function migrate(): Promise<{ applied: string[]; skipped: string[] 
         throw new Error(`migration ${file} failed: ${(error as Error).message}`);
       }
     }
+
+    // Role is created only once in 0001; keep Neon password aligned with env on every boot.
+    // PASSWORD cannot be a bind parameter in Postgres — use the driver's literal escape.
+    await client.query(`ALTER ROLE aise_app PASSWORD ${client.escapeLiteral(appPassword)}`);
   });
 
   return { applied, skipped };
