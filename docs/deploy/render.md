@@ -25,21 +25,29 @@ Linked flow: **site → web `/login?next=/remediate` → api**.
 2. Select the `spectra-remediate` repo, branch `main`, Blueprint path `render.yaml`.
 3. Apply. Render creates the three services.
 
-## 3. Set database secrets on `spectra-api`
+## 3. Set database secrets on `spectra-remediate-api` (required)
 
-In **spectra-api → Environment**, set the `sync: false` values (same shape as local `.env`):
+If these are empty, the API falls back to `127.0.0.1` and the deploy fails with
+`connect ECONNREFUSED 127.0.0.1:5432`.
 
-| Key | Example |
+In **spectra-remediate-api → Environment**, paste the same Neon values as local `.env`:
+
+| Key | Value to set |
 | --- | --- |
-| `AISE_PG_HOST` | `ep-….aws.neon.tech` (direct host, not `-pooler`) |
+| `AISE_PG_HOST` | Neon **direct** host (no `-pooler`), e.g. `ep-….c-7.us-east-2.aws.neon.tech` |
 | `AISE_PG_DATABASE` | `neondb` |
 | `AISE_PG_ADMIN_USER` | `neondb_owner` |
-| `AISE_PG_ADMIN_PASSWORD` | *(Neon owner password)* |
-| `AISE_PG_APP_PASSWORD` | strong password for role `aise_app` |
+| `AISE_PG_ADMIN_PASSWORD` | from Neon / your local `.env` (do not commit) |
+| `AISE_PG_APP_PASSWORD` | from your local `.env` (unquoted; the `#` is part of the password) |
 
-Keep `AISE_PG_SSL=require`, `AISE_PG_PORT=5432`, `AISE_PG_SCHEMA=spectra`, `AISE_PG_APP_USER=aise_app`.
+Already set by the Blueprint (leave as-is unless you changed them):
 
-Redeploy `spectra-api` after saving. On boot it migrates and seeds Demo Corp / Acme when those tenants are missing.
+- `AISE_PG_PORT=5432`
+- `AISE_PG_SSL=require`
+- `AISE_PG_SCHEMA=spectra`
+- `AISE_PG_APP_USER=aise_app`
+
+Save → **Manual Deploy**. Logs should show `Postgres host: ep-…` then seed, then `API listening`.
 
 Demo login after seed: `owner@demo.aisecurity` / `demo-password` — change this before any real use.
 
