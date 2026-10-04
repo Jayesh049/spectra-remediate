@@ -45,7 +45,7 @@ if (missing.length) {
   process.exit(1);
 }
 
-const appOrigin = (process.env.SPECTRA_APP_ORIGIN || 'https://spectra-web.onrender.com').replace(/\/$/, '');
+const appOrigin = (process.env.SPECTRA_APP_ORIGIN || 'https://spectra-remediate-web.onrender.com').replace(/\/$/, '');
 const config = `/**
  * Injected at Render build time by scripts/render/build-site.mjs.
  */

@@ -1,24 +1,24 @@
 # SPECTRA Remediate on Render
 # Blueprint: https://dashboard.render.com/blueprints
 #
-# Flow after deploy:
-#   site (hero) → web (console login) → api (Remediate)
+# IMPORTANT: service names must stay unique on your Render account.
+# `spectra-web` / `spectra-api` / `spectra-site` are already used by another
+# product (Spectra Aviation Capital). These Remediate names avoid that clash:
+#   https://spectra-remediate-site.onrender.com
+#   https://spectra-remediate-web.onrender.com
+#   https://spectra-remediate-api.onrender.com
 #
-# Database: use your existing Neon Postgres (AISE_PG_*). Render Postgres is optional;
-# Neon already supports CREATE ROLE for aise_app + RLS.
+# Flow after deploy: site (hero) → web (console login) → api (Remediate)
 #
-# After the first deploy, confirm the three public URLs match the ones below
-# (Dashboard → each service → Settings → name). If Render suffixes a name, update
-# CORS_ORIGIN / NEXT_PUBLIC_* / SPECTRA_APP_ORIGIN to match.
+# Database: Neon Postgres via AISE_PG_* (set sync:false secrets in the Dashboard).
 
 previewsEnabled: false
 
 services:
   # ---------- Marketing hero (static) ----------
-  # Static sites have no compute plan — omit `plan` (Render rejects plan: free here).
-  # Publishes the whole site/ tree: index.html + inline hero JS + assets/*.mp4 + content/flow.js.
+  # Static sites have no compute plan — omit `plan`.
   - type: web
-    name: spectra-site
+    name: spectra-remediate-site
     runtime: static
     branch: main
     buildCommand: node scripts/render/build-site.mjs
@@ -30,7 +30,7 @@ services:
         - render.yaml
     envVars:
       - key: SPECTRA_APP_ORIGIN
-        value: https://spectra-web.onrender.com
+        value: https://spectra-remediate-web.onrender.com
       - key: NODE_VERSION
         value: "20.18.0"
     headers:
@@ -43,7 +43,7 @@ services:
 
   # ---------- Console (Next.js) ----------
   - type: web
-    name: spectra-web
+    name: spectra-remediate-web
     runtime: node
     plan: free
     branch: main
@@ -57,6 +57,7 @@ services:
         - package.json
         - package-lock.json
         - scripts/render/build-web.sh
+        - scripts/render/start-web.mjs
         - render.yaml
     envVars:
       - key: NODE_VERSION
@@ -64,19 +65,16 @@ services:
       - key: NODE_ENV
         value: production
       - key: NEXT_PUBLIC_API_URL
-        value: https://spectra-api.onrender.com
+        value: https://spectra-remediate-api.onrender.com
       - key: NEXT_PUBLIC_MARKETING_URL
-        value: https://spectra-site.onrender.com
+        value: https://spectra-remediate-site.onrender.com
       - key: PORT
         value: "3000"
 
   # ---------- API (Fastify) ----------
-  # Free plan: artifacts are ephemeral (lost on redeploy). For lasting uploads, switch plan to
-  # starter and add:
-  #   disk: { name: spectra-artifacts, mountPath: /var/data, sizeGB: 10 }
-  #   ARTIFACTS_DIR: /var/data/artifacts
+  # Free plan: artifacts are ephemeral. For lasting uploads use starter + disk.
   - type: web
-    name: spectra-api
+    name: spectra-remediate-api
     runtime: node
     plan: free
     branch: main
@@ -101,13 +99,11 @@ services:
       - key: ARTIFACTS_DIR
         value: artifacts
       - key: CORS_ORIGIN
-        value: https://spectra-web.onrender.com,https://spectra-site.onrender.com
+        value: https://spectra-remediate-web.onrender.com,https://spectra-remediate-site.onrender.com
       - key: JWT_SECRET
         generateValue: true
       - key: AISE_SCAN_RUNNER
         value: "1"
-      # Neon (or any Postgres 16+). Set these in the Render Dashboard after the Blueprint syncs
-      # (Dashboard → spectra-api → Environment). Do not commit real passwords.
       - key: AISE_PG_HOST
         sync: false
       - key: AISE_PG_PORT
