@@ -64,17 +64,27 @@ async function userFromApiToken(secret: string): Promise<AuthUser | null> {
   };
 }
 
+function slugifyOrg(name: string): string {
+  return name
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 48);
+}
+
 export async function registerAuth(app: FastifyInstance) {
   app.post('/auth/login', { config: { noTenantScope: true } }, async (req, reply) => {
     const body = req.body as { email?: string; password?: string; tenantSlug?: string };
     if (!body.email || !body.password) {
       return reply.code(400).send({ error: 'email and password required' });
     }
+    const email = body.email.trim().toLowerCase();
 
     const user = await withoutTenant(null, async () =>
       q1<{ id: string; tenant_id: string; email: string; password_hash: string | null; name: string; role: string }>(
         'SELECT id, tenant_id, email, password_hash, name, role FROM lookup_login($1, $2)',
-        [body.email, body.tenantSlug ?? null]
+        [email, body.tenantSlug ?? null]
       )
     );
 
@@ -102,6 +112,92 @@ export async function registerAuth(app: FastifyInstance) {
     });
 
     return { token, user: payload, authMode: process.env.AUTH_MODE || 'local' };
+  });
+
+  /** Public self-serve signup: creates a tenant + owner, then returns a JWT (same shape as login). */
+  app.post('/auth/signup', { config: { noTenantScope: true } }, async (req, reply) => {
+    const body = req.body as {
+      organization?: string;
+      name?: string;
+      email?: string;
+      password?: string;
+      slug?: string;
+    };
+    const organization = (body.organization ?? '').trim();
+    const ownerName = (body.name ?? '').trim();
+    const email = (body.email ?? '').trim().toLowerCase();
+    const password = body.password ?? '';
+    const slug = ((body.slug ?? '').trim() || slugifyOrg(organization)).toLowerCase();
+
+    if (!organization || !ownerName || !email || !password) {
+      return reply.code(400).send({ error: 'organization, name, email and password are required' });
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return reply.code(400).send({ error: 'Enter a valid email address' });
+    }
+    if (password.length < 8) {
+      return reply.code(400).send({ error: 'Password must be at least 8 characters' });
+    }
+    if (!/^[a-z0-9](?:[a-z0-9-]{0,46}[a-z0-9])?$/.test(slug)) {
+      return reply.code(400).send({ error: 'Organization slug must be lowercase letters, numbers, and hyphens' });
+    }
+
+    // RLS hides tenant/user rows without a tenant scope — check uniqueness as admin.
+    const taken = await withAdmin(async (client) => {
+      const bySlug = await client.query('SELECT id FROM spectra.tenants WHERE slug = $1', [slug]);
+      if (bySlug.rowCount) return 'slug' as const;
+      const byEmail = await client.query(
+        'SELECT id FROM spectra.users WHERE lower(email) = lower($1) LIMIT 1',
+        [email]
+      );
+      if (byEmail.rowCount) return 'email' as const;
+      return null;
+    });
+    if (taken === 'slug') {
+      return reply.code(409).send({ error: 'That organization slug is already taken — pick another name' });
+    }
+    if (taken === 'email') {
+      return reply.code(409).send({ error: 'An account with this email already exists — sign in instead' });
+    }
+
+    let created: { tenantId: string; userId: string };
+    try {
+      created = await registerTenant({
+        name: organization,
+        slug,
+        ownerEmail: email,
+        ownerPassword: password,
+        ownerName,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (/unique|duplicate/i.test(msg)) {
+        return reply.code(409).send({ error: 'That organization or email is already registered' });
+      }
+      throw err;
+    }
+
+    const payload: AuthUser = {
+      id: created.userId,
+      tenantId: created.tenantId,
+      email,
+      name: ownerName,
+      role: 'owner',
+    };
+    const token = app.jwt.sign(payload, { expiresIn: '12h' });
+
+    await withTenant(created.tenantId, created.userId, async () => {
+      await writeAudit({
+        tenantId: created.tenantId,
+        actorUserId: created.userId,
+        action: 'auth.signup',
+        resourceType: 'tenant',
+        resourceId: created.tenantId,
+        metadata: { slug, email },
+      });
+    });
+
+    return reply.code(201).send({ token, user: payload, authMode: process.env.AUTH_MODE || 'local' });
   });
 
   /** SSO-ready stub: says how to wire OIDC or SAML without breaking local sign-in. */

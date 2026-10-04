@@ -359,6 +359,84 @@ a {
   color: var(--spectra-text-muted);
 }
 
+.login-card {
+  position: relative;
+}
+
+.auth-loader {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-content: center;
+  gap: 10px;
+  padding: 28px;
+  text-align: center;
+  background: rgba(12, 10, 9, 0.92);
+  border-radius: inherit;
+}
+
+.auth-loader-ring {
+  width: 40px;
+  height: 40px;
+  margin: 0 auto;
+  border-radius: 50%;
+  border: 2px solid rgba(219, 180, 152, 0.2);
+  border-top-color: var(--spectra-amber, #dbb498);
+  animation: auth-spin 0.8s linear infinite;
+}
+
+.auth-loader-title {
+  margin: 0;
+  font-size: 15px;
+  color: var(--spectra-text, #f2ebe4);
+}
+
+.auth-loader-sub {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--spectra-text-muted, #9a8f86);
+}
+
+.auth-switch {
+  margin: 0;
+  font-size: 13px;
+  text-align: center;
+}
+
+.auth-switch a {
+  color: var(--spectra-amber, #dbb498);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.auth-slug-hint {
+  font-size: 11px;
+  color: var(--spectra-text-muted, #9a8f86);
+  letter-spacing: 0.02em;
+}
+
+.auth-suspense {
+  display: grid;
+  place-items: center;
+  gap: 12px;
+  min-height: 180px;
+}
+
+@keyframes auth-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-loader-ring {
+    animation: none;
+    border-top-color: rgba(219, 180, 152, 0.55);
+  }
+}
+
 .finding-link {
   color: var(--spectra-amber);
   text-decoration: underline;
@@ -648,6 +726,81 @@ a {
   flex-wrap: wrap;
   gap: 12px;
   align-items: center;
+}
+
+/* Remediate: what an analysis is doing while the page waits. */
+.analysis-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--spectra-border);
+}
+
+.analysis-progress-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: var(--spectra-text);
+}
+
+.analysis-bar {
+  height: 6px;
+  background: #121212;
+  border: 1px solid var(--spectra-border);
+  overflow: hidden;
+}
+
+.analysis-bar-fill {
+  height: 100%;
+  background: var(--spectra-copper);
+  transition: width 0.4s ease;
+}
+
+.analysis-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.analysis-step {
+  display: grid;
+  grid-template-columns: 18px 1fr auto;
+  gap: 8px;
+  align-items: baseline;
+  color: var(--spectra-text-muted);
+}
+
+.analysis-step-done .analysis-step-mark {
+  color: var(--spectra-success);
+}
+
+.analysis-step-running {
+  color: var(--spectra-text);
+}
+
+.analysis-step-running .analysis-step-mark {
+  color: var(--spectra-amber);
+}
+
+.analysis-step-meta {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.analysis-why {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--spectra-text-muted);
 }
 
 .btn-upload {

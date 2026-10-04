@@ -1096,6 +1096,79 @@ pre.code,
   text-align: center;
 }
 
+.login-card {
+  position: relative;
+}
+
+.auth-loader {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-content: center;
+  gap: 10px;
+  padding: var(--space-6);
+  text-align: center;
+  background: rgba(12, 10, 9, 0.92);
+  border-radius: inherit;
+}
+
+.auth-loader-ring {
+  width: 40px;
+  height: 40px;
+  margin: 0 auto;
+  border-radius: 50%;
+  border: 2px solid rgba(219, 180, 152, 0.2);
+  border-top-color: var(--spectra-amber);
+  animation: auth-spin 0.8s linear infinite;
+}
+
+.auth-loader-title {
+  margin: 0;
+  font-size: 15px;
+  color: var(--spectra-text);
+}
+
+.auth-loader-sub {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--spectra-text-muted);
+}
+
+.auth-switch {
+  margin: 0;
+  font-size: 13px;
+  text-align: center;
+}
+
+.auth-switch a {
+  color: var(--spectra-amber);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.auth-slug-hint {
+  display: block;
+  margin-top: -8px;
+  margin-bottom: var(--space-3);
+  font-size: 11px;
+  color: var(--spectra-text-muted);
+}
+
+.auth-suspense {
+  display: grid;
+  place-items: center;
+  gap: 12px;
+  min-height: 180px;
+}
+
+@keyframes auth-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 /* ---------------------------------------------------------------- narrow */
 
 @media (max-width: 1000px) {

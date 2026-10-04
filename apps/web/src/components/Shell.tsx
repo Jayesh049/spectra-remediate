@@ -58,13 +58,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   // The workspace name, for the rail. A failure here is not worth an error on every page.
   useEffect(() => {
-    if (pathname === '/login' || !getToken() || tenant) return;
+    if (pathname === '/login' || pathname === '/signup' || !getToken() || tenant) return;
     api<{ tenant?: { name?: string } }>('/posture')
       .then((r) => setTenant(r.tenant?.name ?? ''))
       .catch(() => undefined);
   }, [pathname, tenant]);
 
-  if (pathname === '/login') return <>{children}</>;
+  if (pathname === '/login' || pathname === '/signup') return <>{children}</>;
 
   return (
     <div className="shell">
