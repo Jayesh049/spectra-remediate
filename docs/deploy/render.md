@@ -1,5 +1,7 @@
 # Deploy SPECTRA on Render
 
+**Prefer manual setup if Blueprint is flaky:** see [`render-manual.md`](./render-manual.md).
+
 The Blueprint in [`render.yaml`](../../render.yaml) creates three services:
 
 | Service | Type | URL (default names) | Role |
