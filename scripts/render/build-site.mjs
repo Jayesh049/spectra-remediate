@@ -45,7 +45,8 @@ if (missing.length) {
   process.exit(1);
 }
 
-const appOrigin = (process.env.SPECTRA_APP_ORIGIN || 'https://spectra-remediate-web.onrender.com').replace(/\/$/, '');
+// Live console (frontend). Render may add a suffix like -fxmi — set SPECTRA_APP_ORIGIN to the real URL.
+const appOrigin = (process.env.SPECTRA_APP_ORIGIN || 'https://spectra-remediate-web-fxmi.onrender.com').replace(/\/$/, '');
 const config = `/**
  * Injected at Render build time by scripts/render/build-site.mjs.
  */
