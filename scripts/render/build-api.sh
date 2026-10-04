@@ -3,8 +3,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
-# Render sets NODE_ENV=production for the build; keep TypeScript/tsx for compile + seed.
-npm ci --include=dev
+# Render injects NODE_ENV=production before the build. That makes npm skip
+# workspace devDependencies (@types/node, typescript, tsx). Clear it for install.
+unset NODE_ENV
+npm ci
+export NODE_ENV=production
+
 npm run build -w @aisecurity/finding-schema
 npm run build -w @aisecurity/ai-core
 npm run build -w @aisecurity/ai-triage
