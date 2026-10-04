@@ -157,6 +157,121 @@ export type AnalyzeInput =
   | { kind: 'folder'; files: File[]; name?: string }
   | { kind: 'project'; projectId: string };
 
+export type AnalysisStepKey = 'unpack' | 'detect' | 'scan' | 'findings' | 'explain' | 'libraries' | 'risk' | 'review';
+
+/** How far an analysis has got, as GET /remediation/progress/:id reports it. */
+export interface AnalysisProgress {
+  id: string;
+  status: 'running' | 'done' | 'failed';
+  percent: number;
+  current: AnalysisStepKey | null;
+  elapsedMs: number;
+  roundTripMs: number | null;
+  error: string | null;
+  steps: Array<{
+    key: AnalysisStepKey;
+    label: string;
+    why: string;
+    status: 'waiting' | 'running' | 'done' | 'skipped';
+    done: number | null;
+    total: number | null;
+    ms: number | null;
+  }>;
+}
+
+// ---- searching for a vulnerability, and fixing one ------------------------------------------------
+
+export interface LocationCheck {
+  status: 'verified' | 'moved' | 'changed' | 'file_missing' | 'file_level' | 'not_comparable';
+  line: number | null;
+  detail: string;
+}
+
+export interface SearchResult {
+  ref: { kind: 'remediation' | 'scan'; id: string };
+  source: 'fixable' | 'code' | 'secret' | 'config' | 'library' | 'hygiene' | 'runtime';
+  title: string;
+  cwe: number[];
+  severity: Severity | 'info';
+  ruleIds: string[];
+  file: string | null;
+  line: number | null;
+  endLine: number | null;
+  package: { name: string; version: string | null; fixedVersion: string | null; advisoryId: string | null } | null;
+  score: number;
+  reasons: string[];
+  location: LocationCheck;
+  fix: { automatic: boolean; method: 'code-pattern' | 'config-setting' | 'library-upgrade' | null; detail: string };
+  remediation: string | null;
+}
+
+export interface CatalogueResult {
+  id: string;
+  cweId: number;
+  kind: 'weakness' | 'category';
+  name: string;
+  status: string;
+  summary: string;
+  aliases: string[];
+  inProject: number;
+  checkedBy: { checked: boolean; rules: number; technologies: string[]; analyzers: string[]; scanners: string[] };
+  mitigations: number;
+}
+
+export interface SearchResponse {
+  query: { text: string; understood: string[] };
+  catalogueVersion: string | null;
+  project: { total: number; results: SearchResult[] };
+  catalogue: CatalogueResult[];
+}
+
+export interface CatalogueEntry {
+  id: string;
+  cweId: number;
+  name: string;
+  status: string;
+  description: string;
+  extendedDescription: string;
+  aliases: string[];
+  languages: string[];
+  mitigations: Array<{ phases: string[]; strategy: string | null; description: string; effectiveness: string | null }>;
+  consequences: Array<{ scopes: string[]; impacts: string[] }>;
+  sourceVersion: string;
+}
+
+export interface EvidenceCheck {
+  check: string;
+  status: 'passed' | 'failed' | 'not_run';
+  detail: string;
+}
+
+export interface FixAttempt {
+  attempt: number;
+  strategyId: string;
+  strategyTitle: string;
+  verdict: 'proven' | 'failed';
+  checks: EvidenceCheck[];
+}
+
+export interface FixJob {
+  id: string;
+  status: 'running' | 'done' | 'failed';
+  target: { kind: 'remediation' | 'scan'; id: string };
+  current: { step: string; detail: string } | null;
+  steps: Array<{ step: string; detail: string; at: string }>;
+  attempts: FixAttempt[];
+  elapsedMs: number;
+  error: string | null;
+  result: {
+    verdict: 'proven' | 'no_proven_fix';
+    file: string | null;
+    location: LocationCheck | null;
+    attempts: FixAttempt[];
+    proposal: { file: string; strategyId: string; strategyTitle: string; summary: string; whySafer: string; diff: string } | null;
+    reason: string | null;
+  } | null;
+}
+
 const post = <T>(path: string, body: unknown = {}) => api<T>(path, { method: 'POST', body: JSON.stringify(body) });
 const id = (value: string) => encodeURIComponent(value);
 
@@ -164,10 +279,14 @@ const id = (value: string) => encodeURIComponent(value);
 export const remediationApi = {
   listProjects: () => api<{ projects: ProjectOption[] }>('/remediation/projects').then((r) => r.projects),
 
-  /** `onProgress` reports the upload of a ZIP or folder, which can be gigabytes. */
-  analyze(input: AnalyzeInput, onProgress?: (sent: number, total: number) => void): Promise<SessionView> {
+  /**
+   * `onProgress` reports the upload of a ZIP or folder, which can be gigabytes. `progressId`, when
+   * given, lets `getProgress` follow the analysis itself while this request is still running.
+   */
+  analyze(input: AnalyzeInput, onProgress?: (sent: number, total: number) => void, progressId?: string): Promise<SessionView> {
+    const url = progressId ? `/remediation/sessions?progressId=${encodeURIComponent(progressId)}` : '/remediation/sessions';
     if (input.kind === 'project') {
-      return post<{ session: SessionView }>('/remediation/sessions', { projectId: input.projectId }).then((r) => r.session);
+      return post<{ session: SessionView }>(url, { projectId: input.projectId }).then((r) => r.session);
     }
     const form = new FormData();
     if (input.name) form.append('name', input.name);
@@ -180,8 +299,24 @@ export const remediationApi = {
         form.append('file', file, file.name);
       }
     }
-    return apiUpload<{ session: SessionView }>('/remediation/sessions', form, onProgress).then((r) => r.session);
+    return apiUpload<{ session: SessionView }>(url, form, onProgress).then((r) => r.session);
   },
+
+  getProgress: (progressId: string) =>
+    api<{ progress: AnalysisProgress }>(`/remediation/progress/${id(progressId)}`).then((r) => r.progress),
+
+  /** Search the analysed project: by name, CWE, advisory, file:line, package or rule. */
+  search: (sessionId: string, q: string) =>
+    api<{ search: SearchResponse }>(`/remediation/sessions/${id(sessionId)}/search?q=${encodeURIComponent(q)}`).then((r) => r.search),
+
+  catalogueEntry: (entryId: string) =>
+    api<{ entry: CatalogueEntry }>(`/remediation/catalogue/${id(entryId)}`).then((r) => r.entry),
+
+  /** Ask for one vulnerability to be fixed and proven. Answers at once with a job to follow. */
+  startFix: (sessionId: string, target: { kind: 'remediation' | 'scan'; id: string }) =>
+    post<{ job: FixJob }>(`/remediation/sessions/${id(sessionId)}/fix`, { target, confirm: true }).then((r) => r.job),
+
+  getFixJob: (jobId: string) => api<{ job: FixJob }>(`/remediation/fix-jobs/${id(jobId)}`).then((r) => r.job),
 
   getSession: (sessionId: string) =>
     api<{ session: SessionView }>(`/remediation/sessions/${id(sessionId)}`).then((r) => r.session),

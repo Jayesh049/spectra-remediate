@@ -6,7 +6,8 @@
  * testable and keeps the "originals are never written" guarantee in the caller.
  */
 
-export type Language = 'js' | 'jsx' | 'ts' | 'tsx' | 'cs' | 'html' | 'cshtml' | 'other';
+/** `config` is an XML configuration file such as web.config or app.config. */
+export type Language = 'js' | 'jsx' | 'ts' | 'tsx' | 'cs' | 'html' | 'cshtml' | 'config' | 'other';
 
 /** Half-open character range [start, end). */
 export interface Span {
@@ -31,7 +32,16 @@ export type VulnClass =
   | 'react-html-sink'
   | 'dom-html-sink'
   | 'angular-trust-bypass'
-  | 'razor-raw-html';
+  | 'razor-raw-html'
+  // One setting each in an XML configuration file (web.config).
+  | 'config-compilation-debug'
+  | 'config-custom-errors'
+  | 'config-cookie-httponly'
+  | 'config-cookie-secure'
+  | 'config-forms-protection'
+  | 'config-machinekey-validation'
+  | 'config-directory-browse'
+  | 'config-trace';
 
 /** A single text replacement against the ORIGINAL file content. */
 export interface Edit extends Span {

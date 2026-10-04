@@ -24,7 +24,8 @@ const IIS = /(^|\/)applicationHost\.config$/i;
 export class DotNetConfigAnalyzer extends BaseAnalyzer {
   readonly id = 'dotnet-config';
   readonly name = '.NET configuration';
-  readonly cwe = [16, 489, 209, 798] as const;
+  // Every CWE fromXml/fromJson below can report, so "what SPECTRA checks" is complete.
+  readonly cwe = [16, 489, 209, 798, 1004, 614, 287, 327, 548, 400, 942] as const;
   readonly priority = 200;
   protected readonly ruleIds: string[] = [];
 

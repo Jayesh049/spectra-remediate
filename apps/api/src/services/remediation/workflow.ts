@@ -5,6 +5,12 @@ import { writeAudit } from '../audit';
 import { buildChangeSet, type ChangeSet } from './changeSetService';
 import { ARCHIVE_NAME, CHANGELOG_NAME, deliverFixes, type DeliveryResult } from './deliveryService';
 import { detectVulnerabilities } from './detector';
+import { getEntries, type CatalogueEntryRow } from '../catalogue/store';
+import { withTenant } from '../../db/client';
+import type { AnalysisReporter } from './analysisProgress';
+import { FixJobRunner, type FixTarget } from './fixJob';
+import { fixJobs, type FixJobView } from './fixJobs';
+import { searchSession, type SearchResponse } from './search';
 import { WorkflowError } from './errors';
 import { FixService, loadSnapshot, type RegenerateResult } from './fixService';
 import { RemediationRepository, type FindingRecord, type FixRecord, type SessionRecord, type Stage } from './repository';
@@ -119,15 +125,23 @@ export class RemediationWorkflow {
     }));
   }
 
-  /** Stage 1: search the project and record every vulnerable statement. */
-  async analyze(tenantId: string, userId: string, projectId: string): Promise<SessionView> {
+  /**
+   * Stage 1: search the project and record every vulnerable statement. `progress`, when given, is
+   * told which step is running so the console can show it; the analysis is the same without it.
+   */
+  async analyze(tenantId: string, userId: string, projectId: string, progress?: AnalysisReporter): Promise<SessionView> {
+    // The first query doubles as a measurement of one database round trip, which is what most of
+    // the waiting is made of.
+    const asked = performance.now();
     const project = await this.repo.getProject(tenantId, projectId);
+    progress?.roundTrip(performance.now() - asked);
     if (!project) throw new WorkflowError(404, 'PROJECT_NOT_FOUND', 'Project not found.');
     const ws = new ProjectWorkspace(tenantId, projectId);
     if (!ws.hasSource()) {
       throw new WorkflowError(400, 'NO_SOURCE', 'This project has no uploaded source code to analyze.');
     }
 
+    progress?.step('detect');
     const files = ws.readSources();
     const detected = detectVulnerabilities(files);
     const hashes = Object.fromEntries([...new Set(detected.map((d) => d.file))].map((f) => [f, sha256(files[f])]));
@@ -137,10 +151,11 @@ export class RemediationWorkflow {
     // The full scan, so the review also lists what this page cannot fix. A scan that fails leaves
     // the fixable findings as they are; the Security page can run it again.
     try {
-      await scanUploadedProject({ tenantId, projectId, projectName: project.name, actorUserId: userId });
+      await scanUploadedProject({ tenantId, projectId, projectName: project.name, actorUserId: userId, onProgress: progress?.scan });
     } catch (error) {
       console.warn(`remediation: the full scan of ${projectId} failed: ${(error as Error).message}`);
     }
+    progress?.step('review');
     await this.audit(tenantId, userId, 'remediation.analyzed', session.id, { projectId, findings: detected.length });
     return this.view(tenantId, session.id);
   }
@@ -244,6 +259,54 @@ export class RemediationWorkflow {
     const bySeverity: Record<string, number> = {};
     for (const f of libraries) bySeverity[f.severity] = (bySeverity[f.severity] ?? 0) + 1;
     return { reportOnly, dependencies: { total: libraries.length, bySeverity } };
+  }
+
+  /** Search the session's project for a vulnerability: real findings only, each checked against the file now. */
+  async search(tenantId: string, sessionId: string, text: string, limit?: number): Promise<SearchResponse> {
+    const session = await this.session(tenantId, sessionId);
+    return searchSession(this.repo, session, text, { limit });
+  }
+
+  /**
+   * Start fixing one vulnerability and proving it. Answers as soon as the job is accepted: the work
+   * runs outside this request, in short transactions of its own, because building and testing an
+   * application takes minutes and this request's transaction must not be held open for that.
+   */
+  async startFix(tenantId: string, userId: string, sessionId: string, target: FixTarget): Promise<FixJobView> {
+    const session = await this.session(tenantId, sessionId);
+    const { id, reporter } = fixJobs.start({ tenantId, userId, sessionId: session.id, target });
+    const runner = new FixJobRunner(this.repo, (fn) => withTenant(tenantId, userId, fn));
+
+    // Deliberately not awaited: the console follows the job through GET /remediation/fix-jobs/:id.
+    void runner
+      .run({ tenantId, sessionId: session.id, target, jobId: id }, reporter)
+      .then(async (result) => {
+        fixJobs.finish(id, result);
+        await withTenant(tenantId, userId, () =>
+          writeAudit({
+            tenantId,
+            actorUserId: userId,
+            action: result.verdict === 'proven' ? 'remediation.fix_proven' : 'remediation.fix_not_proven',
+            resourceType: 'remediation_session',
+            resourceId: session.id,
+            metadata: { jobId: id, target, file: result.file, strategyId: result.proposal?.strategyId ?? null, attempts: result.attempts.length },
+          })
+        ).catch(() => undefined);
+      })
+      .catch((error) => {
+        const message = error instanceof WorkflowError ? error.message : 'The fix could not be completed because of a server error.';
+        if (!(error instanceof WorkflowError)) console.warn(`remediation: fix job ${id} failed: ${(error as Error).message}`);
+        fixJobs.fail(id, message);
+      });
+
+    return fixJobs.get(tenantId, userId, id)!;
+  }
+
+  /** One catalogue entry in full: what it is, how it happens, how to mitigate it. */
+  async catalogueEntry(cweId: number): Promise<CatalogueEntryRow> {
+    const [entry] = await getEntries([cweId]);
+    if (!entry) throw new WorkflowError(404, 'CATALOGUE_ENTRY_NOT_FOUND', `CWE-${cweId} is not in the vulnerability catalogue.`);
+    return entry;
   }
 
   /** Human-in-the-loop gate between review and fix generation. */

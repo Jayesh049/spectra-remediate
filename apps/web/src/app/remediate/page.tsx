@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import { analysisSummary } from '@/components/remediation/AnalysisProgress';
 import { AnalyzePanel } from '@/components/remediation/AnalyzePanel';
 import { ApprovalGate } from '@/components/remediation/ApprovalGate';
 import { ChangeList, UnfixedList } from '@/components/remediation/ChangeList';
@@ -9,7 +10,8 @@ import { DiffViewer } from '@/components/remediation/DiffViewer';
 import { FindingCard } from '@/components/remediation/FindingCard';
 import { ReportOnlyPanel } from '@/components/remediation/ReportOnlyPanel';
 import { StepIndicator } from '@/components/remediation/StepIndicator';
-import { useRemediationWorkflow } from '@/hooks/useRemediationWorkflow';
+import { VulnerabilitySearch } from '@/components/remediation/VulnerabilitySearch';
+import { BUSY, useRemediationWorkflow } from '@/hooks/useRemediationWorkflow';
 import type { FindingView, Severity } from '@/lib/remediationApi';
 
 const SEVERITIES: Severity[] = ['critical', 'high', 'medium', 'low'];
@@ -60,7 +62,14 @@ export default function RemediatePage() {
         {wf.busy}
       </div>
 
-      {!session && <AnalyzePanel projects={wf.projects} busy={busy} onAnalyze={wf.analyze} />}
+      {!session && (
+        <AnalyzePanel
+          projects={wf.projects}
+          busy={busy}
+          onAnalyze={wf.analyze}
+          analyzing={wf.busy !== null && wf.busy !== BUSY.load ? { upload: wf.upload, progress: wf.analysisProgress } : null}
+        />
+      )}
 
       {session && (
         <>
@@ -72,6 +81,11 @@ export default function RemediatePage() {
                 {severitySummary ? ` (${severitySummary})` : ''}
               </div>
               {session.approvedBy && <div className="muted">Approved for fixing by {session.approvedBy}</div>}
+              {wf.lastAnalysis && (
+                <div className="muted" data-testid="analysis-summary">
+                  {analysisSummary(wf.lastAnalysis)}
+                </div>
+              )}
             </div>
             <div className="session-banner-actions">
               <button type="button" className="ghost-btn" disabled={busy || wf.regenerating !== null} onClick={wf.reset}>
@@ -86,6 +100,8 @@ export default function RemediatePage() {
               Analyze it again before generating or delivering fixes.
             </p>
           )}
+
+          <VulnerabilitySearch sessionId={session.id} busy={busy} onFixProven={wf.reload} />
 
           <section className="panel review-panel" aria-labelledby="review-heading">
             <div className="review-section-head">

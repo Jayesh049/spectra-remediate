@@ -728,6 +728,215 @@ a {
   align-items: center;
 }
 
+/* Remediate: find a vulnerability, fix it, and see the proof. */
+.vuln-search-form {
+  display: flex;
+  gap: 10px;
+  margin: 12px 0 10px;
+}
+
+.vuln-search-form .input {
+  flex: 1;
+}
+
+.vuln-search-hint,
+.vuln-search-understood {
+  font-size: 13px;
+  margin: 4px 0 0;
+}
+
+.link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: var(--spectra-amber);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.vuln-search-group {
+  font-size: 14px;
+  margin: 16px 0 8px;
+}
+
+.vuln-result-list,
+.vuln-catalogue-list,
+.vuln-checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.vuln-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  margin-bottom: 6px;
+  text-align: left;
+  font: inherit;
+  color: var(--spectra-text);
+  background: rgba(20, 18, 16, 0.6);
+  border: 1px solid var(--spectra-border);
+  cursor: pointer;
+}
+
+.vuln-result:hover,
+.vuln-result-open {
+  border-color: var(--spectra-copper);
+}
+
+.vuln-result-title {
+  flex: 1;
+  min-width: 220px;
+}
+
+.vuln-result-where {
+  font-size: 12px;
+}
+
+.vuln-fix-pill {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border: 1px solid var(--spectra-border);
+  color: var(--spectra-text-muted);
+}
+
+.vuln-fix-auto {
+  border-color: var(--spectra-success);
+  color: var(--spectra-success);
+}
+
+.vuln-catalogue-list li {
+  padding: 8px 0;
+  border-top: 1px solid var(--spectra-border);
+  font-size: 13px;
+}
+
+.vuln-catalogue-id {
+  color: var(--spectra-amber);
+}
+
+.vuln-detail,
+.vuln-job {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--spectra-border);
+  background: rgba(16, 16, 16, 0.75);
+}
+
+.vuln-detail-facts {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.vuln-detail-facts dt {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--spectra-text-muted);
+}
+
+.vuln-detail-facts dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+}
+
+.vuln-detail-fixability {
+  font-size: 14px;
+}
+
+.vuln-guide {
+  margin: 10px 0 14px;
+  font-size: 13px;
+}
+
+.vuln-guide summary {
+  cursor: pointer;
+  color: var(--spectra-amber);
+}
+
+.vuln-guide ul {
+  margin: 8px 0 0 18px;
+  padding: 0;
+}
+
+.vuln-guide li {
+  margin-bottom: 6px;
+}
+
+.vuln-job-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+
+.vuln-attempt {
+  margin-bottom: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--spectra-border);
+}
+
+.vuln-attempt-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+.vuln-attempt-proven {
+  color: var(--spectra-success);
+}
+
+.vuln-attempt-failed {
+  color: var(--spectra-alert);
+}
+
+.vuln-check {
+  display: grid;
+  grid-template-columns: 16px minmax(140px, auto) 1fr;
+  gap: 8px;
+  font-size: 12px;
+  padding: 3px 0;
+  color: var(--spectra-text-muted);
+}
+
+.vuln-check-passed .vuln-check-mark {
+  color: var(--spectra-success);
+}
+
+.vuln-check-failed {
+  color: var(--spectra-text);
+}
+
+.vuln-check-failed .vuln-check-mark {
+  color: var(--spectra-alert);
+}
+
+.vuln-job-summary {
+  font-size: 14px;
+  margin: 10px 0;
+}
+
+.vuln-diff {
+  max-height: 320px;
+  overflow: auto;
+  padding: 10px;
+  font-family: var(--spectra-mono);
+  font-size: 12px;
+  background: #0d0d0d;
+  border: 1px solid var(--spectra-border);
+}
+
 /* Remediate: what an analysis is doing while the page waits. */
 .analysis-progress {
   display: flex;

@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8"?><Weakness_Catalog Name="CWE" Version="4.20-test" Date="2026-04-30" xmlns="http://cwe.mitre.org/cwe-7" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <Weaknesses>
+    <Weakness ID="74" Name="Improper Neutralization of Special Elements in Output Used by a Downstream Component ('Injection')" Abstraction="Class" Structure="Simple" Status="Incomplete">
+      <Description>The product constructs all or part of a command using externally-influenced input.</Description>
+      <Related_Weaknesses>
+        <Related_Weakness Nature="ChildOf" CWE_ID="707" View_ID="1000" Ordinal="Primary"/>
+      </Related_Weaknesses>
+      <Applicable_Platforms>
+        <Language Class="Not Language-Specific" Prevalence="Undetermined"/>
+      </Applicable_Platforms>
+      <Potential_Mitigations>
+        <Mitigation>
+          <Phase>Implementation</Phase>
+          <Strategy>Input Validation</Strategy>
+          <Description>Validate all input against an allow-list.</Description>
+        </Mitigation>
+      </Potential_Mitigations>
+    </Weakness>
+    <Weakness ID="79" Name="Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')" Abstraction="Base" Structure="Simple" Status="Stable">
+      <Description>The product does not neutralize user-controllable input before it is placed in output that is used as a web page.</Description>
+      <Extended_Description>
+        <xhtml:p>There are three main kinds of XSS:</xhtml:p>
+        <xhtml:ul>
+          <xhtml:li>Reflected XSS</xhtml:li>
+          <xhtml:li>Stored XSS</xhtml:li>
+        </xhtml:ul>
+      </Extended_Description>
+      <Related_Weaknesses>
+        <Related_Weakness Nature="ChildOf" CWE_ID="74" View_ID="1000" Ordinal="Primary"/>
+        <Related_Weakness Nature="ChildOf" CWE_ID="1347" View_ID="1344"/>
+      </Related_Weaknesses>
+      <Applicable_Platforms>
+        <Language Class="Not Language-Specific" Prevalence="Undetermined"/>
+        <Language Name="JavaScript" Prevalence="Often"/>
+      </Applicable_Platforms>
+      <Alternate_Terms>
+        <Alternate_Term>
+          <Term>XSS</Term>
+          <Description>A common abbreviation for Cross-Site Scripting.</Description>
+        </Alternate_Term>
+        <Alternate_Term>
+          <Term>HTML Injection</Term>
+        </Alternate_Term>
+      </Alternate_Terms>
+      <Common_Consequences>
+        <Consequence>
+          <Scope>Confidentiality</Scope>
+          <Scope>Integrity</Scope>
+          <Impact>Execute Unauthorized Code or Commands</Impact>
+        </Consequence>
+      </Common_Consequences>
+      <Potential_Mitigations>
+        <Mitigation Mitigation_ID="MIT-4">
+          <Phase>Architecture and Design</Phase>
+          <Strategy>Libraries or Frameworks</Strategy>
+          <Description>
+            <xhtml:p>Use a vetted library or framework that does not allow this weakness to occur.</xhtml:p>
+            <xhtml:p>Examples include Microsoft's Anti-XSS library and the OWASP ESAPI Encoding module.</xhtml:p>
+          </Description>
+          <Effectiveness>High</Effectiveness>
+        </Mitigation>
+        <Mitigation>
+          <Phase>Implementation</Phase>
+          <Phase>Architecture and Design</Phase>
+          <Strategy>Output Encoding</Strategy>
+          <Description>Encode all output for the context it is placed in.</Description>
+        </Mitigation>
+      </Potential_Mitigations>
+      <Observed_Examples>
+        <Observed_Example>
+          <Reference>CVE-2021-25926</Reference>
+          <Description>Python Library Manager did not sufficiently neutralize a user-supplied search term.</Description>
+        </Observed_Example>
+        <Observed_Example>
+          <Reference>BID-12345</Reference>
+        </Observed_Example>
+      </Observed_Examples>
+      <Taxonomy_Mappings>
+        <Taxonomy_Mapping Taxonomy_Name="OWASP Top Ten 2021">
+          <Entry_ID>A03</Entry_ID>
+          <Entry_Name>Injection</Entry_Name>
+        </Taxonomy_Mapping>
+      </Taxonomy_Mappings>
+      <Mapping_Notes>
+        <Usage>Allowed</Usage>
+      </Mapping_Notes>
+    </Weakness>
+    <Weakness ID="89" Name="Improper Neutralization of Special Elements used in an SQL Command ('SQL Injection')" Abstraction="Base" Structure="Simple" Status="Stable">
+      <Description>The product constructs all or part of an SQL command using externally-influenced input.</Description>
+      <Related_Weaknesses>
+        <Related_Weakness Nature="ChildOf" CWE_ID="943" View_ID="1000" Ordinal="Primary"/>
+        <Related_Weakness Nature="ChildOf" CWE_ID="74" View_ID="1003" Ordinal="Primary"/>
+      </Related_Weaknesses>
+      <Applicable_Platforms>
+        <Language Name="SQL" Prevalence="Often"/>
+      </Applicable_Platforms>
+      <Alternate_Terms>
+        <Alternate_Term>
+          <Term>SQL injection</Term>
+        </Alternate_Term>
+        <Alternate_Term>
+          <Term>SQLi</Term>
+        </Alternate_Term>
+      </Alternate_Terms>
+      <Potential_Mitigations>
+        <Mitigation>
+          <Phase>Architecture and Design</Phase>
+          <Strategy>Parameterization</Strategy>
+          <Description>Use prepared statements with parameters.</Description>
+        </Mitigation>
+      </Potential_Mitigations>
+      <Mapping_Notes>
+        <Usage>Allowed</Usage>
+      </Mapping_Notes>
+    </Weakness>
+    <Weakness ID="943" Name="Improper Neutralization of Special Elements in Data Query Logic" Abstraction="Class" Structure="Simple" Status="Incomplete">
+      <Description>The product generates a query intended to access or manipulate data in a data store.</Description>
+      <Related_Weaknesses>
+        <Related_Weakness Nature="ChildOf" CWE_ID="74" View_ID="1000" Ordinal="Primary"/>
+      </Related_Weaknesses>
+    </Weakness>
+    <Weakness ID="22" Name="Improper Limitation of a Pathname to a Restricted Directory ('Path Traversal')" Abstraction="Base" Structure="Simple" Status="Stable">
+      <Description>The product uses external input to construct a pathname.</Description>
+      <Related_Weaknesses>
+        <Related_Weakness Nature="ChildOf" CWE_ID="706" View_ID="1000" Ordinal="Primary"/>
+      </Related_Weaknesses>
+      <Alternate_Terms>
+        <Alternate_Term>
+          <Term>Directory traversal</Term>
+        </Alternate_Term>
+      </Alternate_Terms>
+    </Weakness>
+    <Weakness ID="1007" Name="Insufficient Visual Distinction of Homoglyphs Presented to User" Abstraction="Base" Structure="Simple" Status="Incomplete">
+      <Description>The product displays information that includes homoglyphs, such as the Cyrillic letter &#1072; next to the Latin a.</Description>
+    </Weakness>
+    <Weakness ID="71" Name="DEPRECATED: Apple '.DS_Store'" Abstraction="Variant" Structure="Simple" Status="Deprecated">
+      <Description>This entry has been deprecated.</Description>
+      <Mapping_Notes>
+        <Usage>Prohibited</Usage>
+      </Mapping_Notes>
+    </Weakness>
+  </Weaknesses>
+  <Categories>
+    <Category ID="1347" Name="OWASP Top Ten 2021 Category A03:2021 - Injection" Status="Incomplete">
+      <Summary>Weaknesses in this category are related to the A03 category "Injection" in the OWASP Top Ten 2021.</Summary>
+      <Relationships>
+        <Has_Member CWE_ID="79" View_ID="1344"/>
+        <Has_Member CWE_ID="89" View_ID="1344"/>
+      </Relationships>
+      <Mapping_Notes>
+        <Usage>Prohibited</Usage>
+      </Mapping_Notes>
+    </Category>
+  </Categories>
+  <Views>
+    <View ID="1000" Name="Research Concepts" Type="Graph" Status="Draft">
+      <Objective>A view to help academic research.</Objective>
+    </View>
+  </Views>
+</Weakness_Catalog>

@@ -379,7 +379,15 @@ export const SCRIPT_RULES: readonly ScanRule[] = [
       'The whole filter comes from the request, so an attacker can send operators such as $ne or $gt and read records that are not theirs.',
     remediation: 'Build the filter in code and take only the values from the request, converting each to the type you expect.',
     requiresRawValue: true,
-    sanitisers: [/\bString\s*\(/, /\bNumber\s*\(/],
+    sanitisers: [
+      /\bString\s*\(/,
+      /\bNumber\s*\(/,
+      // The forms SPECTRA's own NoSQL fixes write (packages/fix-adapters strategies/nosql.ts): a helper
+      // that drops or rejects $ keys and nested objects, or the same filter inline (approved 4 Oct 2026).
+      /\bsanitizeMongoFilter\s*\(/,
+      /\brejectMongoOperators\s*\(/,
+      /\bObject\.fromEntries\s*\(\s*Object\.entries\s*\([^)]*\)\s*\.filter\s*\(\s*\(\s*\[\s*k\s*,\s*v\s*\]\s*\)\s*=>\s*!k\.startsWith\(\s*'\$'\s*\)/,
+    ],
     sinks: [
       {
         re: /\b[\w.]*\b(?:find|findOne|findOneAndUpdate|findOneAndDelete|updateOne|updateMany|deleteOne|deleteMany|countDocuments)\s*\(/,

@@ -16,18 +16,21 @@ export interface AnalysisStepDefinition {
   label: string;
   /** Why this step takes the time it does, in the words the console shows. */
   why: string;
-  /** Share of the whole bar, out of 100. Roughly where the time goes once the saves are batched. */
+  /**
+   * Share of the whole bar, out of 100: roughly where the time went on a remote database once the
+   * saves were batched (UnifyDev on Neon, 4 Oct 2026).
+   */
   weight: number;
 }
 
 export const ANALYSIS_STEPS: readonly AnalysisStepDefinition[] = [
   { key: 'unpack', label: 'Unpacking the upload', why: 'The upload is unpacked on the server and vendored folders are left out.', weight: 5 },
-  { key: 'detect', label: 'Finding the statements we can fix', why: 'Each fixable statement is saved with two database calls.', weight: 10 },
-  { key: 'scan', label: 'Scanning every file', why: 'Rules, secret detection and the library list run over every text file. This part is fast.', weight: 15 },
-  { key: 'findings', label: 'Saving scan findings', why: 'Each finding is compared with earlier scans and saved, about three database calls per finding.', weight: 30 },
-  { key: 'explain', label: 'Explaining findings', why: 'The analyzers attach where, why and impact to each finding, a few database calls each.', weight: 20 },
-  { key: 'libraries', label: 'Saving the library list', why: 'Libraries are saved in batches of 500, one database call per batch.', weight: 5 },
-  { key: 'risk', label: 'Saving risk scores', why: 'Each finding gets a priority from the exploit data and its reasons; scores are saved in batches of 500.', weight: 5 },
+  { key: 'detect', label: 'Finding the statements we can fix', why: 'Each fixable statement is saved with two database calls.', weight: 15 },
+  { key: 'scan', label: 'Scanning every file', why: 'Rules, secret detection and the library list run over every text file, and the scan is recorded.', weight: 15 },
+  { key: 'findings', label: 'Saving scan findings', why: 'Findings are matched with earlier scans in one query and saved in batches of 500; a finding that came back or went away also gets an audit entry.', weight: 10 },
+  { key: 'explain', label: 'Explaining findings', why: 'The analyzers attach where, why and impact to each finding, a few database calls each.', weight: 25 },
+  { key: 'libraries', label: 'Saving the library list', why: 'Libraries are saved in batches of 500, one database call per batch.', weight: 10 },
+  { key: 'risk', label: 'Saving risk scores', why: 'Each finding gets a priority from the exploit data and its reasons; scores are saved in batches of 500.', weight: 10 },
   { key: 'review', label: 'Preparing the review', why: 'The review screen is read back from the database.', weight: 10 },
 ];
 

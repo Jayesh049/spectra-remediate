@@ -4,7 +4,10 @@ import path from 'path';
 import { ingestFolderStaged, ingestZipFile, removeTree, uploadStagingDir } from '../services/ingest';
 import { UnsafeArchiveError } from '../services/scan/limits';
 import { receiveUpload, UploadRefused } from '../services/uploadIntake';
+import { analysisProgress, PROGRESS_ID, type AnalysisProgressRegistry, type AnalysisReporter } from '../services/remediation/analysisProgress';
 import { WorkflowError } from '../services/remediation/errors';
+import { fixJobs, JOB_ID } from '../services/remediation/fixJobs';
+import { MAX_QUERY_LENGTH } from '../services/remediation/search/query';
 import { RemediationWorkflow, type DownloadTarget } from '../services/remediation/workflow';
 
 const MAX_FEEDBACK_CHARS = 500;
@@ -12,33 +15,128 @@ const MAX_FEEDBACK_CHARS = 500;
 type SessionParams = { id: string };
 type FindingParams = { id: string; findingId: string };
 type DeliveryParams = { deliveryId: string };
+type ProgressParams = { progressId: string };
+
+/**
+ * Track this analysis when the caller asked for it. A malformed id is refused before any work, like
+ * an upload whose declared size is already too large: the caller made a mistake it should hear about.
+ */
+function startProgress(registry: AnalysisProgressRegistry, tenantId: string, userId: string, raw: unknown): AnalysisReporter | undefined {
+  if (raw === undefined || raw === '') return undefined;
+  if (typeof raw !== 'string' || !PROGRESS_ID.test(raw)) {
+    throw new WorkflowError(400, 'INVALID_PROGRESS_ID', 'The progress id must be 8 to 64 letters, digits, dashes or underscores.');
+  }
+  return registry.start(tenantId, userId, raw);
+}
 
 /** HTTP surface of the six-stage remediation workflow. Thin: validation and mapping only. */
-export async function registerRemediationRoutes(app: FastifyInstance, workflow = new RemediationWorkflow()) {
+export async function registerRemediationRoutes(
+  app: FastifyInstance,
+  workflow = new RemediationWorkflow(),
+  progressRegistry: AnalysisProgressRegistry = analysisProgress
+) {
   const auth = { preHandler: [app.authenticate] };
 
   app.get('/remediation/projects', auth, async (req) => ({ projects: await workflow.listProjects(req.user.tenantId) }));
 
-  // Stage 1: analyze an uploaded ZIP, an uploaded folder, or an existing project.
-  app.post('/remediation/sessions', auth, (req, reply) =>
+  // Stage 1: analyze an uploaded ZIP, an uploaded folder, or an existing project. With
+  // `?progressId=`, each step is reported to GET /remediation/progress/:progressId while it runs.
+  app.post<{ Querystring: { progressId?: unknown } }>('/remediation/sessions', auth, (req, reply) =>
     handle(reply, async () => {
-      let projectId: string;
-      if (req.isMultipart()) {
-        projectId = await ingestUpload(req);
-      } else {
-        const body = (req.body ?? {}) as { projectId?: unknown };
-        if (typeof body.projectId !== 'string' || !body.projectId) {
-          throw new WorkflowError(400, 'PROJECT_REQUIRED', 'Upload a ZIP or a folder, or choose an existing project.');
+      const progress = startProgress(progressRegistry, req.user.tenantId, req.user.id, req.query?.progressId);
+      try {
+        let projectId: string;
+        if (req.isMultipart()) {
+          projectId = await ingestUpload(req, progress);
+        } else {
+          const body = (req.body ?? {}) as { projectId?: unknown };
+          if (typeof body.projectId !== 'string' || !body.projectId) {
+            throw new WorkflowError(400, 'PROJECT_REQUIRED', 'Upload a ZIP or a folder, or choose an existing project.');
+          }
+          projectId = body.projectId;
         }
-        projectId = body.projectId;
+        const session = await workflow.analyze(req.user.tenantId, req.user.id, projectId, progress);
+        progress?.finish();
+        return reply.code(201).send({ session });
+      } catch (error) {
+        // The console shows our own refusals as they are; anything else stays in the server log.
+        progress?.fail(error instanceof WorkflowError ? error.message : 'The analysis stopped because of a server error.');
+        throw error;
       }
-      const session = await workflow.analyze(req.user.tenantId, req.user.id, projectId);
-      return reply.code(201).send({ session });
     })
+  );
+
+  // How far an analysis has got. Read from memory, so it needs no database transaction: polling it
+  // every second costs nothing against a remote database. Only the person who started it sees it.
+  app.get<{ Params: ProgressParams }>(
+    '/remediation/progress/:progressId',
+    { preHandler: [app.authenticate], config: { noTenantScope: true } },
+    async (req, reply) => {
+      const id = req.params.progressId;
+      const progress = PROGRESS_ID.test(id) ? progressRegistry.get(req.user.tenantId, req.user.id, id) : null;
+      if (!progress) {
+        return reply.code(404).send({ error: 'No analysis with this progress id is known for you.', code: 'PROGRESS_NOT_FOUND' });
+      }
+      return { progress };
+    }
   );
 
   app.get<{ Params: SessionParams }>('/remediation/sessions/:id', auth, (req, reply) =>
     handle(reply, async () => ({ session: await workflow.view(req.user.tenantId, req.params.id) }))
+  );
+
+  // Search the analysed project for a vulnerability: by name, CWE, advisory, file:line, package or rule.
+  app.get<{ Params: SessionParams; Querystring: { q?: unknown; limit?: unknown } }>('/remediation/sessions/:id/search', auth, (req, reply) =>
+    handle(reply, async () => {
+      const text = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+      if (!text) throw new WorkflowError(400, 'QUERY_REQUIRED', 'Type what you are looking for: a vulnerability, a CWE, a file or a package.');
+      if (text.length > MAX_QUERY_LENGTH) throw new WorkflowError(400, 'QUERY_TOO_LONG', `Searches are limited to ${MAX_QUERY_LENGTH} characters.`);
+      const limit = req.query.limit === undefined ? undefined : Number(req.query.limit);
+      if (limit !== undefined && (!Number.isInteger(limit) || limit < 1 || limit > 100)) {
+        throw new WorkflowError(400, 'INVALID_LIMIT', 'limit must be a whole number from 1 to 100.');
+      }
+      return { search: await workflow.search(req.user.tenantId, req.params.id, text, limit) };
+    })
+  );
+
+  // Fix one vulnerability found by the search, and prove it. Answers at once with a job to follow:
+  // building, testing and running an application takes minutes.
+  app.post<{ Params: SessionParams; Body: { target?: unknown; confirm?: unknown } }>(
+    '/remediation/sessions/:id/fix',
+    { preHandler: [app.authenticate, app.authorize('remediation.run')] },
+    (req, reply) =>
+      handle(reply, async () => {
+        const body = (req.body ?? {}) as { target?: { kind?: unknown; id?: unknown }; confirm?: unknown };
+        if (body.confirm !== true) {
+          throw new WorkflowError(400, 'CONFIRMATION_REQUIRED', 'Confirm that you want this vulnerability fixed.');
+        }
+        const kind = body.target?.kind;
+        const id = body.target?.id;
+        if ((kind !== 'remediation' && kind !== 'scan') || typeof id !== 'string' || !id) {
+          throw new WorkflowError(400, 'TARGET_REQUIRED', 'Name which finding to fix: { kind: "remediation" | "scan", id }.');
+        }
+        return { job: await workflow.startFix(req.user.tenantId, req.user.id, req.params.id, { kind, id }) };
+      })
+  );
+
+  // How far a fix job has got, and its evidence when it is done. Read from memory, no database call.
+  app.get<{ Params: { jobId: string } }>(
+    '/remediation/fix-jobs/:jobId',
+    { preHandler: [app.authenticate], config: { noTenantScope: true } },
+    async (req, reply) => {
+      const job = JOB_ID.test(req.params.jobId) ? fixJobs.get(req.user.tenantId, req.user.id, req.params.jobId) : null;
+      if (!job) return reply.code(404).send({ error: 'No fix job with this id is known for you.', code: 'JOB_NOT_FOUND' });
+      return { job };
+    }
+  );
+
+  // One vulnerability catalogue entry in full (CWE-89 or 89).
+  app.get<{ Params: { entryId: string } }>('/remediation/catalogue/:entryId', auth, (req, reply) =>
+    handle(reply, async () => {
+      const m = /^(?:CWE-)?(\d{1,5})$/i.exec(req.params.entryId);
+      if (!m) throw new WorkflowError(400, 'INVALID_ENTRY_ID', 'Name a catalogue entry as CWE-<number>.');
+      return { entry: await workflow.catalogueEntry(Number(m[1])) };
+    })
   );
 
   app.post<{ Params: SessionParams }>('/remediation/sessions/:id/approve', auth, (req, reply) =>
@@ -116,11 +214,13 @@ function sendDownload(reply: FastifyReply, target: DownloadTarget) {
  * filenames, so the path travels separately). Streamed to disk, never held in memory: see
  * services/uploadIntake.ts for the limits and what a folder upload leaves out.
  */
-async function ingestUpload(req: FastifyRequest): Promise<string> {
+async function ingestUpload(req: FastifyRequest, progress?: AnalysisReporter): Promise<string> {
   const common = { tenantId: req.user.tenantId, actorUserId: req.user.id };
   const staging = uploadStagingDir(common.tenantId);
   try {
     const upload = await receiveUpload(req, staging, { archiveField: 'archive', folders: true });
+    // The bytes have arrived (the console shows that part from its own upload counter).
+    progress?.step('unpack');
     const name = (upload.fields.name ?? '').trim().slice(0, 120);
     if (upload.kind === 'zip') {
       return await ingestZipFile({ ...common, name: name || upload.filename.replace(/\.zip$/i, '') || 'Uploaded project', zipPath: upload.zipPath });
