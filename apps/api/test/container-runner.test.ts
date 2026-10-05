@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, test } from 'node:test';
 import { detectRunProfile, STACK_IMAGES } from '../src/verification/runProfile';
-import { ContainerSession, detectEngine, waitForApp, type EngineInfo, type Exec, type ExecResult } from '../src/verification/containerRunner';
+import { ContainerSession, DEFAULT_LIMITS, detectEngine, waitForApp, type EngineInfo, type Exec, type ExecResult } from '../src/verification/containerRunner';
 
 const repo = path.resolve(__dirname, '../../..');
 
@@ -92,19 +92,34 @@ describe('finding the container engine', () => {
   test('Podman installed but its machine stopped: found, not ready, with what to do', async () => {
     const { exec } = fakeEngine((args) => (args[0] === '--version' ? ok('podman version 6.1.3') : { ...ok(), exitCode: 125, stderr: 'cannot connect' }));
     const engine = await detectEngine(exec);
-    assert.equal(engine?.cli, 'podman');
+    assert.equal(engine?.name, 'podman');
     assert.equal(engine?.ready, false);
-    assert.match(engine!.detail, /start the Podman machine/);
+    assert.match(engine!.detail, /podman machine start/);
+  });
+
+  test('installed but not on PATH: found where it installs itself, so an older API session still sees it', async () => {
+    const installed = `${process.env.ProgramFiles ?? 'C:\\Program Files'}\\RedHat\\Podman\\podman.exe`;
+    const { exec, calls } = fakeEngine((args) => ok(args[0] === '--version' ? 'podman version 5.8.3' : 'ok'));
+    const onlyByPath: typeof exec = async (cli, args, options) => (cli === 'podman' ? missing : exec(cli, args, options));
+    const engine = await detectEngine(onlyByPath);
+    if (fs.existsSync(installed)) {
+      assert.equal(engine?.name, 'podman');
+      assert.equal(engine?.cli, installed);
+      assert.equal(engine?.ready, true);
+      assert.ok(calls.every((c) => c.cli === installed));
+    } else {
+      assert.equal(engine, null, 'nothing on PATH and nothing installed means no engine');
+    }
   });
 
   test('Podman ready', async () => {
     const { exec } = fakeEngine((args) => ok(args[0] === '--version' ? 'podman version 6.1.3' : 'linux'));
-    assert.deepEqual(await detectEngine(exec), { cli: 'podman', version: 'podman version 6.1.3', ready: true, detail: 'podman version 6.1.3 is ready.' });
+    assert.deepEqual(await detectEngine(exec), { name: 'podman', cli: 'podman', version: 'podman version 6.1.3', ready: true, detail: 'podman version 6.1.3 is ready.' });
   });
 });
 
 describe('the container commands', () => {
-  const engine: EngineInfo = { cli: 'podman', version: 'podman version 6.1.3', ready: true, detail: '' };
+  const engine: EngineInfo = { name: 'podman', cli: 'podman', version: 'podman version 6.1.3', ready: true, detail: '' };
   const profile = detectRunProfile(readTree(path.join(repo, 'samples', 'vulnerable-mern')))!;
   const flag = (args: string[], name: string) => args.some((a) => a === name || a.startsWith(`${name}=`));
 
@@ -120,17 +135,40 @@ describe('the container commands', () => {
     assert.ok(testRun.includes('--network=none'));
   });
 
-  test('every command drops capabilities, forbids privilege gain, limits resources, and mounts only the copy', async () => {
+  test('every command drops capabilities, forbids privilege gain, limits resources, and sees no host folder', async () => {
     const { exec, calls } = fakeEngine();
-    await new ContainerSession(engine, profile, 'C:/tmp/copy', 'job-2', exec).install();
+    const session = new ContainerSession(engine, profile, 'C:/tmp/copy', 'job-2', exec);
+    await session.install();
     const args = calls[0].args;
     assert.ok(args.includes('--rm'));
     assert.ok(args.includes('--cap-drop=ALL'));
     assert.ok(args.includes('--security-opt=no-new-privileges'));
     for (const name of ['--pids-limit', '--memory', '--cpus']) assert.ok(flag(args, name), name);
-    const mounts = args.filter((_, i) => args[i - 1] === '-v');
-    assert.deepEqual(mounts.filter((m) => !m.startsWith('spectra-cache-')), ['C:/tmp/copy:/work'], 'the copy is the only host folder');
+    const mounts = args.filter((_, i) => args[i - 1] === '-v').filter((m) => !m.startsWith('spectra-cache-'));
+    assert.deepEqual(mounts, [`${session.name}-work:/work`], 'the work happens in the engine\'s own volume, not on this computer');
     assert.equal(args.filter((a, i) => args[i - 1] === '-e').length, 0, 'no environment from the host');
+  });
+
+  test('the project is copied into the engine, with the folder on this computer mounted read-only and no network', async () => {
+    const { exec, calls } = fakeEngine();
+    const session = new ContainerSession(engine, profile, 'C:/tmp/copy', 'job-2b', exec);
+    const result = await session.prepare();
+    assert.equal(result.status, 'passed');
+    assert.deepEqual(calls[0].args.slice(0, 2), ['volume', 'create']);
+    const copy = calls[1].args;
+    assert.ok(copy.includes('--network=none'), 'the copy step needs no network');
+    assert.ok(copy.includes('C:/tmp/copy:/src:ro'), 'the host folder is read-only');
+    assert.ok(copy.includes(`${session.name}-work:/work`));
+    assert.deepEqual(copy.slice(-4), ['cp', '-a', '/src/.', '/work/']);
+  });
+
+  test('a limit the engine cannot apply is left off rather than failing every container', async () => {
+    const { exec, calls } = fakeEngine();
+    const noLimits = { memory: false, cpus: false, pids: false, summary: 'no limits here' };
+    await new ContainerSession(engine, profile, 'C:/tmp/copy', 'job-2c', exec, DEFAULT_LIMITS, noLimits).install();
+    const args = calls[0].args;
+    for (const name of ['--pids-limit', '--memory', '--cpus']) assert.equal(flag(args, name), false, name);
+    assert.ok(args.includes('--cap-drop=ALL'), 'the protections that do work are still applied');
   });
 
   test('the running app: a private network, its services, its port on 127.0.0.1 only, and the values typed for this run', async () => {
@@ -150,14 +188,15 @@ describe('the container commands', () => {
     assert.ok(app.includes(`--network=${session.name}`));
   });
 
-  test('stop removes every container and the network, and is safe to call twice', async () => {
+  test('stop removes every container, the network and the working copy, and is safe to call twice', async () => {
     const { exec, calls } = fakeEngine();
     const session = new ContainerSession(engine, profile, 'C:/tmp/copy', 'job-4', exec);
+    await session.prepare();
     await session.start({});
     calls.length = 0;
     await session.stop();
     await session.stop();
-    assert.deepEqual(calls.map((c) => c.args.slice(0, 2).join(' ')), ['rm -f', 'rm -f', 'network rm']);
+    assert.deepEqual(calls.map((c) => c.args.slice(0, 2).join(' ')), ['rm -f', 'rm -f', 'network rm', 'volume rm']);
   });
 
   test('a failed or slow command is a failed step with its output, never a pass', async () => {
@@ -178,6 +217,22 @@ describe('the container commands', () => {
 });
 
 describe('waiting for the app', () => {
+  test('an app that has already stopped is not waited out', async () => {
+    const started = Date.now();
+    const result = await waitForApp(
+      'http://127.0.0.1:1',
+      '/',
+      60_000,
+      (async () => {
+        throw new Error('ECONNREFUSED');
+      }) as typeof fetch,
+      async () => false
+    );
+    assert.equal(result.ok, false);
+    assert.match(result.detail, /stopped after/);
+    assert.ok(Date.now() - started < 10_000, 'it gave up quickly rather than waiting the full minute');
+  });
+
   test('answers below 500 count as up; nothing within the time is a clear failure', async () => {
     const up = await waitForApp('http://127.0.0.1:1', '/', 2000, (async () => new Response('', { status: 404 })) as typeof fetch);
     assert.deepEqual([up.ok, up.status], [true, 404]);

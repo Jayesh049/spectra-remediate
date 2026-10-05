@@ -12,6 +12,7 @@
  * or its machine is not running, the caller is told so and every step reports "not run".
  */
 import { spawn } from 'node:child_process';
+import fs from 'node:fs';
 import net from 'node:net';
 import type { RunProfile } from './runProfile';
 
@@ -73,35 +74,96 @@ export const spawnExec: Exec = (cli, args, { timeoutMs }) =>
   });
 
 export interface EngineInfo {
-  cli: 'podman' | 'docker';
+  /** Which engine it is. */
+  name: 'podman' | 'docker';
+  /** What to run: the bare name when it is on PATH, otherwise its full path. */
+  cli: string;
   version: string;
   /** False when the engine is installed but cannot run containers yet (its machine is stopped). */
   ready: boolean;
   detail: string;
 }
 
+/**
+ * Where each engine installs itself on Windows, tried when it is not on PATH. An API started before
+ * the engine was installed has the old PATH, and reporting "no container engine" then would be wrong.
+ */
+const INSTALLED_AT: Record<'podman' | 'docker', readonly string[]> = {
+  podman: [`${process.env.ProgramFiles ?? 'C:\\Program Files'}\\RedHat\\Podman\\podman.exe`],
+  docker: [`${process.env.ProgramFiles ?? 'C:\\Program Files'}\\Docker\\Docker\\resources\\bin\\docker.exe`],
+};
+
 /** The container engine on this computer, or null when none is installed. */
 export async function detectEngine(exec: Exec = spawnExec): Promise<EngineInfo | null> {
-  for (const cli of ['podman', 'docker'] as const) {
-    const version = await exec(cli, ['--version'], { timeoutMs: 15_000 });
+  for (const name of ['podman', 'docker'] as const) {
+    let cli: string = name;
+    let version = await exec(cli, ['--version'], { timeoutMs: 15_000 });
+    if (version.spawnError) {
+      // Not on PATH: look where it installs itself.
+      const found = INSTALLED_AT[name].find((p) => fs.existsSync(p));
+      if (!found) continue;
+      cli = found;
+      version = await exec(cli, ['--version'], { timeoutMs: 15_000 });
+    }
     if (version.spawnError || version.exitCode !== 0) continue;
-    const info = await exec(cli, ['info', '--format', '{{.Host.Os}}'], { timeoutMs: 30_000 });
+    // Plain `info`: it succeeds only when the engine can actually be reached, and unlike a --format
+    // probe it does not depend on field names that move between versions.
+    const info = await exec(cli, ['info'], { timeoutMs: 60_000 });
     const ready = info.exitCode === 0;
     return {
+      name,
       cli,
       version: version.stdout.trim(),
       ready,
       detail: ready
         ? `${version.stdout.trim()} is ready.`
-        : cli === 'podman'
-          ? `${version.stdout.trim()} is installed but cannot run containers yet: start the Podman machine in Podman Desktop.`
+        : name === 'podman'
+          ? `${version.stdout.trim()} is installed but cannot run containers yet: run "podman machine start".`
           : `${version.stdout.trim()} is installed but its engine is not running.`,
     };
   }
   return null;
 }
 
-export type StepName = 'install' | 'build' | 'test' | 'services' | 'start';
+/**
+ * What this engine can actually enforce. Rootless Podman with the cgroupfs manager, which is what a
+ * fresh Podman machine on WSL uses, cannot set memory, CPU or process limits: asking for them makes
+ * every container fail to start. The limits are a safety net, not the isolation itself, so SPECTRA
+ * applies the ones the engine supports, keeps the ones that matter most (dropped capabilities, no
+ * privilege gain, no host environment, one folder), and says plainly which were not available.
+ */
+export interface EngineLimitSupport {
+  memory: boolean;
+  cpus: boolean;
+  pids: boolean;
+  /** What a person reads: which protections are on, and which the engine would not take. */
+  summary: string;
+}
+
+const limitCache = new Map<string, EngineLimitSupport>();
+
+export async function probeLimits(engine: EngineInfo, image: string, exec: Exec = spawnExec): Promise<EngineLimitSupport> {
+  const key = `${engine.cli}|${image}`;
+  const cached = limitCache.get(key);
+  if (cached) return cached;
+  const supports = async (flag: string) => (await exec(engine.cli, ['run', '--rm', flag, image, 'true'], { timeoutMs: 120_000 })).exitCode === 0;
+  const memory = await supports('--memory=512m');
+  const cpus = await supports('--cpus=1');
+  const pids = await supports('--pids-limit=256');
+  const missing = [!memory && 'memory', !cpus && 'CPU', !pids && 'process count'].filter(Boolean);
+  const support: EngineLimitSupport = {
+    memory,
+    cpus,
+    pids,
+    summary: missing.length
+      ? `Containers run with every capability dropped, no privilege gain, no environment from this computer and only the project copy mounted. This engine cannot apply ${missing.join(', ')} limits (rootless Podman with the cgroupfs manager), so those are not in force; the Podman machine's own memory size still bounds everything.`
+      : 'Containers run with every capability dropped, no privilege gain, no environment from this computer, only the project copy mounted, and memory, CPU and process limits applied.',
+  };
+  limitCache.set(key, support);
+  return support;
+}
+
+export type StepName = 'prepare' | 'install' | 'build' | 'test' | 'services' | 'start';
 
 export interface StepResult {
   step: StepName;
@@ -160,6 +222,7 @@ export function freePort(): Promise<number> {
 export class ContainerSession {
   private readonly started: string[] = [];
   private network: string | null = null;
+  private madeVolume = false;
   readonly name: string;
 
   constructor(
@@ -168,9 +231,16 @@ export class ContainerSession {
     private readonly hostDir: string,
     sessionId: string,
     private readonly exec: Exec = spawnExec,
-    private readonly limits: Limits = DEFAULT_LIMITS
+    private readonly limits: Limits = DEFAULT_LIMITS,
+    /** What the engine can enforce; everything is asked for when this is not given. */
+    private readonly support: EngineLimitSupport = { memory: true, cpus: true, pids: true, summary: '' }
   ) {
     this.name = `spectra-${sessionId.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40)}`;
+  }
+
+  /** The volume the project is worked on in. See `prepare`. */
+  private get volume(): string {
+    return `${this.name}-work`;
   }
 
   private baseArgs(network: 'registry' | 'none' | string): string[] {
@@ -178,11 +248,11 @@ export class ContainerSession {
       '--cap-drop=ALL',
       ...CAPABILITIES.map((c) => `--cap-add=${c}`),
       '--security-opt=no-new-privileges',
-      `--pids-limit=${this.limits.pids}`,
-      `--memory=${this.limits.memory}`,
-      `--cpus=${this.limits.cpus}`,
+      ...(this.support.pids ? [`--pids-limit=${this.limits.pids}`] : []),
+      ...(this.support.memory ? [`--memory=${this.limits.memory}`] : []),
+      ...(this.support.cpus ? [`--cpus=${this.limits.cpus}`] : []),
       '-v',
-      `${this.hostDir}:/work`,
+      `${this.volume}:/work`,
       '-w',
       this.profile.workdir === '.' ? '/work' : `/work/${this.profile.workdir}`,
     ];
@@ -207,6 +277,30 @@ export class ContainerSession {
       durationMs: r.durationMs,
       output: tail(r),
     };
+  }
+
+  /**
+   * Copy the project into a volume of the engine's own filesystem, and work there.
+   *
+   * Reading a Windows folder from inside the container goes through the file-sharing layer, which is
+   * slow enough to change the result: loading one project's dependencies took 25 seconds that way and
+   * the application looked dead. It also means the container never writes to the copy on this
+   * computer: the folder is mounted read-only for the one copy, and nothing else sees it.
+   */
+  async prepare(): Promise<StepResult> {
+    const created = await this.exec(this.engine.cli, ['volume', 'create', this.volume], { timeoutMs: 60_000 });
+    if (created.exitCode !== 0) {
+      return { step: 'prepare', status: 'failed', detail: `Could not make a working copy: ${tail(created)}`, exitCode: created.exitCode, durationMs: created.durationMs, output: tail(created) };
+    }
+    this.madeVolume = true;
+    const copied = await this.exec(
+      this.engine.cli,
+      ['run', '--rm', '--network=none', '--security-opt=no-new-privileges', '-v', `${this.hostDir}:/src:ro`, '-v', `${this.volume}:/work`, this.profile.image, 'cp', '-a', '/src/.', '/work/'],
+      { timeoutMs: this.limits.installMs }
+    );
+    return copied.exitCode === 0
+      ? { step: 'prepare', status: 'passed', detail: 'The project was copied into a throwaway working copy inside the container engine.', exitCode: 0, durationMs: copied.durationMs, output: '' }
+      : { step: 'prepare', status: 'failed', detail: `Could not copy the project in: ${tail(copied)}`, exitCode: copied.exitCode, durationMs: copied.durationMs, output: tail(copied) };
   }
 
   /** Dependencies, with the registry reachable and install scripts off where the tool allows. */
@@ -239,7 +333,11 @@ export class ContainerSession {
     const connect: Record<string, string> = {};
     for (const service of this.profile.services) {
       const id = `${this.name}-${service.name}`;
-      const s = await this.exec(this.engine.cli, ['run', '-d', '--name', id, '--network', this.name, '--network-alias', service.name, `--memory=${this.limits.memory}`, '--security-opt=no-new-privileges', ...serviceEnv(service.name), service.image], { timeoutMs: this.limits.startMs });
+      const s = await this.exec(
+        this.engine.cli,
+        ['run', '-d', '--name', id, '--network', this.name, '--network-alias', service.name, ...(this.support.memory ? [`--memory=${this.limits.memory}`] : []), '--security-opt=no-new-privileges', ...serviceEnv(service.name), service.image],
+        { timeoutMs: this.limits.startMs }
+      );
       if (s.exitCode !== 0) {
         return { result: { step: 'services', status: 'failed', detail: `The ${service.name} service did not start: ${tail(s)}`, exitCode: s.exitCode, durationMs: s.durationMs, output: tail(s) }, url: null };
       }
@@ -269,12 +367,22 @@ export class ContainerSession {
     return tail(r);
   }
 
-  /** Remove every container and the network this session made. Safe to call twice. */
+  /** Is the app container still up? False once it has exited, so a dead app is not waited on. */
+  async appRunning(): Promise<boolean> {
+    const r = await this.exec(this.engine.cli, ['inspect', `${this.name}-app`, '--format', '{{.State.Running}}'], { timeoutMs: 30_000 });
+    return r.exitCode === 0 && r.stdout.trim() === 'true';
+  }
+
+  /** Remove every container, the network and the working copy this session made. Safe to call twice. */
   async stop(): Promise<void> {
     for (const id of this.started.splice(0).reverse()) await this.exec(this.engine.cli, ['rm', '-f', id], { timeoutMs: 60_000 });
     if (this.network) {
       await this.exec(this.engine.cli, ['network', 'rm', '-f', this.network], { timeoutMs: 60_000 });
       this.network = null;
+    }
+    if (this.madeVolume) {
+      await this.exec(this.engine.cli, ['volume', 'rm', '-f', this.volume], { timeoutMs: 60_000 });
+      this.madeVolume = false;
     }
   }
 }
@@ -286,8 +394,18 @@ function serviceEnv(name: string): string[] {
   return [];
 }
 
-/** Wait until the app answers HTTP (any status below 500), or give up. */
-export async function waitForApp(url: string, healthPath: string, timeoutMs: number, fetchImpl: typeof fetch = fetch): Promise<{ ok: boolean; status: number | null; detail: string }> {
+/**
+ * Wait until the app answers HTTP (any status below 500), or give up. `isAlive`, when given, is asked
+ * between tries: an application that has already stopped is not worth waiting out, so a fix that
+ * breaks start-up is refused in seconds rather than minutes.
+ */
+export async function waitForApp(
+  url: string,
+  healthPath: string,
+  timeoutMs: number,
+  fetchImpl: typeof fetch = fetch,
+  isAlive?: () => Promise<boolean>
+): Promise<{ ok: boolean; status: number | null; detail: string }> {
   const deadline = Date.now() + timeoutMs;
   let last = 'no answer yet';
   while (Date.now() < deadline) {
@@ -297,6 +415,9 @@ export async function waitForApp(url: string, healthPath: string, timeoutMs: num
       last = `answered ${res.status}`;
     } catch (error) {
       last = error instanceof Error ? error.message : String(error);
+    }
+    if (isAlive && !(await isAlive())) {
+      return { ok: false, status: null, detail: `The app stopped after ${Math.round((timeoutMs - (deadline - Date.now())) / 1000)} s without answering (${last}).` };
     }
     await new Promise((r) => setTimeout(r, 1000));
   }

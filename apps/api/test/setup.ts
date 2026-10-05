@@ -8,3 +8,8 @@
 import path from 'node:path';
 
 process.env.AISE_OSV_SNAPSHOT = path.resolve(process.cwd(), '../../data/osv/snapshot.json');
+
+// Tests never build and run a project in containers by accident: that takes minutes and would make
+// the result depend on whether a container engine happens to be installed. The one file that does
+// exercise the real engine, container-live.test.ts, asks for it directly.
+process.env.SPECTRA_CONTAINERS ??= 'off';

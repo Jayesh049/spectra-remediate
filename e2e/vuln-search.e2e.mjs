@@ -79,9 +79,10 @@ describe('Remediate: find a vulnerability, fix it, and see the proof', () => {
     assert.match(text, /Fixed, and proven/);
     assert.match(text, /The weakness is gone/);
     assert.match(text, /Nothing new appeared anywhere/);
-    // No container engine on this machine: that check must say so rather than claim a pass.
+    // Building and running the project is switched off for this run, so that check must say it did
+    // not run rather than claim a pass. A check is never silently absent.
     assert.match(text, /The application still answers/);
-    assert.match(text, /container engine/);
+    assert.match(text, /not built, tested or run|container engine/);
 
     const summary = await page.getByTestId('vuln-fix-summary').innerText();
     assert.match(summary, /sanitize|strip|reject/i, summary);

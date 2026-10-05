@@ -36,6 +36,7 @@
     "osv:refresh": "node scripts/osv-refresh.mjs",
     "feeds:import": "npm run feeds:import -w @aisecurity/api --",
     "catalogue:import": "npm run catalogue:import -w @aisecurity/api --",
+    "test:containers": "npm run test:containers -w @aisecurity/api",
     "bench:fix-accuracy": "node --import tsx benchmarks/fix-accuracy.mjs",
     "bench:corpora": "node --import tsx benchmarks/run-corpora.mjs && python benchmarks/score_corpora.py",
     "bench:security": "python benchmarks/test_score.py && node --import tsx benchmarks/run.mjs && python benchmarks/score.py",
