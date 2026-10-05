@@ -40,6 +40,10 @@ const env = {
   CORS_ORIGIN: `http://localhost:${WEB_PORT}`,
   ARTIFACTS_DIR: path.join(out, 'artifacts'),
   AISE_SCAN_RUNNER: 'off',
+  // The browser run never builds and starts a project in containers: that is minutes of work and
+  // would make the result depend on whether an engine happens to be installed. The real engine is
+  // exercised by apps/api/test/container-live.test.ts (npm run test:containers).
+  SPECTRA_CONTAINERS: 'off',
   NEXT_DIST_DIR: DIST_DIR,
   NEXT_PUBLIC_API_URL: `http://localhost:${API_PORT}`,
   NEXT_TELEMETRY_DISABLED: '1',

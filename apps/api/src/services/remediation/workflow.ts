@@ -8,7 +8,10 @@ import { detectVulnerabilities } from './detector';
 import { getEntries, type CatalogueEntryRow } from '../catalogue/store';
 import { withTenant } from '../../db/client';
 import type { AnalysisReporter } from './analysisProgress';
-import { FixJobRunner, type FixTarget } from './fixJob';
+import { detectEngine } from '../../verification/containerRunner';
+import { ContainerRuntimeVerifier } from '../../verification/containerVerifier';
+import { detectRunProfile } from '../../verification/runProfile';
+import { FixJobRunner, type FixTarget, type RuntimeVerifier } from './fixJob';
 import { fixJobs, type FixJobView } from './fixJobs';
 import { searchSession, type SearchResponse } from './search';
 import { WorkflowError } from './errors';
@@ -275,7 +278,7 @@ export class RemediationWorkflow {
   async startFix(tenantId: string, userId: string, sessionId: string, target: FixTarget): Promise<FixJobView> {
     const session = await this.session(tenantId, sessionId);
     const { id, reporter } = fixJobs.start({ tenantId, userId, sessionId: session.id, target });
-    const runner = new FixJobRunner(this.repo, (fn) => withTenant(tenantId, userId, fn));
+    const runner = new FixJobRunner(this.repo, (fn) => withTenant(tenantId, userId, fn), await this.runtimeFor(tenantId, session.projectId));
 
     // Deliberately not awaited: the console follows the job through GET /remediation/fix-jobs/:id.
     void runner
@@ -300,6 +303,26 @@ export class RemediationWorkflow {
       });
 
     return fixJobs.get(tenantId, userId, id)!;
+  }
+
+  /**
+   * The container runs for a project, when this computer can do them: a container engine that is
+   * ready, and a project whose stack is recognised. Otherwise null, and the job records that those
+   * checks did not run and why, rather than counting them as passed.
+   */
+  private async runtimeFor(tenantId: string, projectId: string): Promise<RuntimeVerifier | null> {
+    // Building and running a project is minutes of work and needs an engine, so it can be switched
+    // off: the tests do that, and a deployment without containers sets it too. The checks then
+    // report that they did not run, with the reason.
+    if ((process.env.SPECTRA_CONTAINERS ?? '').toLowerCase() === 'off') return null;
+    try {
+      const engine = await detectEngine();
+      if (!engine?.ready) return null;
+      const profile = detectRunProfile(new ProjectWorkspace(tenantId, projectId).readSources());
+      return profile ? new ContainerRuntimeVerifier(engine, profile) : null;
+    } catch {
+      return null;
+    }
   }
 
   /** One catalogue entry in full: what it is, how it happens, how to mitigate it. */
