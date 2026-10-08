@@ -18,7 +18,8 @@ export class DefaultRiskAssessor implements RiskAssessor {
       path: finding.where.file ?? '',
     });
 
-    const observed = Boolean(context?.endpoint) || Boolean(finding.where.endpoint);
+    // An endpoint only SPECTRA's own test traffic has reached is mapped, not exposed: it needs an outside hit.
+    const observed = (context?.endpoint ? context.endpoint.hitCount > 0 : false) || Boolean(finding.where.endpoint);
     const confirmed = finding.verification.some((v) => v.outcome === 'confirmed');
     let score = base.score;
     const reasons = [base.why];

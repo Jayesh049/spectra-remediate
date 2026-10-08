@@ -41,7 +41,19 @@ export type VulnClass =
   | 'config-forms-protection'
   | 'config-machinekey-validation'
   | 'config-directory-browse'
-  | 'config-trace';
+  | 'config-trace'
+  // A protection a classic ASP.NET application's configuration leaves out (5 Oct 2026).
+  | 'config-custom-error-page'
+  | 'config-version-header'
+  | 'config-powered-by-header'
+  | 'config-server-header'
+  | 'config-security-headers'
+  | 'config-trace-verbs'
+  | 'config-cors-any-origin'
+  // The same protections where they live in the application's own C# code.
+  | 'code-mvc-version-header'
+  | 'code-server-header'
+  | 'code-cors-any-origin';
 
 /** A single text replacement against the ORIGINAL file content. */
 export interface Edit extends Span {
@@ -88,6 +100,19 @@ export interface FixContext {
   /** Where the detector's pattern matched, inside `scope`. */
   match: Span;
   project: ProjectFacts;
+  /**
+   * Choices a person made for this fix, when it needs one: the origins CORS may allow, the
+   * Content-Security-Policy to send. A strategy that needs a choice nobody made says so.
+   */
+  options?: Readonly<Record<string, string>>;
+}
+
+/** A file a fix adds beside the one it edits, such as the error page a custom-errors fix points at. */
+export interface AddedFile {
+  /** Relative to the folder of the edited file. Never an existing file: an existing one is reused. */
+  path: string;
+  content: string;
+  why: string;
 }
 
 /**
@@ -116,6 +141,8 @@ export type StrategyOutcome =
       controlIntroduced?: string;
       /** What a person or the verifier runs to confirm the feature still works after the change. */
       validation?: string[];
+      /** Files the fix adds beside the edited one. */
+      files?: AddedFile[];
     }
   | {
       kind: 'no_safe_fix';
@@ -145,6 +172,8 @@ export interface FixProposal {
   compatRisk: CompatRisk;
   controlIntroduced: string;
   validation: string[];
+  /** Files the fix adds beside the edited one (absent for most fixes). */
+  files?: AddedFile[];
 }
 
 /** The engine's defaults for a strategy that does not classify its own outcome. */

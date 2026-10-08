@@ -71,6 +71,14 @@ describe('the run profile guessed from a project', () => {
     assert.equal(detectRunProfile({ 'README.md': '# nothing to run' }), null);
   });
 
+  test('a .NET Framework project gets no container: the Linux .NET image cannot build or run it', () => {
+    const framework = '<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003"><PropertyGroup><TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion></PropertyGroup></Project>';
+    assert.equal(detectRunProfile({ 'Api/WebApp/WebApp.csproj': framework, 'Api/WebApp/Web.config': '<configuration/>', 'Api/WebApp/package.json': '{}' }), null);
+    const mixed = detectRunProfile({ 'Old/Old.csproj': framework, 'New/New.csproj': '<Project Sdk="Microsoft.NET.Sdk.Web"><PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup></Project>' })!;
+    assert.equal(mixed.stack, 'dotnet');
+    assert.match(mixed.start.join(' '), /New\/New\.csproj/);
+  });
+
   test('environment settings are collected by name only, never by value', () => {
     const profile = detectRunProfile({ 'package.json': '{"scripts":{"start":"node a.js"}}', 'a.js': 'const k = process.env.API_KEY || "x"; const u = process.env["DB_URL"]; app.listen(process.env.PORT || 4000);' })!;
     assert.deepEqual(profile.envNames, ['API_KEY', 'DB_URL']);
@@ -80,6 +88,43 @@ describe('the run profile guessed from a project', () => {
   test('vendored and build folders do not decide the stack', () => {
     const profile = detectRunProfile({ 'node_modules/x/package.json': '{}', 'bin/Debug/x.csproj': '', 'go.mod': 'module x' })!;
     assert.equal(profile.stack, 'go');
+  });
+
+  test('a XAMPP-style PHP site: Apache from /var/www/html, MariaDB next to it, extensions compiled at start (7 Oct 2026)', () => {
+    const site = detectRunProfile({ 'index.php': '<?php $c = new mysqli("localhost", "root", "", "shop"); ?>', '.htaccess': 'RewriteEngine On', 'inc/db.php': '<?php // helpers' })!;
+    assert.equal(site.stack, 'php-apache');
+    assert.equal(site.image, STACK_IMAGES['php-apache']);
+    assert.equal(site.mountPath, '/var/www/html');
+    assert.equal(site.port, 80);
+    assert.equal(site.healthPath, '/');
+    assert.deepEqual(site.services.map((s) => [s.name, s.image]), [['mysql', 'docker.io/library/mariadb:11']]);
+    assert.equal(site.services[0].connect.MYSQL_HOST, 'mysql');
+    assert.match(site.start.join(' '), /docker-php-ext-install mysqli pdo_mysql/);
+    assert.match(site.start.join(' '), /apache2-foreground$/);
+    assert.ok(site.notes.some((n) => /htdocs/.test(n)));
+
+    const pdo = detectRunProfile({ 'htdocs/index.php': '<?php $pdo = new PDO("mysql:host=localhost;dbname=app", "root", ""); ?>' })!;
+    assert.equal(pdo.stack, 'php-apache');
+    assert.equal(pdo.workdir, 'htdocs');
+    assert.equal(pdo.healthPath, '/htdocs/');
+
+    const plainHtaccess = detectRunProfile({ 'index.php': '<?php echo "hi"; ?>', '.htaccess': 'Options -Indexes' })!;
+    assert.equal(plainHtaccess.stack, 'php-apache');
+    assert.deepEqual(plainHtaccess.services, [], 'no MySQL use, no database container');
+    assert.ok(!plainHtaccess.start.join(' ').includes('docker-php-ext-install'));
+
+    assert.equal(detectRunProfile({ 'composer.json': '{}', 'index.php': '<?php echo 1; ?>' })!.stack, 'php', 'plain PHP keeps the built-in server');
+  });
+
+  test('plain pages are a static site served as files; nothing to run means no profile', () => {
+    const site = detectRunProfile({ 'index.html': '<h1>Hi</h1>', 'css/site.css': 'body{}', 'img/logo.png': '' })!;
+    assert.equal(site.stack, 'static');
+    assert.equal(site.image, STACK_IMAGES.static);
+    assert.deepEqual(site.start, ['python', '-m', 'http.server', '8000', '--bind', '0.0.0.0']);
+    assert.equal(site.port, 8000);
+    assert.equal(site.mountPath, undefined, 'the default /work');
+    assert.equal(detectRunProfile({ 'public/index.html': '<p/>' })!.workdir, 'public');
+    assert.equal(detectRunProfile({ 'README.md': '# nothing to run' }), null);
   });
 });
 
@@ -122,6 +167,31 @@ describe('the container commands', () => {
   const engine: EngineInfo = { name: 'podman', cli: 'podman', version: 'podman version 6.1.3', ready: true, detail: '' };
   const profile = detectRunProfile(readTree(path.join(repo, 'samples', 'vulnerable-mern')))!;
   const flag = (args: string[], name: string) => args.some((a) => a === name || a.startsWith(`${name}=`));
+
+  test('a profile with its own mount path is copied into and run from that path; the default stays /work (7 Oct 2026)', async () => {
+    const apache = detectRunProfile({ 'index.php': '<?php $c = new mysqli("h", "u", "p", "d"); ?>' })!;
+    const { exec, calls } = fakeEngine();
+    const session = new ContainerSession(engine, apache, 'C:/tmp/copy', 'Job_2', exec);
+    await session.prepare();
+    await session.start({});
+    const copy = calls.find((c) => c.args.includes('cp'))!.args;
+    assert.ok(copy.includes('spectra-job2-work:/var/www/html'), copy.join(' '));
+    assert.equal(copy[copy.length - 1], '/var/www/html/');
+    const app = calls.find((c) => c.args[0] === 'run' && c.args.includes('--name') && c.args.includes('spectra-job2-app'))!.args;
+    assert.ok(app.includes('spectra-job2-work:/var/www/html'), app.join(' '));
+    assert.equal(app[app.indexOf('-w') + 1], '/var/www/html');
+    const mariadb = calls.find((c) => c.args.includes('docker.io/library/mariadb:11'))!.args;
+    assert.ok(mariadb.includes('MARIADB_ROOT_PASSWORD=root') && mariadb.includes('MYSQL_DATABASE=app'), mariadb.join(' '));
+
+    const node = new ContainerSession(engine, profile, 'C:/tmp/copy', 'Job_3', fakeEngine().exec);
+    const { exec: exec3, calls: calls3 } = fakeEngine();
+    const session3 = new ContainerSession(engine, profile, 'C:/tmp/copy', 'Job_3', exec3);
+    await session3.prepare();
+    const copy3 = calls3.find((c) => c.args.includes('cp'))!.args;
+    assert.ok(copy3.includes('spectra-job3-work:/work'), copy3.join(' '));
+    assert.equal(copy3[copy3.length - 1], '/work/');
+    void node;
+  });
 
   test('install may reach the registry; build and test get no network at all', async () => {
     const { exec, calls } = fakeEngine();

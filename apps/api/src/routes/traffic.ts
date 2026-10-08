@@ -151,6 +151,10 @@ export async function registerTrafficRoutes(app: FastifyInstance) {
     const tenantId = req.user.tenantId;
     // Sequential on purpose: the request holds one tenant client, which takes one query at a time.
     const traffic = await countTraffic(tenantId, projectId);
+    const testTraffic = await q<{ n: string }>(
+      `SELECT count(*)::text AS n FROM traffic_events WHERE tenant_id = $1 AND ($2::text IS NULL OR project_id = $2) AND test_traffic = 1`,
+      [tenantId, projectId ?? null]
+    );
     const endpoints = await endpointCounts(tenantId, projectId);
     const lifecycle = await lifecycleCounts(tenantId, projectId);
     const severity = await q<{ severity: string; n: string }>(
@@ -165,6 +169,8 @@ export async function registerTrafficRoutes(app: FastifyInstance) {
     const sum = (...states: string[]) => states.reduce((n, s) => n + ((lifecycle as Record<string, number>)[s] ?? 0), 0);
     return {
       requestsAnalyzed: traffic,
+      /** Of those, the ones SPECTRA sent itself (the API client, or a person using the running copy). */
+      testRequests: Number(testTraffic[0]?.n ?? 0),
       endpoints: endpoints.endpoints,
       parameters: endpoints.parameters,
       anonymousEndpoints: endpoints.anonymous,

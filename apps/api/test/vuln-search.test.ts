@@ -54,6 +54,22 @@ describe('what a query means', () => {
     assert.ok(q.terms.includes('well-known'));
   });
 
+  test('the CWE lists audit trackers write', () => {
+    assert.deepEqual(parseQuery('CWE: 16, 200').cweIds, [16, 200]);
+    assert.deepEqual(parseQuery('CWE-16/200 and CWE-79, CWE-89').cweIds, [16, 200, 79, 89]);
+    assert.equal(parseQuery('CWE: 16, 200').words, '');
+  });
+
+  test('an OWASP testing checklist name is read as the weakness it tests for', () => {
+    const q = parseQuery('OWASP Error Handling Testing');
+    assert.equal(q.words, 'error handling');
+    assert.equal(q.checklist, true);
+    const conf = parseQuery('OWASP Configuration and Deploy Management Testing');
+    assert.equal(conf.phrase, 'configuration and deploy management', 'the phrase keeps "and" so it can match exactly');
+    assert.equal(conf.words, 'configuration deploy management');
+    assert.equal(parseQuery('Server Banner Grabbing').checklist, false);
+  });
+
   test('words that only say what the person wants are not search terms', () => {
     assert.deepEqual(parseQuery('please find and fix the sql injection vulnerability').terms, ['sql', 'injection']);
   });

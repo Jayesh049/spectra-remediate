@@ -73,10 +73,26 @@ function wellFormedXml(xml: string): string | null {
   }
 }
 
-async function configKeys(file: string, content: string): Promise<string[]> {
-  const run = await new AnalyzerRegistry().register(new DotNetConfigAnalyzer()).run({ tenantId: 'proof', projectId: 'proof', files: { [file]: content }, rawFindings: [] });
-  return run.detections.map((d) => d.ruleId.replace(/^aise\.dotnet\.config\./, '')).sort();
+/**
+ * Every configuration finding in the project, as "key@file". The whole project is read, not only the
+ * fixed file: a missing protection is judged against the application it belongs to (its root
+ * web.config beside Global.asax), and some are fixed in another file than the one they point at.
+ */
+async function configKeys(files: Readonly<Record<string, string>>): Promise<string[]> {
+  const run = await new AnalyzerRegistry().register(new DotNetConfigAnalyzer()).run({ tenantId: 'proof', projectId: 'proof', files, rawFindings: [] });
+  return run.detections.map((d) => `${d.ruleId.replace(/^aise\.dotnet\.config\./, '')}@${d.where.file ?? ''}`).sort();
 }
+
+const keyOf = (entry: string) => entry.slice(0, entry.lastIndexOf('@'));
+
+/**
+ * Findings that are the same issue seen more fully, not something a fix introduced: once customErrors
+ * is no longer Off, the missing error page it was hiding is reported. It is still open, and it has a
+ * fix of its own.
+ */
+const SAME_ISSUE: Readonly<Record<string, readonly string[]>> = {
+  'customErrors.mode': ['customErrors.page'],
+};
 
 export async function proveStatically(input: {
   files: Readonly<Record<string, string>>;
@@ -85,10 +101,12 @@ export async function proveStatically(input: {
   fixed: string;
   target: ProofTarget;
   guards: GuardVerdict;
+  /** Every file the fix changes or adds, when it is more than `file` (an error page beside web.config). */
+  changes?: Readonly<Record<string, string>>;
 }): Promise<StaticProof> {
   const checks: ProofCheck[] = [];
   const original = input.files[input.file];
-  const after = { ...input.files, [input.file]: input.fixed };
+  const after = { ...input.files, [input.file]: input.fixed, ...(input.changes ?? {}) };
 
   checks.push(
     input.guards.ok
@@ -96,8 +114,9 @@ export async function proveStatically(input: {
       : { check: 'guards', status: 'failed', detail: `The fix engine's ${input.guards.guard} check refused the change: ${input.guards.reason ?? 'no reason given'}.` }
   );
 
-  // Well-formed: configuration files are parsed as XML before and after.
-  if (input.target.kind === 'config') {
+  // Well-formed: configuration files are parsed as XML before and after. A configuration finding can
+  // be fixed in C# (Global.asax.cs), whose brackets the engine's guards check instead.
+  if (input.target.kind === 'config' && /\.config$/i.test(input.file)) {
     const before = wellFormedXml(original);
     const now = wellFormedXml(input.fixed);
     checks.push(
@@ -123,11 +142,13 @@ export async function proveStatically(input: {
     );
   } else {
     const key = input.target.key;
-    const keysAfter = await configKeys(input.file, input.fixed);
+    const count = (entries: readonly string[]) => entries.filter((e) => keyOf(e) === key).length;
+    const before = count(await configKeys(input.files));
+    const now = count(await configKeys(after));
     checks.push(
-      keysAfter.includes(key)
-        ? { check: 'config-analyzer', status: 'failed', detail: `The configuration analyzer still reports ${key}.` }
-        : { check: 'config-analyzer', status: 'passed', detail: `The configuration analyzer no longer reports ${key}.` }
+      now < before
+        ? { check: 'config-analyzer', status: 'passed', detail: `The configuration analyzer no longer reports ${key} (${before} before, ${now} after).` }
+        : { check: 'config-analyzer', status: 'failed', detail: `The configuration analyzer still reports ${key} (${before} before, ${now} after).` }
     );
   }
 
@@ -185,8 +206,12 @@ export async function proveStatically(input: {
     const was = byClass(original);
     for (const [vulnClass, n] of byClass(input.fixed)) if (n > (was.get(vulnClass) ?? 0)) introduced.push(`detector ${vulnClass} in ${input.file}`);
   } else {
-    const was = new Set(await configKeys(input.file, original));
-    for (const key of await configKeys(input.file, input.fixed)) if (!was.has(key)) introduced.push(`setting ${key} in ${input.file}`);
+    const was = countBy(await configKeys(input.files), (e) => e);
+    const sameIssue = new Set(SAME_ISSUE[input.target.key] ?? []);
+    for (const [entry, n] of countBy(await configKeys(after), (e) => e)) {
+      if (n <= (was.get(entry) ?? 0) || sameIssue.has(keyOf(entry))) continue;
+      introduced.push(`setting ${keyOf(entry)} in ${entry.slice(entry.lastIndexOf('@') + 1)}`);
+    }
   }
   checks.push(
     introduced.length

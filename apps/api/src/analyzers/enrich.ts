@@ -39,6 +39,16 @@ export interface EnrichmentReport {
 
 const CS_FILE = /\.cs$/i;
 
+/**
+ * Observed exposure means real traffic reached the endpoint. One reached only by SPECTRA's own test
+ * traffic (the API client, a person using the running copy), or declared in code and never hit at all
+ * (the map holds declared routes once any engine attached the source graph), is not: correlation must
+ * not call it reachable from outside, or report "observed 0 time(s)" (8 Oct 2026).
+ */
+export function seenFromOutside(endpoint: Endpoint): boolean {
+  return endpoint.hitCount > 0;
+}
+
 export async function enrichFindings(input: {
   tenantId: string;
   projectId: string;
@@ -69,7 +79,7 @@ export async function enrichFindings(input: {
     try {
       const semantics = await extractSemantics({ files: input.files as Record<string, string> });
       graph = buildSourceGraph(semantics, input.files);
-      if (!input.observedEndpoints) observed = await loadEndpoints(input.tenantId, input.projectId).catch(() => []);
+      if (!input.observedEndpoints) observed = (await loadEndpoints(input.tenantId, input.projectId).catch(() => [])).filter(seenFromOutside);
       report.semantics = { source: semantics.source, fallbackReason: semantics.fallbackReason, controllers: semantics.controllers.length, endpoints: graph.endpoints.length, sinks: semantics.sinks.length, observedEndpoints: observed.length };
       // The live map learns the declared routes too, when an engine is running for the project.
       const engine = existingEngine(input.tenantId, input.projectId);

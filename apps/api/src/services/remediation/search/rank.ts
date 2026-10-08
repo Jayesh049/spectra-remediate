@@ -38,6 +38,10 @@ export interface QueryMeaning {
 export interface RankedCandidate extends SearchCandidate {
   score: number;
   reasons: string[];
+  /** It is the kind of vulnerability asked for (by CWE id or by name), not only a word or place match. */
+  kindMatch: boolean;
+  /** It is the kind the words named ("Server Banner Grabbing"), which is narrower than a CWE list. */
+  namedMatch: boolean;
 }
 
 const SEVERITY_ORDER: Record<Severity, number> = { critical: 0, high: 1, medium: 2, low: 3, info: 4 };
@@ -57,11 +61,13 @@ export function rankCandidates(candidates: readonly SearchCandidate[], meaning: 
     const reasons: string[] = [];
 
     // The kind of vulnerability.
-    const askedHit = c.cwe.find((id) => meaning.asked.has(id));
-    const askedTreeHit = askedHit === undefined ? c.cwe.find((id) => meaning.askedTree.has(id)) : undefined;
-    if (askedHit !== undefined) {
-      score += 60;
-      reasons.push(`CWE-${askedHit} as asked`);
+    // An audit tracker often lists several ids for one issue ("CWE: 16, 200"); a finding that carries
+    // more of them is the closer match.
+    const askedHits = c.cwe.filter((id) => meaning.asked.has(id));
+    const askedTreeHit = askedHits.length ? undefined : c.cwe.find((id) => meaning.askedTree.has(id));
+    if (askedHits.length) {
+      score += 60 + 10 * (askedHits.length - 1);
+      reasons.push(`${askedHits.map((id) => `CWE-${id}`).join(' and ')} as asked`);
     } else if (askedTreeHit !== undefined) {
       score += 45;
       reasons.push(`CWE-${askedTreeHit}, a kind of what was asked for`);
@@ -132,7 +138,9 @@ export function rankCandidates(candidates: readonly SearchCandidate[], meaning: 
       reasons.push(`mentions ${words.map((w) => `"${w}"`).join(', ')}`);
     }
 
-    if (score > 0) ranked.push({ ...c, score, reasons });
+    const namedMatch = namedHit !== undefined || namedTreeHit !== undefined;
+    const kindMatch = namedMatch || askedHits.length > 0 || askedTreeHit !== undefined;
+    if (score > 0) ranked.push({ ...c, score, reasons, kindMatch, namedMatch });
   }
 
   return ranked.sort(

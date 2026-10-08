@@ -69,10 +69,14 @@ describe('T-P1B-INV file inventory and coverage', () => {
   test('vendored code and build output are recognised, and project scripts are not', () => {
     const { isVendored } = m.inv;
     for (const p of ['node_modules/lodash/index.js', 'vendor/autoload.php', 'dist/app.js', 'target/classes/App.class',
-      'public/js/jquery.min.js', 'src/Api/bin/Release/net8.0/appsettings.json', 'app/__pycache__/x.pyc']) {
+      'public/js/jquery.min.js', 'src/Api/bin/Release/net8.0/appsettings.json', 'app/__pycache__/x.pyc',
+      // A JavaScript workspace's build output stays vendored; only NuGet's <Id>.<version>/build is kept.
+      'packages/ui/build/index.js', 'packages/build/x.js', 'web/packages/Foo.1.0.0/build/sub/build/x.js']) {
       assert.equal(isVendored(p), true, p);
     }
-    for (const p of ['src/app.js', 'bin/rails', 'bin/setup', 'lib/build.js', 'src/vendors.ts']) {
+    for (const p of ['src/app.js', 'bin/rails', 'bin/setup', 'lib/build.js', 'src/vendors.ts',
+      'Api/packages/Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.0/build/net46/Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props',
+      'packages/Microsoft.Net.Compilers.2.10.0-beta2/build/Microsoft.Net.Compilers.props']) {
       assert.equal(isVendored(p), false, p);
     }
   });

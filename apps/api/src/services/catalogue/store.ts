@@ -229,20 +229,24 @@ export interface CatalogueMatch {
 /**
  * Entries for a free-text query: an exact alias match first, then full-text rank over name, aliases
  * and description. Deprecated entries come last; the caller decides whether to show them.
+ *
+ * `phrase`, when given, is the query with fewer words taken out ("configuration and deploy
+ * management" rather than "configuration deploy management"); it counts as an exact match too.
  */
-export async function searchCatalogue(text: string, limit = 20): Promise<CatalogueMatch[]> {
+export async function searchCatalogue(text: string, limit = 20, phrase?: string): Promise<CatalogueMatch[]> {
   const words = text.trim().toLowerCase();
   if (!words) return [];
+  const exactPhrase = phrase?.trim().toLowerCase() || words;
   const rows = await q<any>(
     `SELECT c.*,
-            (CASE WHEN $1 = ANY(c.aliases) OR lower(c.name) = $1 THEN 10 ELSE 0 END)
+            (CASE WHEN $1 = ANY(c.aliases) OR $3 = ANY(c.aliases) OR lower(c.name) = $1 OR lower(c.name) = $3 THEN 10 ELSE 0 END)
               + ts_rank_cd(c.search, websearch_to_tsquery('english', $1)) * 4
               - (CASE WHEN c.status = 'Deprecated' THEN 5 ELSE 0 END) AS rank
        FROM catalogue_entry c
-      WHERE c.aliases @> ARRAY[$1]::text[] OR c.search @@ websearch_to_tsquery('english', $1)
+      WHERE c.aliases @> ARRAY[$1]::text[] OR c.aliases @> ARRAY[$3]::text[] OR c.search @@ websearch_to_tsquery('english', $1)
       ORDER BY rank DESC, c.cwe_id
       LIMIT $2`,
-    [words, Math.min(Math.max(limit, 1), 100)]
+    [words, Math.min(Math.max(limit, 1), 100), exactPhrase]
   );
   return rows.map((row) => ({ entry: mapEntry(row), rank: Number(row.rank) }));
 }

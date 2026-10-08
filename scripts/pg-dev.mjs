@@ -47,7 +47,8 @@ export async function startServer() {
   try {
     if (!/^[a-z_][a-z0-9_]*$/i.test(database)) throw new Error(`unsafe database name: ${database}`);
     const { rows } = await client.query('SELECT 1 FROM pg_database WHERE datname = $1', [database]);
-    if (rows.length === 0) await client.query(`CREATE DATABASE "${database}"`);
+    // UTF-8 like the hosted database: a cluster made with a Windows locale would otherwise default to WIN1252.
+    if (rows.length === 0) await client.query(`CREATE DATABASE "${database}" ENCODING 'UTF8' LC_COLLATE 'C' LC_CTYPE 'C' TEMPLATE template0`);
   } finally {
     await client.end();
   }

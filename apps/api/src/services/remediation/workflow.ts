@@ -1,3 +1,4 @@
+import fs from 'fs';
 import path from 'path';
 import { LineIndex, type Language } from '@aisecurity/fix-adapters';
 import type { Severity } from '@aisecurity/finding-schema';
@@ -6,7 +7,7 @@ import { buildChangeSet, type ChangeSet } from './changeSetService';
 import { ARCHIVE_NAME, CHANGELOG_NAME, deliverFixes, type DeliveryResult } from './deliveryService';
 import { detectVulnerabilities } from './detector';
 import { getEntries, type CatalogueEntryRow } from '../catalogue/store';
-import { withTenant } from '../../db/client';
+import { getArtifactsDir, q, withTenant } from '../../db/client';
 import type { AnalysisReporter } from './analysisProgress';
 import { detectEngine } from '../../verification/containerRunner';
 import { ContainerRuntimeVerifier } from '../../verification/containerVerifier';
@@ -20,6 +21,18 @@ import { RemediationRepository, type FindingRecord, type FixRecord, type Session
 import { ProjectWorkspace, sha256, safeRelativePath } from './workspace';
 import { scanUploadedProject } from '../scan/projectScan';
 import { listFindings, type StoredFinding } from '../scan/store';
+import { locateIssue, type LocateResult } from '../reports/locate';
+import type { ReportedIssue } from '../reports/store';
+import { hostRunSetting } from '../projects/hostRun';
+import { fixAll, fixSetDir, type Severity as FixAllSeverity } from './fixAll';
+import { fixAllJobs, retestJobs, type FixAllJobView, type RetestJobView } from './fixAllJobs';
+import { retestChecksFor, retestReport } from './reportRetest';
+import { scanCandidates } from './search/candidates';
+import { checksForKey, evidenceCheck } from '../reports/retestChecks';
+import { recordReportOutcomes, recordRetest } from '../reports/store';
+import type { ProjectCheck } from '../../verification/runtimeCheck';
+import { findIisTools, frameworkWebApp } from '../../verification/iisExpressRunner';
+import { IisExpressVerifier } from '../../verification/iisExpressVerifier';
 
 type Action = 'approve' | 'generate' | 'changes' | 'regenerate' | 'deliver';
 
@@ -271,18 +284,133 @@ export class RemediationWorkflow {
   }
 
   /**
+   * Fix every finding of the chosen severities, then retest them together (fixAll.ts). Answers at once
+   * with a job to follow; the work runs outside the request, in short tenant transactions.
+   */
+  async startFixAll(
+    tenantId: string,
+    userId: string,
+    sessionId: string,
+    severities: readonly FixAllSeverity[],
+    options?: Readonly<Record<string, string>>,
+    only?: readonly string[]
+  ): Promise<FixAllJobView> {
+    const session = await this.session(tenantId, sessionId);
+    const projectId = session.projectId;
+    const runtime = await this.runtimeFor(tenantId, projectId);
+    // The tester's own request, replayed for the finding a reported issue was tied to.
+    const issues = await q<{ id: string; title: string; request_text: string | null; linked_findings: string[] }>(
+      `SELECT id, title, request_text, linked_findings FROM reported_issues WHERE tenant_id = $1 AND project_id = $2`,
+      [tenantId, projectId]
+    );
+    const job = fixAllJobs.start({ tenantId, userId, sessionId: session.id });
+    const inTenant = <T>(fn: () => Promise<T>) => withTenant(tenantId, userId, fn);
+
+    void (async () => {
+      const files = new ProjectWorkspace(tenantId, projectId).readSources();
+      const candidates = await inTenant(() => scanCandidates(tenantId, projectId));
+      const evidenceChecks: Record<string, ProjectCheck[]> = {};
+      for (const issue of issues) {
+        for (const findingId of issue.linked_findings ?? []) {
+          const key = candidates.find((c) => c.ref.id === findingId)?.evidence.configKey;
+          const expect = key ? checksForKey(key, files)[0]?.expect ?? null : null;
+          const check = evidenceCheck({ id: issue.id, title: issue.title, request: issue.request_text }, expect);
+          if (check) (evidenceChecks[findingId] ??= []).push(check);
+        }
+      }
+      const result = await fixAll({ tenantId, projectId, severities, options, jobId: job.id, evidenceChecks, only }, { inTenant, runtime, progress: job.progress });
+      await inTenant(async () => {
+        await recordReportOutcomes(tenantId, job.id, issues, result);
+        await writeAudit({
+          tenantId,
+          actorUserId: userId,
+          action: 'remediation.fix_all',
+          resourceType: 'remediation_session',
+          resourceId: session.id,
+          metadata: { jobId: job.id, severities, counts: result.counts, fixSet: result.fixSet?.id ?? null },
+        });
+      });
+      job.finish(result);
+    })().catch((error) => {
+      const message = error instanceof WorkflowError ? error.message : 'Fix all could not be completed because of a server error.';
+      if (!(error instanceof WorkflowError)) console.warn(`remediation: fix-all ${job.id} failed: ${(error as Error).message}`);
+      job.fail(message);
+    });
+    return fixAllJobs.get(tenantId, userId, job.id)!;
+  }
+
+  /**
+   * Retest a reported issue on the application as uploaded, without fixing it (reportRetest.ts).
+   * Answers at once with a job to follow: starting the application takes tens of seconds.
+   */
+  async startRetest(tenantId: string, userId: string, issue: ReportedIssue): Promise<RetestJobView> {
+    if (!issue.sessionId) throw new WorkflowError(409, 'NO_ANALYSIS', 'The analysis this issue was reported against is gone. Analyze the project again.');
+    if (!issue.linkedFindings.length) throw new WorkflowError(409, 'NOT_LOCATED', 'Find this issue in the code first, so SPECTRA knows what to retest.');
+    const session = await this.session(tenantId, issue.sessionId);
+    const projectId = session.projectId;
+    const ws = new ProjectWorkspace(tenantId, projectId);
+    if (!ws.hasSource()) throw new WorkflowError(400, 'NO_SOURCE', "This project's files were removed, so it cannot be run. Upload it again.");
+    const runtime = await this.runtimeFor(tenantId, projectId);
+    const job = retestJobs.start({ tenantId, userId, sessionId: session.id });
+    const inTenant = <T>(fn: () => Promise<T>) => withTenant(tenantId, userId, fn);
+
+    void (async () => {
+      const files = ws.readSources();
+      const candidates = await inTenant(() => scanCandidates(tenantId, projectId));
+      const checks = retestChecksFor(issue, candidates, files);
+      job.progress({ step: 'retest', detail: 'Running the application as uploaded and asking it the retest checks.', done: 0, total: 1 });
+      const result = await retestReport({ checks, files, jobId: job.id }, runtime);
+      await inTenant(async () => {
+        await recordRetest(tenantId, issue.id, job.id, result);
+        await writeAudit({
+          tenantId,
+          actorUserId: userId,
+          action: 'remediation.report_retest',
+          resourceType: 'reported_issue',
+          resourceId: issue.id,
+          metadata: { jobId: job.id, verdict: result.verdict, checks: result.results.length },
+        });
+      });
+      job.finish(result);
+    })().catch((error) => {
+      const message = error instanceof WorkflowError ? error.message : 'The retest could not be completed because of a server error.';
+      if (!(error instanceof WorkflowError)) console.warn(`remediation: retest ${job.id} failed: ${(error as Error).message}`);
+      job.fail(message);
+    });
+    return retestJobs.get(tenantId, userId, job.id)!;
+  }
+
+  /** A fix set's archive, for the session's project. */
+  async fixSetArchive(tenantId: string, sessionId: string, setId: string): Promise<DownloadTarget> {
+    const session = await this.session(tenantId, sessionId);
+    const dir = fixSetDir(tenantId, session.projectId, setId);
+    const file = dir ? path.join(dir, `${setId}.zip`) : null;
+    if (!file || !fs.existsSync(file)) throw new WorkflowError(404, 'FIX_SET_NOT_FOUND', 'That set of fixed files is not here (it may have been removed when the project\'s space was freed).');
+    return { absolutePath: file, filename: `${setId}.zip`, contentType: 'application/zip' };
+  }
+
+  /** Find a reported issue (an audit's finding, with its evidence) in the analysed code. */
+  async locateReport(tenantId: string, issue: ReportedIssue): Promise<LocateResult> {
+    if (!issue.sessionId) {
+      throw new WorkflowError(409, 'NO_ANALYSIS', 'The analysis this issue was reported against is gone. Analyze the project again, then find it in the code.');
+    }
+    const session = await this.session(tenantId, issue.sessionId);
+    return locateIssue(this.repo, session, issue);
+  }
+
+  /**
    * Start fixing one vulnerability and proving it. Answers as soon as the job is accepted: the work
    * runs outside this request, in short transactions of its own, because building and testing an
    * application takes minutes and this request's transaction must not be held open for that.
    */
-  async startFix(tenantId: string, userId: string, sessionId: string, target: FixTarget): Promise<FixJobView> {
+  async startFix(tenantId: string, userId: string, sessionId: string, target: FixTarget, options?: Readonly<Record<string, string>>): Promise<FixJobView> {
     const session = await this.session(tenantId, sessionId);
     const { id, reporter } = fixJobs.start({ tenantId, userId, sessionId: session.id, target });
     const runner = new FixJobRunner(this.repo, (fn) => withTenant(tenantId, userId, fn), await this.runtimeFor(tenantId, session.projectId));
 
     // Deliberately not awaited: the console follows the job through GET /remediation/fix-jobs/:id.
     void runner
-      .run({ tenantId, sessionId: session.id, target, jobId: id }, reporter)
+      .run({ tenantId, sessionId: session.id, target, jobId: id, options }, reporter)
       .then(async (result) => {
         fixJobs.finish(id, result);
         await withTenant(tenantId, userId, () =>
@@ -311,6 +439,24 @@ export class RemediationWorkflow {
    * checks did not run and why, rather than counting them as passed.
    */
   private async runtimeFor(tenantId: string, projectId: string): Promise<RuntimeVerifier | null> {
+    // A classic ASP.NET application runs only on Windows and IIS: under IIS Express on this
+    // computer, when an owner or admin allowed that for the project. Otherwise its retest says why
+    // it did not run. SPECTRA_HOST_RUN=off switches this off (the tests do).
+    if ((process.env.SPECTRA_HOST_RUN ?? '').toLowerCase() !== 'off') {
+      const ws = new ProjectWorkspace(tenantId, projectId);
+      if (ws.hasSource() && frameworkWebApp(ws.readSources())) {
+        const notRun = (detail: string): RuntimeVerifier => ({
+          verify: async () => [{ check: 'app-answers', status: 'not_run', detail }],
+          probe: async () => ({ ran: false, detail, results: [] }),
+        });
+        if (!(await hostRunSetting(tenantId, projectId)).allowed) {
+          return notRun('This is a Windows application (.NET Framework), and running it on this computer is off for this project. An owner or admin can allow it under the project, and the fix will then be retested on the running application.');
+        }
+        const tools = await findIisTools();
+        if (!tools.iisExpress) return notRun(`This Windows application could not be run here: ${tools.missing.join(' ')}`);
+        return new IisExpressVerifier(path.join(getArtifactsDir(), tenantId, projectId, 'src'), tools);
+      }
+    }
     // Building and running a project is minutes of work and needs an engine, so it can be switched
     // off: the tests do that, and a deployment without containers sets it too. The checks then
     // report that they did not run, with the reason.

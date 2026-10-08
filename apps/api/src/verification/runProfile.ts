@@ -7,7 +7,8 @@
  * collected: their values are typed for each run and never stored.
  */
 
-export type Stack = 'node' | 'dotnet' | 'python' | 'java-maven' | 'java-gradle' | 'php' | 'ruby' | 'go';
+/** `php-apache` is a PHP site served by Apache, the way XAMPP serves htdocs; `static` is plain HTML (7 October 2026). */
+export type Stack = 'node' | 'dotnet' | 'python' | 'java-maven' | 'java-gradle' | 'php' | 'php-apache' | 'static' | 'ruby' | 'go';
 
 export interface ServiceSpec {
   name: string;
@@ -22,6 +23,8 @@ export interface RunProfile {
   image: string;
   /** Folder inside the project the commands run in. */
   workdir: string;
+  /** Where the project is mounted inside the container. `/work` unless the image serves from somewhere else (Apache: /var/www/html). */
+  mountPath?: string;
   install: string[];
   build: string[];
   test: string[];
@@ -42,13 +45,58 @@ export const STACK_IMAGES: Readonly<Record<Stack, string>> = {
   'java-maven': 'docker.io/library/maven:3.9-eclipse-temurin-21',
   'java-gradle': 'docker.io/library/gradle:8-jdk21',
   php: 'docker.io/library/php:8.3-cli',
+  'php-apache': 'docker.io/library/php:8.3-apache',
+  // A static site needs no runtime of its own; the Python image's http.server serves the folder.
+  static: 'docker.io/library/python:3.13-slim',
   ruby: 'docker.io/library/ruby:3.3-slim',
   go: 'docker.io/library/golang:1.23',
+};
+
+/**
+ * Roughly how much each image downloads the first time, so a person can be asked before it happens.
+ * Compressed sizes from the registries in October 2026, rounded; the real figure is shown at approval.
+ */
+export const IMAGE_APPROX_BYTES: Readonly<Record<string, number>> = {
+  'docker.io/library/node:22-bookworm-slim': 75 * 1024 * 1024,
+  'mcr.microsoft.com/dotnet/sdk:10.0': 300 * 1024 * 1024,
+  'docker.io/library/python:3.13-slim': 45 * 1024 * 1024,
+  'docker.io/library/maven:3.9-eclipse-temurin-21': 300 * 1024 * 1024,
+  'docker.io/library/gradle:8-jdk21': 400 * 1024 * 1024,
+  'docker.io/library/php:8.3-cli': 160 * 1024 * 1024,
+  'docker.io/library/php:8.3-apache': 170 * 1024 * 1024,
+  'docker.io/library/ruby:3.3-slim': 90 * 1024 * 1024,
+  'docker.io/library/golang:1.23': 250 * 1024 * 1024,
+  'docker.io/library/mongo:7': 250 * 1024 * 1024,
+  'docker.io/library/postgres:16-alpine': 100 * 1024 * 1024,
+  'docker.io/library/mysql:8.4': 200 * 1024 * 1024,
+  'docker.io/library/mariadb:11': 120 * 1024 * 1024,
 };
 
 const MONGO: ServiceSpec = { name: 'mongo', image: 'docker.io/library/mongo:7', port: 27017, connect: { MONGO_URL: 'mongodb://mongo:27017/app', MONGODB_URI: 'mongodb://mongo:27017/app' } };
 const POSTGRES: ServiceSpec = { name: 'postgres', image: 'docker.io/library/postgres:16-alpine', port: 5432, connect: { DATABASE_URL: 'postgres://postgres:postgres@postgres:5432/app' } };
 const MYSQL: ServiceSpec = { name: 'mysql', image: 'docker.io/library/mysql:8.4', port: 3306, connect: { DATABASE_URL: 'mysql://root:root@mysql:3306/app' } };
+/** What a XAMPP-style PHP site expects: a MySQL-compatible server named mysql, root/root, an empty database `app`. */
+export const MARIADB: ServiceSpec = {
+  name: 'mysql',
+  image: 'docker.io/library/mariadb:11',
+  port: 3306,
+  connect: {
+    MYSQL_HOST: 'mysql',
+    MYSQL_PORT: '3306',
+    MYSQL_USER: 'root',
+    MYSQL_PASSWORD: 'root',
+    MYSQL_DATABASE: 'app',
+    DB_HOST: 'mysql',
+    DB_PORT: '3306',
+    DB_USER: 'root',
+    DB_PASSWORD: 'root',
+    DB_NAME: 'app',
+    DATABASE_URL: 'mysql://root:root@mysql:3306/app',
+  },
+};
+
+/** PHP that talks to MySQL the XAMPP way. */
+const PHP_MYSQL = /\bmysqli_\w+\s*\(|new\s+mysqli\b|\bmysql_connect\s*\(|new\s+PDO\s*\(\s*['"]mysql:/;
 
 const dirOf = (file: string) => (file.includes('/') ? file.slice(0, file.lastIndexOf('/')) : '.');
 const shallowest = (paths: string[]) => [...paths].sort((a, b) => a.split('/').length - b.split('/').length || a.localeCompare(b))[0];
@@ -152,13 +200,22 @@ function simpleProfile(stack: Stack, manifest: string, files: Readonly<Record<st
   return { stack, image: STACK_IMAGES[stack], workdir: dirOf(manifest), envNames: envNamesIn(files), healthPath: '/', ...parts };
 }
 
-/** The best first guess, or null when the project's stack is not recognised. */
+function frameworkOnly(csproj: string): boolean {
+  return !/<Project\b[^>]*\bSdk\s*=/i.test(csproj) && /<TargetFrameworkVersion>\s*v[1-4]\./i.test(csproj);
+}
+
+/** The best first guess, or null when the project's stack is not recognised or cannot run in a container. */
 export function detectRunProfile(files: Readonly<Record<string, string>>): RunProfile | null {
   const paths = Object.keys(files).filter((p) => !/(^|\/)(node_modules|bin|obj|vendor|\.git)\//.test(p));
   const find = (re: RegExp) => paths.filter((p) => re.test(p));
 
   const csproj = find(/\.csproj$/i);
-  if (csproj.length) return dotnetProfile(files, csproj);
+  if (csproj.length) {
+    // An old-style .NET Framework project (no Sdk, TargetFrameworkVersion v4) needs Windows and IIS:
+    // the Linux .NET image can neither build nor run it. Those run under IIS Express on this computer.
+    const runnable = csproj.filter((p) => !frameworkOnly(files[p]));
+    return runnable.length ? dotnetProfile(files, runnable) : null;
+  }
 
   const pkg = find(/(^|\/)package\.json$/);
   if (pkg.length) return nodeProfile(files, shallowest(pkg));
@@ -197,8 +254,37 @@ export function detectRunProfile(files: Readonly<Record<string, string>>): RunPr
     });
   }
   const composer = find(/(^|\/)composer\.json$/);
-  const php = composer.length ? shallowest(composer) : find(/\.php$/).length ? shallowest(find(/\.php$/)) : null;
+  const phpFiles = find(/\.php$/);
+  const php = composer.length ? shallowest(composer) : phpFiles.length ? shallowest(phpFiles) : null;
   if (php) {
+    // A site written for XAMPP (Apache + MySQL): an .htaccess, or PHP that opens a MySQL connection.
+    // Apache serves it from /var/www/html, as htdocs; MariaDB runs next to it as "mysql", root/root, empty database "app".
+    const htaccess = find(/(^|\/)\.htaccess$/).length > 0;
+    const usesMysql = phpFiles.some((p) => PHP_MYSQL.test(files[p]));
+    if (htaccess || usesMysql) {
+      const dir = dirOf(php);
+      const notes = [`PHP site from ${php}, served by Apache from /var/www/html as XAMPP serves htdocs${dir === '.' ? '' : ` (the site is under /${dir}/)`}.`];
+      if (htaccess) notes.push('.htaccess found: Apache reads it (mod_rewrite is on).');
+      if (usesMysql) notes.push('Opens a MySQL connection: a MariaDB container runs next to it as "mysql" (root / root, empty database "app"), and the mysqli and pdo_mysql extensions are compiled when the copy starts, which takes about a minute.');
+      else notes.push('No MySQL use was found; no database container is started.');
+      return {
+        stack: 'php-apache',
+        image: STACK_IMAGES['php-apache'],
+        workdir: dir,
+        mountPath: '/var/www/html',
+        install: [],
+        build: [],
+        test: [],
+        start: usesMysql
+          ? ['bash', '-c', 'a2enmod rewrite >/dev/null 2>&1; docker-php-ext-install mysqli pdo_mysql >/tmp/spectra-ext.log 2>&1; exec apache2-foreground']
+          : ['bash', '-c', 'a2enmod rewrite >/dev/null 2>&1; exec apache2-foreground'],
+        port: 80,
+        healthPath: dir === '.' ? '/' : `/${dir}/`,
+        envNames: envNamesIn(files),
+        services: usesMysql ? [MARIADB] : [],
+        notes,
+      };
+    }
     return simpleProfile('php', php, files, { install: composer.length ? ['composer', 'install', '--no-scripts', '--no-interaction'] : [], build: [], test: [], start: ['php', '-S', '0.0.0.0:8000', '-t', '.'], port: 8000, services: [], notes: [`PHP project from ${php}. The built-in server serves the folder; confirm the document root.`] });
   }
   const gemfile = find(/(^|\/)Gemfile$/);
@@ -211,6 +297,20 @@ export function detectRunProfile(files: Readonly<Record<string, string>>): RunPr
   if (gomod.length) {
     const m = shallowest(gomod);
     return simpleProfile('go', m, files, { install: ['go', 'mod', 'download'], build: ['go', 'build', './...'], test: ['go', 'test', './...'], start: ['go', 'run', '.'], port: 8080, services: [], notes: [`Go module from ${m}. Confirm the port.`] });
+  }
+  // Nothing to build or run: plain pages, served as files.
+  const index = find(/(^|\/)index\.html?$/i);
+  if (index.length) {
+    const m = shallowest(index);
+    return simpleProfile('static', m, files, {
+      install: [],
+      build: [],
+      test: [],
+      start: ['python', '-m', 'http.server', '8000', '--bind', '0.0.0.0'],
+      port: 8000,
+      services: [],
+      notes: [`Static site from ${m}: the folder is served as files, nothing runs on the server side.`],
+    });
   }
   return null;
 }

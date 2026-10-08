@@ -76,6 +76,7 @@ npm run typecheck
 npm run test:scan
 npm run test:remediation
 npm run test:core
+npm run test:api-client     # the API client: sends, collections, import and export, runs (apps/api)
 npm run site:check          # marketing site bytes must match site-review/site-manifest.json
 npm run lab:test            # .NET security lab
 ```

@@ -1,15 +1,16 @@
 # Search, fix and proof: measured accuracy
 
-Run on 2026-10-04 against labels written by reading the code (benchmarks/corpus/manifest.json).
+Run on 2026-10-05 against labels written by reading the code (benchmarks/corpus/manifest.json).
 Static proof only: containers are not used here, so this is what every machine can reproduce.
 
 ## 1. Do the words people type reach the right kind?
 
-42 of 42 shipped search words reach the labelled kind (100.0%).
+43 of 43 shipped search words reach the labelled kind (100.0%).
 
 Every word reached its kind.
 
 Words that honestly mean more than one kind:
+- "client side" means CWE-79 and CWE-942 and CWE-1021, and the search shows both
 - "rce" means CWE-78 and CWE-94, and the search shows both
 
 ## 2. Is the vulnerability found at the labelled file and line?

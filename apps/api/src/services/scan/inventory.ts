@@ -136,6 +136,9 @@ const VENDORED_SEGMENTS = new Set([
   'Pods',
 ]);
 
+/** A folder NuGet restores a package into, under packages/: `<Id>.<version>`, such as `Newtonsoft.Json.12.0.2`. */
+const NUGET_PACKAGE = /^[A-Za-z_][\w.-]*?\.\d+\.\d+(?:\.\d+){0,2}(?:-[0-9A-Za-z.-]+)?$/;
+
 /** Extensions that are never text, so they are skipped without being opened. */
 const BINARY_EXTENSIONS = new Set([
   '.png', '.jpg', '.jpeg', '.gif', '.bmp', '.ico', '.webp', '.svgz', '.pdf',
@@ -193,7 +196,12 @@ export function isVendored(relPath: string): boolean {
   const name = segments[segments.length - 1];
   if (/\.min\.(js|css)$/i.test(name) || /\.(js|css)\.map$/i.test(name)) return true;
   for (let i = 0; i < segments.length - 1; i++) {
-    if (VENDORED_SEGMENTS.has(segments[i])) return true;
+    if (VENDORED_SEGMENTS.has(segments[i])) {
+      // A NuGet package's build/ is not build output: it holds the .props and .targets files the
+      // project file imports, and MSBuild refuses to build the project without them.
+      if (segments[i] === 'build' && i >= 2 && segments[i - 2].toLowerCase() === 'packages' && NUGET_PACKAGE.test(segments[i - 1])) continue;
+      return true;
+    }
     // .NET build output sits in bin/Debug and bin/Release; a Rails bin/ holds source scripts.
     if (segments[i] === 'bin' && /^(debug|release)$/i.test(segments[i + 1] ?? '')) return true;
   }

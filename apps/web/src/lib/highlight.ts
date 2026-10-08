@@ -20,6 +20,7 @@ const GRAMMAR: Record<Language, string | null> = {
   cs: 'csharp',
   html: 'markup',
   cshtml: 'cshtml',
+  json: 'json',
   other: null,
 };
 

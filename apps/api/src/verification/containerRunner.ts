@@ -243,6 +243,11 @@ export class ContainerSession {
     return `${this.name}-work`;
   }
 
+  /** Where the working copy is mounted: /work, or where the image serves from (Apache: /var/www/html). */
+  private get mountPath(): string {
+    return this.profile.mountPath ?? '/work';
+  }
+
   private baseArgs(network: 'registry' | 'none' | string): string[] {
     const args = [
       '--cap-drop=ALL',
@@ -252,9 +257,9 @@ export class ContainerSession {
       ...(this.support.memory ? [`--memory=${this.limits.memory}`] : []),
       ...(this.support.cpus ? [`--cpus=${this.limits.cpus}`] : []),
       '-v',
-      `${this.volume}:/work`,
+      `${this.volume}:${this.mountPath}`,
       '-w',
-      this.profile.workdir === '.' ? '/work' : `/work/${this.profile.workdir}`,
+      this.profile.workdir === '.' ? this.mountPath : `${this.mountPath}/${this.profile.workdir}`,
     ];
     if (network === 'none') args.push('--network=none');
     else if (network !== 'registry') args.push(`--network=${network}`);
@@ -295,7 +300,7 @@ export class ContainerSession {
     this.madeVolume = true;
     const copied = await this.exec(
       this.engine.cli,
-      ['run', '--rm', '--network=none', '--security-opt=no-new-privileges', '-v', `${this.hostDir}:/src:ro`, '-v', `${this.volume}:/work`, this.profile.image, 'cp', '-a', '/src/.', '/work/'],
+      ['run', '--rm', '--network=none', '--security-opt=no-new-privileges', '-v', `${this.hostDir}:/src:ro`, '-v', `${this.volume}:${this.mountPath}`, this.profile.image, 'cp', '-a', '/src/.', `${this.mountPath}/`],
       { timeoutMs: this.limits.installMs }
     );
     return copied.exitCode === 0
@@ -335,7 +340,7 @@ export class ContainerSession {
       const id = `${this.name}-${service.name}`;
       const s = await this.exec(
         this.engine.cli,
-        ['run', '-d', '--name', id, '--network', this.name, '--network-alias', service.name, ...(this.support.memory ? [`--memory=${this.limits.memory}`] : []), '--security-opt=no-new-privileges', ...serviceEnv(service.name), service.image],
+        ['run', '-d', '--name', id, '--network', this.name, '--network-alias', service.name, ...(this.support.memory ? [`--memory=${this.limits.memory}`] : []), '--security-opt=no-new-privileges', ...serviceEnv(service.name, service.image), service.image],
         { timeoutMs: this.limits.startMs }
       );
       if (s.exitCode !== 0) {
@@ -388,8 +393,10 @@ export class ContainerSession {
 }
 
 /** Throwaway credentials for a service container, matching the connection strings in runProfile.ts. */
-function serviceEnv(name: string): string[] {
+function serviceEnv(name: string, image = ''): string[] {
   if (name === 'postgres') return ['-e', 'POSTGRES_PASSWORD=postgres', '-e', 'POSTGRES_DB=app'];
+  // MariaDB reads the MYSQL_* names too; its own names are set as well so a newer image never asks.
+  if (name === 'mysql' && /mariadb/i.test(image)) return ['-e', 'MARIADB_ROOT_PASSWORD=root', '-e', 'MARIADB_DATABASE=app', '-e', 'MYSQL_ROOT_PASSWORD=root', '-e', 'MYSQL_DATABASE=app'];
   if (name === 'mysql') return ['-e', 'MYSQL_ROOT_PASSWORD=root', '-e', 'MYSQL_DATABASE=app'];
   return [];
 }

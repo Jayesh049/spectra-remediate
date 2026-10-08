@@ -28,10 +28,15 @@ export function loggerOptions() {
     // The body can hold source code, so only its shape is ever logged.
     serializers: {
       req(req: FastifyRequest) {
-        return { method: req.method, url: req.url, id: req.id };
+        return { method: req.method, url: redactQueryToken(req.url), id: req.id };
       },
     },
   };
+}
+
+/** A token in a query string (the Live stream passes the session token there, as EventSource cannot send a header) never reaches the log. */
+export function redactQueryToken(url: string): string {
+  return url.replace(/([?&](?:token|access_token)=)[^&#]*/gi, '$1[redacted]');
 }
 
 export function moduleOf(url: string): string {
@@ -45,7 +50,7 @@ export function requestLogFields(req: FastifyRequest, reply: FastifyReply) {
     requestId: req.id,
     module: moduleOf(req.url),
     method: req.method,
-    route: (req.routeOptions?.url as string | undefined) ?? req.url,
+    route: (req.routeOptions?.url as string | undefined) ?? redactQueryToken(req.url),
     status: reply.statusCode,
     durationMs: Math.round(reply.elapsedTime),
     tenantId: user?.tenantId ?? null,

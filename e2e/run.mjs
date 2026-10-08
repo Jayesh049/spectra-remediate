@@ -44,6 +44,8 @@ const env = {
   // would make the result depend on whether an engine happens to be installed. The real engine is
   // exercised by apps/api/test/container-live.test.ts (npm run test:containers).
   SPECTRA_CONTAINERS: 'off',
+  // Nor under IIS Express on this computer: apps/api/test/iis-live.test.ts (npm run test:iis) does that.
+  SPECTRA_HOST_RUN: 'off',
   NEXT_DIST_DIR: DIST_DIR,
   NEXT_PUBLIC_API_URL: `http://localhost:${API_PORT}`,
   NEXT_TELEMETRY_DISABLED: '1',
@@ -117,7 +119,8 @@ async function resetDatabase() {
   await client.connect();
   try {
     await client.query(`DROP DATABASE IF EXISTS ${DATABASE} WITH (FORCE)`);
-    await client.query(`CREATE DATABASE ${DATABASE}`);
+    // UTF-8 like the hosted database: a cluster made with a Windows locale would otherwise default to WIN1252.
+    await client.query(`CREATE DATABASE ${DATABASE} ENCODING 'UTF8' LC_COLLATE 'C' LC_CTYPE 'C' TEMPLATE template0`);
   } finally {
     await client.end();
   }
@@ -154,6 +157,8 @@ async function main() {
   // full MITRE file, so a run needs no download and the words it understands never move.
   log('vulnerability catalogue: fixture');
   run(process.execPath, ['--import', 'tsx', 'src/services/catalogue/cli.ts', '--file', 'test/fixtures/catalogue/cwe-sample.xml'], api);
+  // The configuration weaknesses security audits report (error pages, headers, HTTP methods, CORS).
+  run(process.execPath, ['--import', 'tsx', 'src/services/catalogue/cli.ts', '--file', 'test/fixtures/catalogue/cwe-config-sample.xml'], api);
 
   const nextBin = path.join(web, 'node_modules', 'next', 'dist', 'bin', 'next');
   const buildId = path.join(web, DIST_DIR, 'BUILD_ID');

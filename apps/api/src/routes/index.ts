@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply } from 'fastify';
 import { ingestZipFile, removeTree, uploadStagingDir } from '../services/ingest';
 import { UnsafeArchiveError } from '../services/scan/limits';
 import { receiveUpload, uploadCapacity, UploadRefused } from '../services/uploadIntake';
@@ -21,6 +21,20 @@ import {
 } from '../services/github';
 import { serializeBundle, serializeFinding, serializeProject } from '../serializers';
 import { rescoreProject } from '../services/risk/service';
+import { deleteProject, freeProjectSpace, removalSummary, RemovalError } from '../services/projects/removal';
+import { hostRunSetting, setHostRun } from '../services/projects/hostRun';
+import { ProjectWorkspace } from '../services/remediation/workspace';
+import { findIisTools, frameworkWebApp } from '../verification/iisExpressRunner';
+
+/** A removal refusal is an answer the console shows; anything else stays a server error. */
+async function handleRemoval(reply: FastifyReply, fn: () => Promise<unknown>) {
+  try {
+    return await fn();
+  } catch (error) {
+    if (error instanceof RemovalError) return reply.code(error.status).send({ error: error.message, code: error.code });
+    throw error;
+  }
+}
 
 export async function registerRoutes(app: FastifyInstance) {
   app.get('/health', async () => ({ ok: true, service: 'aisecurity-api' }));
@@ -80,6 +94,59 @@ export async function registerRoutes(app: FastifyInstance) {
     if (!row) return reply.code(404).send({ error: 'Not found' });
     return { project: serializeProject(row) };
   });
+
+  // What clearing out this project would take with it. Reads only.
+  app.get('/projects/:id/removal', { preHandler: [app.authenticate] }, async (req, reply) =>
+    handleRemoval(reply, async () => ({ removal: await removalSummary(req.user.tenantId, (req.params as { id: string }).id) }))
+  );
+
+  // Remove the uploaded files, keep the findings and the history.
+  app.post('/projects/:id/free-space', { preHandler: [app.authenticate, app.authorize('project.delete')] }, async (req, reply) =>
+    handleRemoval(reply, async () => {
+      const { id } = req.params as { id: string };
+      const body = (req.body ?? {}) as { confirm?: unknown };
+      const { summary, freedBytes } = await freeProjectSpace(req.user.tenantId, id, req.user.id, body.confirm);
+      return { freed: { bytes: freedBytes, files: summary.files.count }, findingsKept: summary.records.findings };
+    })
+  );
+
+  // Remove the project and everything that belongs to it. This cannot be undone.
+  app.delete('/projects/:id', { preHandler: [app.authenticate, app.authorize('project.delete')] }, async (req, reply) =>
+    handleRemoval(reply, async () => {
+      const { id } = req.params as { id: string };
+      const body = (req.body ?? {}) as { confirm?: unknown };
+      return { deleted: await deleteProject(req.user.tenantId, id, req.user.id, body.confirm) };
+    })
+  );
+
+  // Whether SPECTRA may run this project's Windows application here (IIS Express), and whether it can.
+  app.get('/projects/:id/host-run', { preHandler: [app.authenticate] }, async (req, reply) =>
+    handleRemoval(reply, async () => {
+      const { id } = req.params as { id: string };
+      await removalSummary(req.user.tenantId, id); // 404 for a project that is not this tenant's
+      const files = new ProjectWorkspace(req.user.tenantId, id).hasSource() ? new ProjectWorkspace(req.user.tenantId, id).readSources() : {};
+      const app = frameworkWebApp(files);
+      const tools = app ? await findIisTools() : null;
+      return {
+        hostRun: {
+          ...(await hostRunSetting(req.user.tenantId, id)),
+          applies: Boolean(app),
+          tools: tools ? { iisExpress: Boolean(tools.iisExpress), msbuild: Boolean(tools.msbuild), missing: tools.missing } : null,
+        },
+      };
+    })
+  );
+
+  // Allow or stop it. Owners and admins only, and written to the audit log.
+  app.put('/projects/:id/host-run', { preHandler: [app.authenticate, app.authorize('project.host_run')] }, async (req, reply) =>
+    handleRemoval(reply, async () => {
+      const { id } = req.params as { id: string };
+      const body = (req.body ?? {}) as { allow?: unknown };
+      if (typeof body.allow !== 'boolean') return reply.code(400).send({ error: 'Send { "allow": true } or { "allow": false }.', code: 'ALLOW_REQUIRED' });
+      await removalSummary(req.user.tenantId, id);
+      return { hostRun: await setHostRun(req.user.tenantId, id, req.user.id, body.allow) };
+    })
+  );
 
   app.get('/projects/:id/remediation-graph', { preHandler: [app.authenticate] }, async (req, reply) => {
     const { id } = req.params as { id: string };
@@ -203,7 +270,8 @@ export async function registerRoutes(app: FastifyInstance) {
   /** How big an upload the server can take now (limit and disk). The console asks before sending. */
   app.get('/uploads/capacity', { preHandler: [app.authenticate] }, async () => uploadCapacity());
 
-  app.post('/projects/upload', { preHandler: [app.authenticate] }, async (req, reply) => {
+  // Creating a project needs project.write and running a scan needs scan.run, as on /security/projects/:id/scan (8 Oct 2026: a viewer could do both).
+  app.post('/projects/upload', { preHandler: [app.authenticate, app.authorize('project.write')] }, async (req, reply) => {
     // Streamed to disk as it arrives (up to 10 GB), then unpacked by the hardened extractor. Shared
     // with the remediation workflow so both uploads behave identically.
     const staging = uploadStagingDir(req.user.tenantId);
@@ -226,7 +294,7 @@ export async function registerRoutes(app: FastifyInstance) {
     }
   });
 
-  app.post('/projects/:id/scan', { preHandler: [app.authenticate] }, async (req, reply) => {
+  app.post('/projects/:id/scan', { preHandler: [app.authenticate, app.authorize('scan.run')] }, async (req, reply) => {
     const { id } = req.params as { id: string };
     const project = await q1(`SELECT * FROM projects WHERE id = $1 AND tenant_id = $2`, [id, req.user.tenantId]) as any;
     if (!project) return reply.code(404).send({ error: 'Not found' });
@@ -673,11 +741,12 @@ export async function registerRoutes(app: FastifyInstance) {
     return { project: serializeProject(await q1(`SELECT * FROM projects WHERE id = $1`, [id])), rescored };
   });
 
-  app.get('/audit', { preHandler: [app.authenticate] }, async (req) => {
+  // The audit log is for roles with audit.read (owner, admin, security analyst), as the roles matrix says.
+  app.get('/audit', { preHandler: [app.authenticate, app.authorize('audit.read')] }, async (req) => {
     return { events: await listAudit(req.user.tenantId) };
   });
 
-  app.get('/audit/export', { preHandler: [app.authenticate] }, async (req, reply) => {
+  app.get('/audit/export', { preHandler: [app.authenticate, app.authorize('audit.read')] }, async (req, reply) => {
     const events = await listAudit(req.user.tenantId, 5000);
     const format = (req.query as { format?: string }).format || 'json';
     if (format === 'csv') {

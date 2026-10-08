@@ -10,6 +10,12 @@ export type Role = (typeof ROLES)[number];
 export const CAPABILITIES = [
   'project.read',
   'project.write',
+  // Removing an upload, or a whole project with its findings and history, cannot be undone, so it is
+  // its own capability rather than part of project.write.
+  'project.delete',
+  // Running an uploaded Windows application on the computer SPECTRA runs on (IIS Express) is a
+  // decision about that computer, so it is its own capability too.
+  'project.host_run',
   'finding.read',
   'finding.write',
   'scan.run',
@@ -17,6 +23,9 @@ export const CAPABILITIES = [
   'audit.read',
   'token.manage',
   'tenant.manage',
+  // Authorising a host outside this computer for the API client to send requests to is a statement
+  // that the tenant owns it, made for everyone in the tenant, so it is its own capability.
+  'target.authorize',
 ] as const;
 export type Capability = (typeof CAPABILITIES)[number];
 
@@ -27,12 +36,15 @@ const MATRIX: Record<Role, Capability[]> = {
   admin: [
     'project.read',
     'project.write',
+    'project.delete',
+    'project.host_run',
     'finding.read',
     'finding.write',
     'scan.run',
     'remediation.run',
     'audit.read',
     'token.manage',
+    'target.authorize',
   ],
   security_analyst: [
     'project.read',

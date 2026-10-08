@@ -34,10 +34,56 @@ export function registerTenantScope(app: FastifyInstance) {
     const handler = route.handler as unknown as (this: FastifyInstance, req: FastifyRequest, reply: FastifyReply) => unknown;
     if (typeof handler !== 'function') return;
 
-    route.handler = function (this: FastifyInstance, req: FastifyRequest, reply: FastifyReply) {
+    route.handler = async function (this: FastifyInstance, req: FastifyRequest, reply: FastifyReply) {
       const user = req.user as { id?: string; tenantId?: string } | undefined;
       if (!user?.tenantId) return handler.call(this, req, reply);
-      return withTenant(user.tenantId, user.id ?? null, async () => handler.call(this, req, reply));
+      const answer = holdUntilCommitted(reply);
+      let result: unknown;
+      try {
+        result = await withTenant(user.tenantId, user.id ?? null, async () => handler.call(this, req, reply));
+      } catch (error) {
+        // The work was rolled back, so an answer the handler had already given would be untrue.
+        answer.drop();
+        throw error;
+      }
+      return answer.release(result);
     } as typeof route.handler;
   });
+}
+
+/**
+ * A handler that calls `reply.send()` inside the transaction would otherwise answer before COMMIT,
+ * and a caller who asks again straight away could be told that what it just created does not exist
+ * (5 Oct 2026: an upload answered 201, the next request got 404). The answer is held and sent once
+ * the transaction has committed. The first answer wins, as it does in Fastify itself.
+ *
+ * A Fastify reply is thenable: awaiting it, or returning it from an async handler, waits until the
+ * response has been written. While the answer is held that would wait forever, because the response
+ * is written only after the commit and the commit only happens once the handler returns. So while
+ * the answer is held, waiting on the reply resolves at once.
+ */
+function holdUntilCommitted(reply: FastifyReply) {
+  const send = reply.send;
+  const thenable = reply as unknown as { then?: (fulfilled?: () => void) => void };
+  let held: { payload: unknown } | null = null;
+  reply.send = function (payload?: unknown) {
+    held ??= { payload };
+    return reply;
+  } as FastifyReply['send'];
+  thenable.then = (fulfilled) => fulfilled?.();
+  const restore = () => {
+    reply.send = send;
+    delete thenable.then;
+  };
+  return {
+    drop() {
+      restore();
+    },
+    release(result: unknown) {
+      restore();
+      if (!held) return result;
+      send.call(reply, held.payload);
+      return reply;
+    },
+  };
 }

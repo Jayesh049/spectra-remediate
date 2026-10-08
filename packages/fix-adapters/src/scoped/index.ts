@@ -21,3 +21,4 @@ export { composeFile, declares, helperAnchor, type ComposeInput, type ComposeRes
 export { filePatch, type FilePatch, type PatchHunk } from './patch';
 export { StrategyRegistry, createDefaultRegistry, rankStrategies } from './registry';
 export { ScopedFixEngine, checkAlone, type ProposeOptions } from './engine';
+export { activeXml, findElement, deepestSection, type XmlElement } from './strategies/xmlEdit';

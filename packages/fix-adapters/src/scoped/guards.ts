@@ -98,11 +98,13 @@ export const parseGuard: FileGuard = {
         : fail('parse', 'the fix would change bracket balance');
     }
     if (language === 'config') {
-      // A configuration fix changes an attribute value, never the markup around it. The caller
-      // checks the fixed file is still well-formed XML with a real parser.
-      return markupCounts(original) === markupCounts(fixed)
-        ? pass('parse')
-        : fail('parse', 'the fix would change the XML markup, not only a setting');
+      // A configuration fix changes an attribute value, never the markup around it; or, for a
+      // protection that is missing, it only adds: new balanced elements, new attributes on an
+      // element, or children inside an element that had none. Every existing tag stays as it was.
+      // The caller still checks the fixed file is well-formed XML with a real parser.
+      if (markupCounts(original) === markupCounts(fixed)) return pass('parse');
+      const additive = onlyAddsMarkup(original, fixed);
+      return additive === null ? pass('parse') : fail('parse', `the fix would change the XML markup, not only add to it: ${additive}`);
     }
     return pass('parse');
   },
@@ -153,6 +155,68 @@ function syntaxErrors(text: string, language: 'js' | 'jsx' | 'ts' | 'tsx'): numb
 }
 
 /** How many of each markup character an XML file has: tags, and the quotes around attribute values. */
+const TAG = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<[^>]*>/g;
+
+const START_TAG = /^<([\w:.-]+)((?:\s+[\w:.-]+\s*=\s*(?:"[^"<>]*"|'[^'<>]*'))*)\s*(\/?)>$/;
+
+/** The element name, attribute names in order, and whether the start tag closes itself. */
+function startTag(tag: string): { name: string; attributes: string[]; selfClosing: boolean } | null {
+  const m = START_TAG.exec(tag);
+  if (!m) return null;
+  return { name: m[1], attributes: [...m[2].matchAll(/([\w:.-]+)\s*=/g)].map((a) => a[1].toLowerCase()), selfClosing: m[3] === '/' };
+}
+
+/**
+ * How a fixed tag relates to the original one it stands for, or null when it does not: the same
+ * element keeps every attribute it had (a value may change, as a setting fix does), may gain new
+ * ones, and a self-closing element may be opened to take children ("<a />" became "<a>").
+ */
+function tagRelation(orig: string, next: string): 'same' | 'extended' | 'opened' | null {
+  if (orig === next) return 'same';
+  const a = startTag(orig);
+  const b = startTag(next);
+  if (!a || !b || a.name !== b.name) return null;
+  let at = 0;
+  for (const attribute of a.attributes) {
+    at = b.attributes.indexOf(attribute, at);
+    if (at < 0) return null;
+    at += 1;
+  }
+  if (a.selfClosing === b.selfClosing) return 'extended';
+  return a.selfClosing && !b.selfClosing ? 'opened' : null;
+}
+
+const tagName = (tag: string) => /^<\/?([\w:.-]+)/.exec(tag)?.[1]?.toLowerCase() ?? '';
+
+/**
+ * Null when `fixed` keeps every tag of `original` in order (unchanged, given attributes, or opened)
+ * and every tag it adds belongs to a balanced element; otherwise what broke the rule.
+ */
+function onlyAddsMarkup(original: string, fixed: string): string | null {
+  const before = original.match(TAG) ?? [];
+  const after = fixed.match(TAG) ?? [];
+  const stack: string[] = [];
+  let i = 0;
+  for (const tag of after) {
+    const relation = i < before.length ? tagRelation(before[i], tag) : null;
+    if (relation) {
+      if (relation === 'opened') stack.push(tagName(tag));
+      i += 1;
+      continue;
+    }
+    // An added tag: comments and self-closing elements stand alone; others must pair up.
+    if (tag.startsWith('<!--') || tag.startsWith('<?') || /\/>$/.test(tag)) continue;
+    if (tag.startsWith('</')) {
+      if (stack.pop() !== tagName(tag)) return `${tag} closes an element the fix did not open`;
+    } else {
+      stack.push(tagName(tag));
+    }
+  }
+  if (i < before.length) return `${before[i]} was changed or removed`;
+  if (stack.length) return `<${stack[stack.length - 1]}> is opened and never closed`;
+  return null;
+}
+
 function markupCounts(text: string): string {
   const count = (ch: string) => text.split(ch).length - 1;
   return ['<', '>', '"', "'", '='].map(count).join(',');

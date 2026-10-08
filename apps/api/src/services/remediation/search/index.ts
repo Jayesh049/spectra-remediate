@@ -29,6 +29,10 @@ export interface ProjectResult {
   package: RankedCandidate['package'] | null;
   score: number;
   reasons: string[];
+  /** The kind of vulnerability asked for, by CWE id or by name. */
+  kindMatch: boolean;
+  /** The kind the words named, which is narrower than a CWE list. */
+  namedMatch: boolean;
   location: LocationCheck;
   fix: Fixability;
   /** The scanner's own advice for this finding, when it gave one. */
@@ -71,7 +75,7 @@ export async function searchSession(
   const version = (await catalogueVersion())?.version ?? null;
 
   // What the words name in the catalogue: exact matches when there are any, else the best three.
-  const matches = parsed.words ? await searchCatalogue(parsed.words, 10) : [];
+  const matches = parsed.words ? await searchCatalogue(parsed.words, 10, parsed.phrase) : [];
   const exact = matches.filter((m) => m.rank >= EXACT);
   const namedEntries = (exact.length ? exact : matches.slice(0, 3)).map((m) => m.entry);
   const askedEntries = await getEntries(parsed.cweIds);
@@ -106,6 +110,8 @@ export async function searchSession(
       package: r.package ?? null,
       score: r.score,
       reasons: r.reasons,
+      kindMatch: r.kindMatch,
+      namedMatch: r.namedMatch,
       location: fixableHit ? locateFixable(reader, fixableHit.record) : locateScanFinding(reader, scanHit!.evidence),
       fix: fixableHit ? fixabilityOfFixable(fixableHit.record.vulnClass) : fixabilityOfScan({ kind: scanHit!.evidence.kind, ruleId: scanHit!.evidence.ruleId, package: r.package ?? null }),
       remediation: scanHit?.remediation || null,
@@ -145,8 +151,9 @@ export async function searchSession(
 /** The query as SPECTRA read it, in words, so a surprising result can be explained. */
 function understood(parsed: ParsedQuery, asked: readonly CatalogueEntryRow[], named: readonly CatalogueEntryRow[]): string[] {
   const out: string[] = [];
+  if (parsed.checklist) out.push('an OWASP testing checklist category, read as the weaknesses it tests for');
   for (const id of parsed.cweIds) out.push(`CWE-${id}${asked.find((e) => e.cweId === id) ? `: ${shortName(asked.find((e) => e.cweId === id)!.name)}` : ''}`);
-  for (const e of named) out.push(`"${parsed.words}" means CWE-${e.cweId}: ${shortName(e.name)}`);
+  for (const e of named) out.push(`"${parsed.phrase || parsed.words}" means CWE-${e.cweId}: ${shortName(e.name)}`);
   for (const id of parsed.advisoryIds) out.push(`advisory ${id}`);
   for (const at of parsed.fileLines) out.push(`${at.path} line ${at.line === at.endLine ? at.line : `${at.line}-${at.endLine}`}`);
   for (const p of parsed.paths) out.push(`file or folder "${p}"`);

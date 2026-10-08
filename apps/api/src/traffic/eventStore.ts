@@ -62,8 +62,8 @@ export async function recordExchange(event: TrafficEvent, options: { persist?: b
 
   const { request, response } = event;
   await exec(
-    `INSERT INTO traffic_events (id, tenant_id, project_id, application_id, observed_at, source, method, scheme, host, port, path, route_template, status_code, duration_ms, endpoint_id, request, response)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16::jsonb,$17::jsonb)
+    `INSERT INTO traffic_events (id, tenant_id, project_id, application_id, observed_at, source, method, scheme, host, port, path, route_template, status_code, duration_ms, endpoint_id, request, response, test_traffic)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16::jsonb,$17::jsonb,$18)
      ON CONFLICT (id) DO NOTHING`,
     [
       event.id,
@@ -83,6 +83,7 @@ export async function recordExchange(event: TrafficEvent, options: { persist?: b
       event.endpointId,
       JSON.stringify(stripForStorage(request)),
       JSON.stringify(response ?? {}),
+      request.testTraffic ? 1 : 0,
     ]
   );
 }
@@ -131,11 +132,12 @@ export async function listTraffic(tenantId: string, projectId: string, limit = 1
 export async function saveEndpoints(tenantId: string, projectId: string, endpoints: readonly Endpoint[]): Promise<void> {
   for (const e of endpoints) {
     await exec(
-      `INSERT INTO endpoints (id, tenant_id, project_id, application_id, host, method, route_template, discovered_by, handler, authentication, authz, hit_count, status_codes, first_seen_at, last_seen_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10,$11::jsonb,$12,$13::jsonb,$14,$15)
+      `INSERT INTO endpoints (id, tenant_id, project_id, application_id, host, method, route_template, discovered_by, handler, authentication, authz, hit_count, status_codes, first_seen_at, last_seen_at, test_hit_count)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10,$11::jsonb,$12,$13::jsonb,$14,$15,$16)
        ON CONFLICT (tenant_id, project_id, application_id, host, method, route_template) DO UPDATE
          SET discovered_by = excluded.discovered_by, handler = excluded.handler, authentication = excluded.authentication,
-             authz = excluded.authz, hit_count = excluded.hit_count, status_codes = excluded.status_codes, last_seen_at = excluded.last_seen_at`,
+             authz = excluded.authz, hit_count = excluded.hit_count, status_codes = excluded.status_codes, last_seen_at = excluded.last_seen_at,
+             test_hit_count = excluded.test_hit_count`,
       [
         e.id,
         tenantId,
@@ -152,6 +154,7 @@ export async function saveEndpoints(tenantId: string, projectId: string, endpoin
         JSON.stringify(e.statusCodes ?? {}),
         e.firstSeenAt,
         e.lastSeenAt,
+        e.testHitCount ?? 0,
       ]
     );
     // The row that won the conflict may carry an older id; parameters attach to whichever id is stored.
@@ -214,6 +217,7 @@ export async function loadEndpoints(tenantId: string, projectId: string): Promis
         lastSeenAt: p.last_seen_at,
       })),
     hitCount: r.hit_count,
+    ...(Number(r.test_hit_count) > 0 ? { testHitCount: Number(r.test_hit_count) } : {}),
     firstSeenAt: r.first_seen_at,
     lastSeenAt: r.last_seen_at,
     statusCodes: r.status_codes ?? {},

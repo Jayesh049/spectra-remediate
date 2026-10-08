@@ -41,7 +41,8 @@ export async function prepareDatabase(): Promise<void> {
   await admin.connect();
   try {
     const { rows } = await admin.query('SELECT 1 FROM pg_database WHERE datname = $1', [database]);
-    if (!rows.length) await admin.query(`CREATE DATABASE "${database}"`);
+    // UTF-8 like the hosted database: a cluster made with a Windows locale would otherwise default to WIN1252.
+    if (!rows.length) await admin.query(`CREATE DATABASE "${database}" ENCODING 'UTF8' LC_COLLATE 'C' LC_CTYPE 'C' TEMPLATE template0`);
   } finally {
     await admin.end();
   }

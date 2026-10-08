@@ -30,6 +30,7 @@ import {
   normalizeObserverEvent,
   pathParameters,
   redactHeaders,
+  rewriteLocation,
   sessionFrom,
   summariseBody,
   type RawExchange,
@@ -675,5 +676,52 @@ describe('T-RT-3f the engine, the store and the routes', () => {
     assert.match(frames, /event: traffic[\s\S]*\/api\/ping/);
     const unauthenticated = await new Promise<number>((resolve) => http.get({ host: '127.0.0.1', port, path: '/live/stream' }, (res) => resolve(res.statusCode!)));
     assert.equal(unauthenticated, 401);
+  });
+});
+
+// ------------------------------------------------------------------ redirects through a proxy in front of a running copy (7 Oct 2026)
+
+describe('T-RT-3g rewriting Location for a running copy', () => {
+  test('an absolute redirect to the upstream itself is pointed at the proxy; everything else is left alone', () => {
+    const upstream = new URL('http://localhost:5001');
+    const proxy = 'http://127.0.0.1:61000';
+    assert.equal(rewriteLocation('http://localhost:5001/Account/Login?ReturnUrl=%2F', upstream, proxy), 'http://127.0.0.1:61000/Account/Login?ReturnUrl=%2F');
+    assert.equal(rewriteLocation('http://127.0.0.1:5001/home#top', upstream, proxy), 'http://127.0.0.1:61000/home#top', 'any loopback name on the same port is the upstream');
+    assert.equal(rewriteLocation('/relative/path', upstream, proxy), '/relative/path');
+    assert.equal(rewriteLocation('http://localhost:5002/other', upstream, proxy), 'http://localhost:5002/other', 'another port is another app');
+    assert.equal(rewriteLocation('https://accounts.example.com/signin', upstream, proxy), 'https://accounts.example.com/signin');
+    assert.equal(rewriteLocation('not a url', upstream, proxy), 'not a url');
+  });
+
+  test('the proxy rewrites only when asked', async () => {
+    const upstream = http.createServer((req, res) => {
+      res.writeHead(302, { location: `http://127.0.0.1:${(upstream.address() as AddressInfo).port}/landed` });
+      res.end();
+    });
+    await new Promise<void>((resolve) => upstream.listen(0, '127.0.0.1', () => resolve()));
+    const upstreamPort = (upstream.address() as AddressInfo).port;
+    const follow = async (rewrite: boolean) => {
+      const proxy = new ReverseProxy({ upstream: `http://127.0.0.1:${upstreamPort}`, onExchange: () => undefined, rewriteLocation: rewrite });
+      const listen = await proxy.listen(0);
+      try {
+        return await new Promise<string>((resolve, reject) => {
+          http.get({ host: listen.host, port: listen.port, path: '/go' }, (res) => {
+            res.resume();
+            res.on('end', () => resolve(String(res.headers.location)));
+          }).on('error', reject);
+        }).then((location) => ({ location, proxyPort: listen.port }));
+      } finally {
+        await proxy.close();
+      }
+    };
+    try {
+      const plain = await follow(false);
+      assert.equal(plain.location, `http://127.0.0.1:${upstreamPort}/landed`, 'the observers pass redirects through');
+      const rewritten = await follow(true);
+      assert.equal(rewritten.location, `http://127.0.0.1:${rewritten.proxyPort}/landed`);
+    } finally {
+      upstream.closeAllConnections?.();
+      await new Promise<void>((resolve) => upstream.close(() => resolve()));
+    }
   });
 });
