@@ -57,7 +57,9 @@ export class SseHub {
     this.send(subscriber, { id: `hello-${id}`, type: 'hello', at: new Date().toISOString(), tenantId, summary: 'connected to the live feed' });
 
     const replay = Math.max(0, options.replay ?? 0);
-    if (replay > 0) for (const event of (this.recentByTenant.get(tenantId) ?? []).slice(-replay)) this.send(subscriber, event);
+    // The replay follows the same project rule as live publishing: a page for project B never sees project A's events.
+    const recent = (this.recentByTenant.get(tenantId) ?? []).filter((e) => !options.projectId || !e.projectId || e.projectId === options.projectId);
+    if (replay > 0) for (const event of recent.slice(-replay)) this.send(subscriber, event);
 
     response.on('drain', () => {
       subscriber.pending = 0;

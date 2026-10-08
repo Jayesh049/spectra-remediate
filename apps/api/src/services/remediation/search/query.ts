@@ -25,6 +25,13 @@ export interface ParsedQuery {
   severities: Severity[];
   /** What is left, for the catalogue and for title matching. Lower-cased, single spaces. */
   words: string;
+  /**
+   * The same words with only the testing-checklist filler taken out ("owasp", "testing"), so a
+   * phrase such as "configuration and deploy management" can still match a catalogue word exactly.
+   */
+  phrase: string;
+  /** The query names an OWASP testing checklist category, as security audit reports do. */
+  checklist: boolean;
   /** The individual words worth matching against a title. */
   terms: string[];
 }
@@ -42,7 +49,12 @@ const STOP = new Set([
   // "file upload", "file path injection"), and dropping them lost those searches.
 ]);
 
-const CWE = /\bcwe[\s-]?(\d{1,5})\b/gi;
+// Audit reports file each issue under an OWASP testing checklist category: "OWASP Error Handling
+// Testing". These words say where the auditor looked, not what was found.
+const CHECKLIST = new Set(['owasp', 'wstg', 'testing', 'checklist']);
+
+// "CWE-89", "cwe 89", "CWE89", and the lists audit trackers write: "CWE: 16, 200", "CWE-16/200".
+const CWE = /\bcwes?\s*[:#-]?\s*(\d{1,5}(?:\s*(?:,|\/|&|\band\b)\s*(?:cwe\s*[:#-]?\s*)?\d{1,5})*)\b/gi;
 const ADVISORY = /\b(CVE-\d{4}-\d{4,}|GHSA(?:-[23456789cfghjmpqrvwx]{4}){3}|(?:PYSEC|RUSTSEC|GO|OSV|MAL)-\d{4}-\d+)\b/gi;
 const FILE_LINE = /([\w@.\/\\-]*\.[A-Za-z0-9]{1,10}):(\d{1,7})(?:-(\d{1,7}))?\b/g;
 const SPECTRA_RULE = /\b(aise\.[a-z0-9._-]+[a-z0-9])/gi;
@@ -62,7 +74,9 @@ export function parseQuery(input: string, knownRuleIds: ReadonlySet<string> = ne
   };
 
   const cweIds: number[] = [];
-  take(CWE, (m) => cweIds.push(Number(m[1])));
+  take(CWE, (m) => {
+    for (const id of m[1].match(/\d{1,5}/g) ?? []) cweIds.push(Number(id));
+  });
   const advisoryIds: string[] = [];
   take(ADVISORY, (m) => advisoryIds.push(m[1].toUpperCase()));
   const fileLines: ParsedQuery['fileLines'] = [];
@@ -98,8 +112,8 @@ export function parseQuery(input: string, knownRuleIds: ReadonlySet<string> = ne
     kept.push(lower);
   }
 
-  const words = kept.join(' ').replace(/\s+/g, ' ').trim();
-  const terms = [...new Set(kept.map((w) => w.replace(/[^a-z0-9.$+#_-]/g, '')).filter((w) => w.length >= 3 && !STOP.has(w)))];
+  const meaningful = (w: string) => !STOP.has(w) && !CHECKLIST.has(w);
+  const terms = [...new Set(kept.map((w) => w.replace(/[^a-z0-9.$+#_-]/g, '')).filter((w) => w.length >= 3 && meaningful(w)))];
   return {
     text,
     cweIds: [...new Set(cweIds)],
@@ -108,7 +122,9 @@ export function parseQuery(input: string, knownRuleIds: ReadonlySet<string> = ne
     paths: [...new Set(paths)],
     ruleIds: [...new Set(ruleIds)],
     severities: [...new Set(severities)],
-    words: kept.filter((w) => !STOP.has(w)).join(' '),
+    words: kept.filter(meaningful).join(' '),
+    phrase: kept.filter((w) => !CHECKLIST.has(w)).join(' '),
+    checklist: kept.some((w) => w === 'owasp' || w === 'wstg'),
     terms,
   };
 }

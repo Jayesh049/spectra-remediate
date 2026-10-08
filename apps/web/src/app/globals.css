@@ -728,6 +728,232 @@ a {
   align-items: center;
 }
 
+/* Remediate: a reported issue with the tester's evidence. */
+.evidence {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--spectra-copper);
+  background: rgba(20, 18, 16, 0.6);
+}
+
+.evidence-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.evidence-head .h3 {
+  flex: 1;
+  min-width: 200px;
+  margin: 0;
+}
+
+.evidence-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0 16px;
+}
+
+.evidence-text {
+  width: 100%;
+  resize: vertical;
+  font: inherit;
+}
+
+.evidence-mono {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+
+.evidence-note {
+  font-size: 12px;
+}
+
+.evidence-sub {
+  font-size: 13.5px;
+  margin: 18px 0 8px;
+}
+
+.evidence-drop {
+  padding: 18px;
+  border: 1px dashed var(--spectra-border-strong);
+  text-align: center;
+  font-size: 13px;
+  color: var(--spectra-text-secondary);
+  cursor: pointer;
+}
+
+.evidence-drop:hover,
+.evidence-drop:focus-visible {
+  border-color: var(--spectra-copper);
+}
+
+.evidence-files {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.evidence-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.evidence-thumb {
+  display: block;
+  max-width: 220px;
+  max-height: 120px;
+  border: 1px solid var(--spectra-border);
+}
+
+.evidence-kind {
+  font-size: 12px;
+  padding: 3px 8px;
+  border: 1px solid var(--spectra-border);
+}
+
+.evidence-ocr {
+  flex-basis: 100%;
+  padding: 10px 12px;
+  border-left: 2px solid var(--spectra-amber);
+}
+
+.evidence-facts {
+  margin: 6px 0 8px;
+  padding-left: 18px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.evidence-located p {
+  margin: 0 0 6px;
+}
+
+.evidence-remove {
+  margin-top: 16px;
+  font-size: 13px;
+}
+
+.evidence-list {
+  margin-top: 8px;
+}
+
+/* Remediate: fix all findings of the chosen severities. */
+.fixall-severities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 12px 0;
+}
+
+.fixall-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.fixall-options {
+  margin: 4px 0 14px;
+  font-size: 13.5px;
+}
+
+.fixall-options summary,
+.fixall-group summary {
+  cursor: pointer;
+}
+
+.fixall-hostrun {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-left: 2px solid var(--spectra-amber);
+  font-size: 13.5px;
+}
+
+.fixall-hostrun p {
+  margin: 0 0 4px;
+}
+
+.fixall-result {
+  margin-top: 14px;
+}
+
+.fixall-counts {
+  font-size: 14px;
+}
+
+.fixall-group {
+  margin: 10px 0;
+}
+
+/* Remediate: clearing out old uploads. */
+.cleanup {
+  margin: 4px 0 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--spectra-border);
+}
+
+.cleanup-hint {
+  font-size: 13px;
+  margin: 4px 0 10px;
+}
+
+.cleanup-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cleanup-row {
+  padding: 8px 12px;
+  margin-bottom: 6px;
+  background: rgba(20, 18, 16, 0.6);
+  border: 1px solid var(--spectra-border);
+}
+
+.cleanup-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.cleanup-name {
+  flex: 1;
+  min-width: 160px;
+  overflow-wrap: anywhere;
+}
+
+.cleanup-date {
+  font-size: 12px;
+}
+
+.cleanup-panel {
+  margin-top: 10px;
+  font-size: 13.5px;
+}
+
+.cleanup-facts {
+  margin: 0 0 10px;
+}
+
+.cleanup-confirm p {
+  margin: 0 0 10px;
+}
+
+.cleanup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
 /* Remediate: find a vulnerability, fix it, and see the proof. */
 .vuln-search-form {
   display: flex;

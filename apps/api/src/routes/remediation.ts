@@ -9,6 +9,10 @@ import { WorkflowError } from '../services/remediation/errors';
 import { fixJobs, JOB_ID } from '../services/remediation/fixJobs';
 import { MAX_QUERY_LENGTH } from '../services/remediation/search/query';
 import { RemediationWorkflow, type DownloadTarget } from '../services/remediation/workflow';
+import { registerReportRoutes } from './reports';
+import { readFixOptions } from '../services/remediation/fixOptions';
+import { fixAllJobs } from '../services/remediation/fixAllJobs';
+import type { Severity as FixAllSeverity } from '../services/remediation/fixAll';
 
 const MAX_FEEDBACK_CHARS = 500;
 
@@ -115,8 +119,42 @@ export async function registerRemediationRoutes(
         if ((kind !== 'remediation' && kind !== 'scan') || typeof id !== 'string' || !id) {
           throw new WorkflowError(400, 'TARGET_REQUIRED', 'Name which finding to fix: { kind: "remediation" | "scan", id }.');
         }
-        return { job: await workflow.startFix(req.user.tenantId, req.user.id, req.params.id, { kind, id }) };
+        const options = readFixOptions((req.body as { options?: unknown } | undefined)?.options);
+        return { job: await workflow.startFix(req.user.tenantId, req.user.id, req.params.id, { kind, id }, options) };
       })
+  );
+
+  // Fix every finding of the chosen severities, then retest them together. Answers at once with a job.
+  app.post<{ Params: SessionParams; Body: { severities?: unknown; confirm?: unknown; options?: unknown } }>(
+    '/remediation/sessions/:id/fix-all',
+    { preHandler: [app.authenticate, app.authorize('remediation.run')] },
+    (req, reply) =>
+      handle(reply, async () => {
+        const body = (req.body ?? {}) as { severities?: unknown; confirm?: unknown; options?: unknown };
+        if (body.confirm !== true) throw new WorkflowError(400, 'CONFIRMATION_REQUIRED', 'Confirm that every finding of these severities should be fixed.');
+        const allowed = ['critical', 'high', 'medium', 'low', 'info'];
+        const severities = Array.isArray(body.severities) ? [...new Set(body.severities)] : [];
+        if (!severities.length || severities.some((s) => typeof s !== 'string' || !allowed.includes(s))) {
+          throw new WorkflowError(400, 'SEVERITIES_REQUIRED', `Choose the severities to fix: any of ${allowed.join(', ')}.`);
+        }
+        const options = readFixOptions(body.options);
+        return reply.code(202).send({ job: await workflow.startFixAll(req.user.tenantId, req.user.id, req.params.id, severities as FixAllSeverity[], options) });
+      })
+  );
+
+  app.get<{ Params: { jobId: string } }>(
+    '/remediation/fix-all/:jobId',
+    { preHandler: [app.authenticate], config: { noTenantScope: true } },
+    async (req, reply) => {
+      const job = JOB_ID.test(req.params.jobId) ? fixAllJobs.get(req.user.tenantId, req.user.id, req.params.jobId) : null;
+      if (!job) return reply.code(404).send({ error: 'No fix-all job with this id is known for you.', code: 'JOB_NOT_FOUND' });
+      return { job };
+    }
+  );
+
+  // The fixed files of a fix-all run, as a ZIP with SECURITY_CHANGES.md.
+  app.get<{ Params: SessionParams & { setId: string } }>('/remediation/sessions/:id/fix-sets/:setId/archive', auth, (req, reply) =>
+    handle(reply, async () => sendDownload(reply, await workflow.fixSetArchive(req.user.tenantId, req.params.id, req.params.setId)))
   );
 
   // How far a fix job has got, and its evidence when it is done. Read from memory, no database call.
@@ -189,6 +227,9 @@ export async function registerRemediationRoutes(
   app.get<{ Params: DeliveryParams }>('/remediation/deliveries/:deliveryId/changelog', auth, (req, reply) =>
     handle(reply, async () => sendDownload(reply, await workflow.deliveryArtifact(req.user.tenantId, req.user.id, req.params.deliveryId, 'changelog')))
   );
+
+  // Issues reported from outside the scan (an audit), with their evidence, found in this code.
+  registerReportRoutes(app, workflow);
 }
 
 async function handle(reply: FastifyReply, fn: () => unknown | Promise<unknown>) {

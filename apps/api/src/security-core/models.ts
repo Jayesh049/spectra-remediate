@@ -91,6 +91,11 @@ export interface HttpSecurityRequest {
   clientHash?: string;
   /** From the observer middleware, when present. */
   handler?: HandlerLocation;
+  /**
+   * SPECTRA sent this itself (the API client, or a person using the running copy through the proxy).
+   * It fills the endpoint map like any request, but never counts as an outside hit for exposure or risk.
+   */
+  testTraffic?: boolean;
 }
 
 export interface HandlerLocation {
@@ -137,7 +142,9 @@ export interface Endpoint {
   authentication: 'required' | 'anonymous' | 'unknown';
   authorization: AuthorizationRequirement;
   parameters: Parameter[];
+  /** Outside requests seen on the endpoint. SPECTRA's own test traffic is counted apart, in testHitCount. */
   hitCount: number;
+  testHitCount?: number;
   firstSeenAt: string;
   lastSeenAt: string;
   /** Status codes seen, for the exposure map. */

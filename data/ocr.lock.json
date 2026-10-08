@@ -1,0 +1,10 @@
+{
+  "source": "npm package @tesseract.js-data/eng (installed with the API, approved 5 Oct 2026)",
+  "package": "@tesseract.js-data/eng",
+  "version": "1.0.0",
+  "file": "4.0.0/eng.traineddata.gz",
+  "bytes": 10923060,
+  "sha256": "ed350f3752f81ee8f38769edc14d92d997dababe23b565c59879372cc46a2468",
+  "engine": "tesseract.js 7.0.0 with tesseract.js-core 7.0.0",
+  "terms": "tesseract.js and tesseract.js-core are Apache-2.0; @tesseract.js-data/eng is MIT."
+}

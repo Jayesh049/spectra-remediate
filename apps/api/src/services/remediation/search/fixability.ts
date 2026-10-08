@@ -5,6 +5,7 @@
  * when it has passed every check that could run; until then nothing is called fixed.
  */
 import { createDefaultRegistry, type VulnClass } from '@aisecurity/fix-adapters';
+import { missingFixClass } from '../missingTargets';
 
 export type FixMethod = 'code-pattern' | 'config-setting' | 'library-upgrade';
 
@@ -36,10 +37,13 @@ export const CONFIG_FIX_CLASSES: Readonly<Record<string, VulnClass>> = {
   'trace.enabled': 'config-trace',
 };
 
-/** The fix class of a configuration finding's rule id, when there is a pattern for it. */
+/**
+ * The fix class of a configuration finding's rule id, when there is a pattern for it: a setting
+ * switched off, or a protection that is missing (missingTargets.ts).
+ */
 export function configFixClass(ruleId: string): VulnClass | null {
   const key = /^aise\.dotnet\.config\.(.+)$/.exec(ruleId)?.[1];
-  return key ? CONFIG_FIX_CLASSES[key] ?? null : null;
+  return key ? CONFIG_FIX_CLASSES[key] ?? missingFixClass(key) : null;
 }
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;

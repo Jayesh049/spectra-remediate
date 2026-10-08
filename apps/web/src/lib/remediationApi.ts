@@ -2,7 +2,7 @@ import { api, apiUpload } from './api';
 
 export type Stage = 'analyzed' | 'approved' | 'proposed' | 'delivered';
 export type Severity = 'critical' | 'high' | 'medium' | 'low';
-export type Language = 'js' | 'jsx' | 'ts' | 'tsx' | 'cs' | 'html' | 'cshtml' | 'other';
+export type Language = 'js' | 'jsx' | 'ts' | 'tsx' | 'cs' | 'html' | 'cshtml' | 'json' | 'other';
 
 export interface CodeWindow {
   startLine: number;
@@ -152,6 +152,90 @@ export interface ProjectOption {
   stack: { backend: string; frontend: string };
 }
 
+/** An issue reported from outside the scan, such as an audit's finding, with the tester's evidence. */
+export type ReportSource = 'burp' | 'postman' | 'browser' | 'other';
+export type ReportStatus = 'open' | 'located' | 'not_in_code' | 'fixing' | 'fixed_retested' | 'fixed_not_retested' | 'fix_failed' | 'not_reproduced';
+
+export interface ReportedIssue {
+  id: string;
+  projectId: string;
+  sessionId: string | null;
+  title: string;
+  source: ReportSource;
+  url: string | null;
+  method: string | null;
+  cwe: number[];
+  severity: Severity | 'info' | null;
+  cvss: number | null;
+  owaspCategory: string | null;
+  description: string;
+  /** Raw HTTP with every credential value replaced by <redacted>. */
+  request: string | null;
+  status: ReportStatus;
+  linkedFindings: string[];
+  located: LocateResult | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ReportAttachment {
+  id: string;
+  issueId: string;
+  kind: 'screenshot' | 'har' | 'postman' | 'request';
+  fileName: string;
+  mime: string;
+  bytes: number;
+  ocrText: string | null;
+  ocrConfidence: number | null;
+  createdAt: string;
+}
+
+export interface OcrReading {
+  text: string;
+  confidence: number;
+  /** An enlarged copy was read, because the screenshot was small. */
+  enlarged?: boolean;
+  request: { method: string; path: string } | null;
+  host: string | null;
+  requestHeaders: Array<{ name: string; value: string }>;
+  response: { status: number; reason: string } | null;
+  responseHeaders: Array<{ name: string; value: string }>;
+  signs: string[];
+  suggestedRequest: string | null;
+}
+
+export interface LocateResult {
+  status: 'located' | 'not_in_code' | 'open';
+  findings: Array<{ ref: { kind: 'remediation' | 'scan'; id: string }; title: string; cwe: number[]; file: string | null; line: number | null; location: SearchResult['location']; reasons: string[] }>;
+  reason: string;
+  route: { address: string; host: string | null; declared: string | null; source: string | null; determinable: boolean } | null;
+  query: string;
+}
+
+export interface ReportInput {
+  title?: string;
+  source?: ReportSource;
+  url?: string;
+  method?: string;
+  cwe?: string;
+  severity?: string;
+  cvss?: number | null;
+  owaspCategory?: string;
+  description?: string;
+  request?: string;
+}
+
+/** What clearing out a project would take with it (GET /projects/:id/removal). */
+export interface RemovalSummary {
+  projectId: string;
+  name: string;
+  createdAt: string;
+  /** On disk now, and removed by either action. */
+  files: { count: number; bytes: number };
+  records: { findings: number; scans: number; sessions: number; deliveries: number; evidence?: number };
+  hasSource: boolean;
+}
+
 export type AnalyzeInput =
   | { kind: 'zip'; file: File; name?: string }
   | { kind: 'folder'; files: File[]; name?: string }
@@ -279,6 +363,16 @@ const id = (value: string) => encodeURIComponent(value);
 export const remediationApi = {
   listProjects: () => api<{ projects: ProjectOption[] }>('/remediation/projects').then((r) => r.projects),
 
+  removalSummary: (projectId: string) => api<{ removal: RemovalSummary }>(`/projects/${id(projectId)}/removal`).then((r) => r.removal),
+
+  /** Removes the uploaded files and keeps the findings. `confirm` is the project name, typed. */
+  freeProjectSpace: (projectId: string, confirm: string) =>
+    post<{ freed: { bytes: number; files: number }; findingsKept: number }>(`/projects/${id(projectId)}/free-space`, { confirm }),
+
+  /** Removes the project and everything that belongs to it. `confirm` is the project name, typed. */
+  deleteProject: (projectId: string, confirm: string) =>
+    api<{ deleted: RemovalSummary }>(`/projects/${id(projectId)}`, { method: 'DELETE', body: JSON.stringify({ confirm }) }).then((r) => r.deleted),
+
   /**
    * `onProgress` reports the upload of a ZIP or folder, which can be gigabytes. `progressId`, when
    * given, lets `getProgress` follow the analysis itself while this request is still running.
@@ -312,6 +406,49 @@ export const remediationApi = {
   catalogueEntry: (entryId: string) =>
     api<{ entry: CatalogueEntry }>(`/remediation/catalogue/${id(entryId)}`).then((r) => r.entry),
 
+  /** Issues reported from outside the scan for this analysis's project, oldest first. */
+  listReports: (sessionId: string) => api<{ reports: ReportedIssue[] }>(`/remediation/sessions/${id(sessionId)}/reports`).then((r) => r.reports),
+
+  createReport: (sessionId: string, input: ReportInput) => post<{ report: ReportedIssue }>(`/remediation/sessions/${id(sessionId)}/reports`, input).then((r) => r.report),
+
+  getReport: (reportId: string) => api<{ report: ReportedIssue; attachments: ReportAttachment[] }>(`/remediation/reports/${id(reportId)}`),
+
+  updateReport: (reportId: string, input: ReportInput) =>
+    api<{ report: ReportedIssue }>(`/remediation/reports/${id(reportId)}`, { method: 'PATCH', body: JSON.stringify(input) }).then((r) => r.report),
+
+  deleteReport: (reportId: string) => api(`/remediation/reports/${id(reportId)}`, { method: 'DELETE', body: JSON.stringify({ confirm: true }) }),
+
+  /** Screenshots (PNG, JPEG, WebP) or request exports (raw HTTP, cURL, HAR, Postman collection). */
+  attachEvidence: (reportId: string, files: File[]) => {
+    const form = new FormData();
+    for (const file of files) form.append('file', file, file.name);
+    return apiUpload<{ attachments: ReportAttachment[]; report: ReportedIssue }>(`/remediation/reports/${id(reportId)}/attachments`, form);
+  },
+
+  /** An evidence file as a local object URL: an <img> cannot send the sign-in token itself. */
+  evidenceUrl: async (reportId: string, attachmentId: string) => {
+    const res = await api<Response>(`/remediation/reports/${id(reportId)}/attachments/${id(attachmentId)}`);
+    return URL.createObjectURL(await res.blob());
+  },
+
+  /**
+   * Read the text in a screenshot, on the server's own computer. `rendering` is an enlarged copy of a
+   * small screenshot, read in place of the stored one (which stays as it was).
+   */
+  readScreenshot: (reportId: string, attachmentId: string, rendering?: Blob | null) => {
+    const url = `/remediation/reports/${id(reportId)}/attachments/${id(attachmentId)}/ocr`;
+    if (!rendering) return post<{ ocr: OcrReading }>(url).then((r) => r.ocr);
+    const form = new FormData();
+    form.append('rendering', rendering, 'rendering.png');
+    return apiUpload<{ ocr: OcrReading }>(url, form).then((r) => r.ocr);
+  },
+
+  locateReport: (reportId: string) => post<{ report: ReportedIssue; located: LocateResult }>(`/remediation/reports/${id(reportId)}/locate`),
+
+  /** Fix what the issue was found to be, and retest it with the tester's own request. A fix-all job. */
+  fixReport: (reportId: string, options?: Record<string, string>) =>
+    post<{ job: { id: string } }>(`/remediation/reports/${id(reportId)}/fix`, { confirm: true, ...(options ? { options } : {}) }).then((r) => r.job),
+
   /** Ask for one vulnerability to be fixed and proven. Answers at once with a job to follow. */
   startFix: (sessionId: string, target: { kind: 'remediation' | 'scan'; id: string }) =>
     post<{ job: FixJob }>(`/remediation/sessions/${id(sessionId)}/fix`, { target, confirm: true }).then((r) => r.job),
@@ -338,6 +475,90 @@ export const remediationApi = {
 
   deliver: (sessionId: string) =>
     post<{ delivery: DeliveryResult; session: SessionView }>(`/remediation/sessions/${id(sessionId)}/deliver`, { confirm: true }),
+};
+
+/** The choices some fixes need: CORS origins, the Content-Security-Policy and the like. */
+export type FixOptions = Partial<Record<'corsOrigins' | 'csp' | 'hsts' | 'frameOptions' | 'referrerPolicy' | 'permissionsPolicy' | 'errorPage', string>>;
+
+export type FixAllStatus = 'fixed_retested' | 'fixed_not_retested' | 'no_proven_fix' | 'skipped';
+
+export interface RetestResult {
+  id: string;
+  title: string;
+  kind: 'behaviour' | 'security';
+  before: 'passed' | 'failed' | 'not_run';
+  after: 'passed' | 'failed' | 'not_run';
+  verdict: 'closed' | 'not_reproduced' | 'still_open' | 'broke' | 'kept' | 'not_run';
+  detail: string;
+}
+
+export interface FixAllItem {
+  ref: { kind: 'scan'; id: string };
+  title: string;
+  severity: Severity | 'info';
+  ruleId: string;
+  file: string | null;
+  line: number | null;
+  status: FixAllStatus;
+  reason: string | null;
+  strategy: string | null;
+  summary: string | null;
+  fixedIn: string | null;
+  retest: RetestResult[];
+}
+
+export interface FixAllJob {
+  id: string;
+  sessionId: string;
+  status: 'running' | 'done' | 'failed';
+  progress: { step: 'plan' | 'fix' | 'retest' | 'deliver'; detail: string; done: number; total: number } | null;
+  result: {
+    items: FixAllItem[];
+    counts: Record<FixAllStatus, number>;
+    runtime: Array<{ check: string; status: 'passed' | 'failed' | 'not_run'; detail: string }>;
+    fixSet: { id: string; files: Array<{ path: string; added: boolean }>; archive: string } | null;
+  } | null;
+  error: string | null;
+  elapsedMs: number;
+}
+
+export type RetestVerdict = 'reproduced' | 'not_reproduced' | 'not_run';
+
+/** A retest of the application as uploaded, without a fix: is the reported problem there on this copy? */
+export interface RetestJob {
+  id: string;
+  sessionId: string;
+  status: 'running' | 'done' | 'failed';
+  progress: { detail: string } | null;
+  result: {
+    verdict: RetestVerdict;
+    detail: string;
+    results: Array<{ id: string; title: string; kind: 'behaviour' | 'security'; status: 'passed' | 'failed' | 'not_run'; detail: string }>;
+  } | null;
+  error: string | null;
+  elapsedMs: number;
+}
+
+export interface HostRun {
+  allowed: boolean;
+  allowedBy: string | null;
+  allowedAt: string | null;
+  /** The project is a Windows (.NET Framework) application, so this applies to it. */
+  applies: boolean;
+  tools: { iisExpress: boolean; msbuild: boolean; missing: string[] } | null;
+}
+
+export const fixAllApi = {
+  start: (sessionId: string, severities: string[], options?: FixOptions) =>
+    post<{ job: FixAllJob }>(`/remediation/sessions/${id(sessionId)}/fix-all`, { severities, confirm: true, ...(options ? { options } : {}) }).then((r) => r.job),
+  get: (jobId: string) => api<{ job: FixAllJob }>(`/remediation/fix-all/${id(jobId)}`).then((r) => r.job),
+  /** Run the application as uploaded and replay a reported issue's checks, fixing nothing. */
+  retestReport: (reportId: string) => post<{ job: RetestJob }>(`/remediation/reports/${id(reportId)}/retest`, {}).then((r) => r.job),
+  getRetest: (jobId: string) => api<{ job: RetestJob }>(`/remediation/retests/${id(jobId)}`).then((r) => r.job),
+  archivePath: (sessionId: string, setId: string) => `/remediation/sessions/${id(sessionId)}/fix-sets/${id(setId)}/archive`,
+  hostRun: (projectId: string) => api<{ hostRun: HostRun }>(`/projects/${id(projectId)}/host-run`).then((r) => r.hostRun),
+  setHostRun: (projectId: string, allow: boolean) =>
+    api<{ hostRun: HostRun }>(`/projects/${id(projectId)}/host-run`, { method: 'PUT', body: JSON.stringify({ allow }) }).then((r) => r.hostRun),
 };
 
 export const remediationDownloads = {

@@ -36,6 +36,14 @@ interface Owned {
   /** Phase 1: a scan and one of its findings. */
   scanId: string;
   securityFindingId: string;
+  /** The API client: a collection with a saved request, an environment, a send, a collection run, an authorised host, an app run. */
+  collectionId: string;
+  savedRequestId: string;
+  environmentId: string;
+  requestRunId: string;
+  collectionRunId: string;
+  authorizedHostId: string;
+  appRunId: string;
 }
 const owned: Record<string, Owned> = {};
 
@@ -55,6 +63,15 @@ const TENANT_TABLES = [
   // Phase 2: risk v2 per finding.
   'finding_risk',
   'finding_risk_history',
+  // The API client (7 October 2026).
+  'authorized_hosts',
+  'request_collections',
+  'request_folders',
+  'saved_requests',
+  'request_environments',
+  'request_runs',
+  'collection_runs',
+  'app_run_sessions',
 ];
 
 /** Phase 2 reference data: the same for every tenant, read by the application and never written by it. */
@@ -79,6 +96,13 @@ async function seedTenant(t: TestTenant): Promise<Owned> {
     sessionId: `s-${t.slug}`,
     scanId: '',
     securityFindingId: '',
+    collectionId: `apic-col-${t.slug}`,
+    savedRequestId: `apic-req-${t.slug}`,
+    environmentId: `apic-env-${t.slug}`,
+    requestRunId: `apic-run-${t.slug}`,
+    collectionRunId: `apic-crun-${t.slug}`,
+    authorizedHostId: `apic-host-${t.slug}`,
+    appRunId: `apic-app-${t.slug}`,
   };
 
   await withTenant(t.tenantId, t.userId, async () => {
@@ -121,6 +145,36 @@ async function seedTenant(t: TestTenant): Promise<Owned> {
       `INSERT INTO remediation_sessions (id, tenant_id, project_id, stage, created_by, created_at, updated_at)
        VALUES ($1, $2, $3, 'analyzed', $4, $5, $5)`,
       [ids.sessionId, t.tenantId, ids.projectId, t.userId, now]
+    );
+
+    // The API client's rows: one of everything that has an id a route takes.
+    await exec(`INSERT INTO authorized_hosts (id, tenant_id, host, note, added_by, added_at) VALUES ($1, $2, $3, '', $4, $5)`, [ids.authorizedHostId, t.tenantId, `${t.slug}.lab.example`, t.userId, now]);
+    await exec(
+      `INSERT INTO request_collections (id, tenant_id, project_id, name, description, variables, auth, source_format, created_by, created_at, updated_at)
+       VALUES ($1, $2, $3, 'Smoke', '', '[]'::jsonb, '{"type":"noauth"}'::jsonb, 'manual', $4, $5, $5)`,
+      [ids.collectionId, t.tenantId, ids.projectId, t.userId, now]
+    );
+    await exec(
+      `INSERT INTO saved_requests (id, tenant_id, collection_id, folder_id, name, position, method, url, query, headers, body, auth, checks, description, created_by, created_at, updated_at)
+       VALUES ($1, $2, $3, NULL, 'Health', 0, 'GET', 'http://localhost:4000/health', '[]'::jsonb, '[]'::jsonb, '{"mode":"none"}'::jsonb, '{"type":"inherit"}'::jsonb, '[]'::jsonb, '', $4, $5, $5)`,
+      [ids.savedRequestId, t.tenantId, ids.collectionId, t.userId, now]
+    );
+    await exec(
+      `INSERT INTO request_environments (id, tenant_id, project_id, name, variables, created_by, created_at, updated_at) VALUES ($1, $2, $3, 'local', '[{"key":"baseUrl","value":"http://localhost:4000"}]'::jsonb, $4, $5, $5)`,
+      [ids.environmentId, t.tenantId, ids.projectId, t.userId, now]
+    );
+    await exec(
+      `INSERT INTO request_runs (id, tenant_id, project_id, saved_request_id, collection_id, target_kind, method, url, request, response, status_code, duration_ms, outcome, checks, created_by, created_at)
+       VALUES ($1, $2, $3, $4, $5, 'loopback', 'GET', 'http://localhost:4000/health', '{"headers":[],"body":{"kind":"none","bytes":0,"truncated":false,"contentType":null}}'::jsonb, NULL, 200, 3, 'ok', '[]'::jsonb, $6, $7)`,
+      [ids.requestRunId, t.tenantId, ids.projectId, ids.savedRequestId, ids.collectionId, t.userId, now]
+    );
+    await exec(
+      `INSERT INTO collection_runs (id, tenant_id, project_id, collection_id, status, totals, items, started_by, started_at, finished_at) VALUES ($1, $2, $3, $4, 'done', '{}'::jsonb, '[]'::jsonb, $5, $6, $6)`,
+      [ids.collectionRunId, t.tenantId, ids.projectId, ids.collectionId, t.userId, now]
+    );
+    await exec(
+      `INSERT INTO app_run_sessions (id, tenant_id, project_id, runner, status, last_activity_at, started_by, started_at, stopped_at, stop_reason) VALUES ($1, $2, $3, 'container', 'stopped', $4, $5, $4, $4, 'user')`,
+      [ids.appRunId, t.tenantId, ids.projectId, now, t.userId]
     );
   });
 
@@ -378,7 +432,7 @@ describe('T-P0-TEN-02 direct database access stays inside one tenant', () => {
 });
 
 describe('T-P0-TEN-03 the API answers 404 for another tenant\'s identifiers', () => {
-  const cases: Array<{ name: string; method: 'GET' | 'POST' | 'PATCH' | 'PUT'; url: (o: Owned) => string; payload?: unknown }> = [
+  const cases: Array<{ name: string; method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'; url: (o: Owned) => string; payload?: unknown }> = [
     { name: 'project', method: 'GET', url: (o) => `/projects/${o.projectId}` },
     { name: 'remediation graph', method: 'GET', url: (o) => `/projects/${o.projectId}/remediation-graph` },
     { name: 'finding', method: 'GET', url: (o) => `/findings/${o.findingId}` },
@@ -401,6 +455,15 @@ describe('T-P0-TEN-03 the API answers 404 for another tenant\'s identifiers', ()
     // Phase 2: a finding's priority and a project's criticality.
     { name: 'security finding priority', method: 'GET', url: (o) => `/security/findings/${o.securityFindingId}/risk` },
     { name: 'project criticality', method: 'PUT', url: (o) => `/projects/${o.projectId}/criticality`, payload: { criticality: 3 } },
+    // The API client (7 October 2026).
+    { name: 'api client collection', method: 'GET', url: (o) => `/api-client/collections/${o.collectionId}` },
+    { name: 'api client collection export', method: 'GET', url: (o) => `/api-client/collections/${o.collectionId}/export` },
+    { name: 'api client collection rename', method: 'PATCH', url: (o) => `/api-client/collections/${o.collectionId}`, payload: { name: 'renamed' } },
+    { name: 'api client saved request', method: 'PATCH', url: (o) => `/api-client/requests/${o.savedRequestId}`, payload: { name: 'renamed' } },
+    { name: 'api client environment export', method: 'GET', url: (o) => `/api-client/environments/${o.environmentId}/export` },
+    { name: 'api client history entry', method: 'GET', url: (o) => `/api-client/history/${o.requestRunId}` },
+    { name: 'api client collection run', method: 'GET', url: (o) => `/api-client/collection-runs/${o.collectionRunId}` },
+    { name: 'api client authorised host', method: 'DELETE', url: (o) => `/api-client/targets/${o.authorizedHostId}` },
   ];
 
   for (const c of cases) {
@@ -450,6 +513,23 @@ describe('T-P0-TEN-03 the API answers 404 for another tenant\'s identifiers', ()
     });
     assert.equal(res.statusCode, 400, res.body);
     assert.match(JSON.parse(res.body).error, /not found/i);
+  });
+
+  test("a send naming another tenant's project is not found, and nothing is sent", async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api-client/send',
+      headers: { authorization: `Bearer ${alphaToken}` },
+      payload: { projectId: owned.beta.projectId, request: { method: 'GET', url: 'http://localhost:4000/health' } },
+    });
+    assert.equal(res.statusCode, 404, res.body);
+    const own = await app.inject({
+      method: 'POST',
+      url: '/api-client/send',
+      headers: { authorization: `Bearer ${betaToken}` },
+      payload: { projectId: owned.beta.projectId, request: { method: 'GET', url: 'https://nobody-authorised.example/' } },
+    });
+    assert.equal(own.statusCode, 403, 'the own project is found; the host is what is refused');
   });
 });
 

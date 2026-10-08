@@ -11,6 +11,7 @@ import { FindingCard } from '@/components/remediation/FindingCard';
 import { ReportOnlyPanel } from '@/components/remediation/ReportOnlyPanel';
 import { StepIndicator } from '@/components/remediation/StepIndicator';
 import { VulnerabilitySearch } from '@/components/remediation/VulnerabilitySearch';
+import { FixAllPanel } from '@/components/remediation/FixAllPanel';
 import { BUSY, useRemediationWorkflow } from '@/hooks/useRemediationWorkflow';
 import type { FindingView, Severity } from '@/lib/remediationApi';
 
@@ -68,6 +69,7 @@ export default function RemediatePage() {
           busy={busy}
           onAnalyze={wf.analyze}
           analyzing={wf.busy !== null && wf.busy !== BUSY.load ? { upload: wf.upload, progress: wf.analysisProgress } : null}
+          onProjectsChanged={wf.refreshProjects}
         />
       )}
 
@@ -102,6 +104,8 @@ export default function RemediatePage() {
           )}
 
           <VulnerabilitySearch sessionId={session.id} busy={busy} onFixProven={wf.reload} />
+
+          <FixAllPanel sessionId={session.id} projectId={session.projectId} projectName={session.projectName} busy={busy} />
 
           <section className="panel review-panel" aria-labelledby="review-heading">
             <div className="review-section-head">

@@ -279,6 +279,7 @@ export function useRemediationWorkflow() {
 
   return {
     projects,
+    refreshProjects,
     session,
     changeSet,
     lastDelivery,

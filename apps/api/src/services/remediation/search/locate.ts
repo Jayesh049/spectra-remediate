@@ -8,6 +8,7 @@
  * at the wrong place. Nothing here guesses: if the evidence cannot be compared, it says that too.
  */
 import crypto from 'node:crypto';
+import { MISSING_ANCHORS } from '../../../analyzers/dotnetConfigMissing';
 import type { ProjectWorkspace } from '../workspace';
 import { sha256 } from '../workspace';
 
@@ -146,13 +147,16 @@ const CONFIG_MARKERS: Record<string, RegExp> = {
 };
 
 function locateSetting(lines: string[], line: number, key: string): LocationCheck {
-  const marker = CONFIG_MARKERS[key] ?? new RegExp(`"${escape(key.split('.').pop() ?? key)}"\\s*:`);
+  // A missing protection has no line of its own: it is anchored where the setting belongs.
+  const missing = MISSING_ANCHORS[key];
+  const marker = missing ?? CONFIG_MARKERS[key] ?? new RegExp(`"${escape(key.split('.').pop() ?? key)}"\\s*:`);
+  const what = missing ? `The place for ${key}` : `The ${key} setting`;
   if (lines[line - 1] !== undefined && marker.test(lines[line - 1])) {
-    return { status: 'verified', line, detail: `The ${key} setting is on this line.` };
+    return { status: 'verified', line, detail: `${what} is on this line.` };
   }
   const found = lines.map((l, i) => (marker.test(l) ? i + 1 : 0)).filter(Boolean);
-  if (found.length) return { status: 'moved', line: nearest(found, line), detail: `The ${key} setting is now at line ${nearest(found, line)}.` };
-  return { status: 'changed', line: null, detail: `The ${key} setting is no longer in this file.` };
+  if (found.length) return { status: 'moved', line: nearest(found, line), detail: `${what} is now at line ${nearest(found, line)}.` };
+  return { status: 'changed', line: null, detail: `${what} is no longer in this file.` };
 }
 
 function locatePackage(lines: string[], file: string, pkg: { name: string; version: string | null }): LocationCheck {

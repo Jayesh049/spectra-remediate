@@ -30,6 +30,34 @@ export interface ProxyOptions {
   tls?: { key: string | Buffer; cert: string | Buffer };
   /** Accept an upstream certificate the machine does not trust (a development certificate). */
   allowSelfSignedUpstream?: boolean;
+  /**
+   * Rewrite a Location header that points at the upstream's own origin so it points at this proxy
+   * (7 October 2026). Off by default: the observers in routes/traffic.ts pass responses through
+   * untouched. On for a running copy opened in the browser, because IIS Express refuses a foreign
+   * Host header (so preserveHost cannot be used) and its absolute redirects would otherwise leave
+   * the proxy.
+   */
+  rewriteLocation?: boolean;
+}
+
+/**
+ * `location` as the browser should see it: when it names the upstream's origin (by the upstream's
+ * host name or any loopback name on the same port), the proxy's origin takes its place. Relative
+ * and foreign addresses are returned as they are.
+ */
+export function rewriteLocation(location: string, upstream: URL, proxyOrigin: string): string {
+  let target: URL;
+  try {
+    target = new URL(location);
+  } catch {
+    return location;
+  }
+  const upstreamPort = upstream.port || (upstream.protocol === 'https:' ? '443' : '80');
+  const targetPort = target.port || (target.protocol === 'https:' ? '443' : '80');
+  const loopback = new Set(['localhost', '127.0.0.1', '[::1]', '::1', '0.0.0.0']);
+  const sameHost = target.hostname.toLowerCase() === upstream.hostname.toLowerCase() || (loopback.has(target.hostname.toLowerCase()) && loopback.has(upstream.hostname.toLowerCase()));
+  if (!sameHost || targetPort !== upstreamPort) return location;
+  return `${proxyOrigin}${target.pathname}${target.search}${target.hash}`;
 }
 
 export interface ProxyStats {
@@ -186,6 +214,9 @@ export class ReverseProxy {
           responseHeaders[name] = value;
         }
         responseHeaders['x-spectra-observed'] = '1';
+        if (this.options.rewriteLocation && typeof responseHeaders.location === 'string' && req.headers.host) {
+          responseHeaders.location = rewriteLocation(responseHeaders.location, target, `${this.options.tls ? 'https' : 'http'}://${req.headers.host}`);
+        }
         res.writeHead(status, responseHeaders);
         upstreamRes.on('data', (chunk: Buffer) => {
           responseBytes += chunk.length;

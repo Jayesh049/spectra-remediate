@@ -3,7 +3,8 @@ import dotenv from 'dotenv';
 import { registerDefaultAnalyzers } from './analyzers';
 import { buildApp } from './app';
 import { migrate } from './db/migrate';
-import { closePools } from './db/pg';
+import { closePools, withAdmin } from './db/pg';
+import { markOrphanedAppRuns } from './services/apiClient/runSessions';
 import { startScanJobRunner } from './services/scan/jobRunner';
 
 dotenv.config({ path: path.resolve(process.cwd(), '../../.env') });
@@ -11,6 +12,13 @@ dotenv.config();
 
 async function main() {
   await migrate();
+  // A database that is not UTF-8 cannot store most of Unicode: say so once, at start, instead of leaving
+  // it to be found as refusals later. The hosted database is UTF-8; a local one created as WIN1252 is not.
+  const encoding = await withAdmin(async (client) => (await client.query<{ server_encoding: string }>('SHOW server_encoding')).rows[0]?.server_encoding).catch(() => null);
+  if (encoding && encoding.toUpperCase() !== 'UTF8') console.warn(`The database encoding is ${encoding}, not UTF8: text with characters outside it (most non-Latin scripts, emoji) cannot be stored.`);
+  // Copies of uploads a previous API process left "running" are closed on paper; nothing is killed.
+  const orphaned = await markOrphanedAppRuns().catch(() => 0);
+  if (orphaned) console.log(`${orphaned} app run(s) from a previous API process marked as stopped (api_restart).`);
   // The weakness analyzers the scan pipeline and the live traffic engine run (Phase 4 onwards).
   registerDefaultAnalyzers();
 

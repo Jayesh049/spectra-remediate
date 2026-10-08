@@ -6,6 +6,7 @@
 import { makeEvidence } from '../security-core';
 import type { Evidence, ImpactAssessment, RootCause } from '../security-core';
 import { BaseAnalyzer } from './base';
+import { activeXml, missingProtections } from './dotnetConfigMissing';
 import { candidateOf, chain, possibleImpact } from './helpers';
 import type { AnalysisTarget, Candidate } from './types';
 
@@ -24,8 +25,8 @@ const IIS = /(^|\/)applicationHost\.config$/i;
 export class DotNetConfigAnalyzer extends BaseAnalyzer {
   readonly id = 'dotnet-config';
   readonly name = '.NET configuration';
-  // Every CWE fromXml/fromJson below can report, so "what SPECTRA checks" is complete.
-  readonly cwe = [16, 489, 209, 798, 1004, 614, 287, 327, 548, 400, 942] as const;
+  // Every CWE fromXml/fromJson and missingProtections can report, so "what SPECTRA checks" is complete.
+  readonly cwe = [16, 489, 209, 798, 1004, 614, 287, 327, 548, 400, 942, 12, 200, 497, 693, 1021] as const;
   readonly priority = 200;
   protected readonly ruleIds: string[] = [];
 
@@ -39,14 +40,17 @@ export class DotNetConfigAnalyzer extends BaseAnalyzer {
       if (WEB_CONFIG.test(file) || IIS.test(file)) out.push(...fromXml(file, content));
       else if (APPSETTINGS.test(file)) out.push(...fromJson(file, content));
     }
+    out.push(...missingProtections(target.files ?? {}));
     return out;
   }
 
   override async collectEvidence(candidate: Candidate, _target: AnalysisTarget): Promise<Evidence[]> {
+    const key = candidate.where.configuration?.key;
+    const file = candidate.where.configuration?.file;
     return [
       makeEvidence({
         kind: 'configuration',
-        summary: `${candidate.where.configuration?.key} is set unsafely in ${candidate.where.configuration?.file}`,
+        summary: candidate.data?.missing ? `${key} is not configured in ${file}` : `${key} is set unsafely in ${file}`,
         detail: { ...(candidate.data ?? {}), key: candidate.where.configuration },
         location: candidate.where.file ? { path: candidate.where.file, line: candidate.where.startLine } : undefined,
         weight: 0.9,
@@ -57,10 +61,11 @@ export class DotNetConfigAnalyzer extends BaseAnalyzer {
   protected override rootCause(candidate: Candidate): RootCause | undefined {
     const loc = candidate.where.file ? { path: candidate.where.file, line: candidate.where.startLine } : undefined;
     const key = candidate.where.configuration?.key ?? 'this setting';
+    const missing = Boolean(candidate.data?.missing);
     return chain(
       [
         { stage: 'input', text: 'The process reads its configuration at start.', location: loc },
-        { stage: 'missing_control', text: `${key} disables a platform protection or discloses internals.`, location: loc },
+        { stage: 'missing_control', text: missing ? `Nothing in the configuration sets ${key}, so the platform default applies.` : `${key} disables a platform protection or discloses internals.`, location: loc },
         { stage: 'unsafe_processing', text: String(candidate.data?.value ?? candidate.title), location: loc },
         { stage: 'sensitive_sink', text: 'Every request is served under that setting.', location: loc },
         { stage: 'weakness', text: 'Configuration weakness (CWE-16).', location: loc },
@@ -68,7 +73,7 @@ export class DotNetConfigAnalyzer extends BaseAnalyzer {
       candidate.title,
       [
         { stage: 'input', text: 'The process still reads its configuration.', location: loc },
-        { stage: 'missing_control', text: 'The setting is restored to the framework default (or removed). Configuration is never auto-applied by SPECTRA.' },
+        { stage: 'missing_control', text: missing ? `${String(candidate.data?.fix ?? 'The protection is added.')} Configuration is never auto-applied by SPECTRA.` : 'The setting is restored to the framework default (or removed). Configuration is never auto-applied by SPECTRA.' },
         { stage: 'unsafe_processing', text: 'The protection the setting had switched off is on again.' },
         { stage: 'sensitive_sink', text: 'Requests are served with the platform default.' },
         { stage: 'weakness', text: 'The misconfiguration is closed. A person must still apply the change.' },
@@ -86,7 +91,9 @@ export class DotNetConfigAnalyzer extends BaseAnalyzer {
   }
 }
 
-function fromXml(file: string, xml: string): Candidate[] {
+function fromXml(file: string, raw: string): Candidate[] {
+  // A setting inside an XML comment is not in force, so it is neither a weakness nor a protection.
+  const xml = activeXml(raw);
   const out: Candidate[] = [];
   const add = (spec: ConfigFindingSpec, value: string, line: number) => {
     out.push(

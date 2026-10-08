@@ -9,19 +9,23 @@ export default function AuditPage() {
   const [events, setEvents] = useState<any[]>([]);
   const [members, setMembers] = useState<any[]>([]);
   const [sso, setSso] = useState<any>(null);
+  const [auditProblem, setAuditProblem] = useState('');
 
   useEffect(() => {
     if (!getToken()) {
       router.replace('/login');
       return;
     }
-    Promise.all([api('/audit'), api('/members'), api('/auth/sso/config')]).then(
-      ([a, m, s]) => {
-        setEvents(a.events);
-        setMembers(m.members);
-        setSso(s);
-      }
-    );
+    // Each part loads on its own: a role without audit.read still sees members and sign-in settings.
+    api('/audit')
+      .then((a) => setEvents(a.events))
+      .catch(() => setAuditProblem('Your role cannot read the audit log. An owner, admin or security analyst can.'));
+    api('/members')
+      .then((m) => setMembers(m.members))
+      .catch(() => setMembers([]));
+    api('/auth/sso/config')
+      .then(setSso)
+      .catch(() => setSso(null));
   }, [router]);
 
   return (
@@ -65,6 +69,11 @@ export default function AuditPage() {
         <div className="metric-label" style={{ marginBottom: 12 }}>
           Audit events
         </div>
+        {auditProblem && (
+          <div className="notice" data-testid="audit-no-access">
+            {auditProblem}
+          </div>
+        )}
         <table className="table">
           <thead>
             <tr>

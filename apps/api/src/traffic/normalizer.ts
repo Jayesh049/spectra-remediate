@@ -51,6 +51,8 @@ export interface RawExchange {
   clientAddress?: string;
   routeTemplate?: string;
   handler?: HandlerLocation;
+  /** True when SPECTRA sent the request itself; see HttpSecurityRequest.testTraffic. */
+  testTraffic?: boolean;
   response?: {
     statusCode: number;
     headers: RawHeaders;
@@ -304,6 +306,7 @@ export function normalizeExchange(raw: RawExchange): { request: HttpSecurityRequ
     session: sessionFrom(raw.headers, raw.response?.headers['set-cookie']),
     clientHash: raw.clientAddress ? hashValue(raw.clientAddress) : undefined,
     handler: raw.handler,
+    ...(raw.testTraffic ? { testTraffic: true } : {}),
   };
 
   let response: HttpSecurityResponse | undefined;

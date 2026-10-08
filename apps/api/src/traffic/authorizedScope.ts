@@ -31,9 +31,21 @@ export function authorizedHosts(): string[] {
   return [...new Set([...LOOPBACK, ...configured()])];
 }
 
+/**
+ * The name without its port: `host:1234`, `[::1]:1234` and a bare IPv6 address `::1` all give the
+ * address itself. Before 7 October 2026 the port strip ran on the unbracketed IPv6 form too and cut
+ * `::1` down to `:`, so the IPv6 loopback was never recognised.
+ */
+function hostOnly(hostWithPort: string): string {
+  const bracketed = /^\[(.*)\](?::\d+)?$/.exec(hostWithPort);
+  if (bracketed) return bracketed[1].toLowerCase();
+  const colons = hostWithPort.split(':').length - 1;
+  return (colons > 1 ? hostWithPort : hostWithPort.replace(/:\d+$/, '')).toLowerCase();
+}
+
 /** `host` may carry a port; the port never matters, the name does. A wildcard entry `*.lab.local` matches subdomains. */
 export function isAuthorizedHost(hostWithPort: string): boolean {
-  const host = hostWithPort.replace(/^\[(.*)\](?::\d+)?$/, '$1').replace(/:\d+$/, '').toLowerCase();
+  const host = hostOnly(hostWithPort);
   if (LOOPBACK.has(host)) return true;
   for (const entry of configured()) {
     if (entry === host) return true;

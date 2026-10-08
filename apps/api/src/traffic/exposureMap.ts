@@ -96,7 +96,9 @@ export class ExposureMap {
       endpoint.discoveredBy = 'both';
     }
 
-    endpoint.hitCount += 1;
+    // SPECTRA's own test traffic is counted apart: it maps the endpoint but is not an outside hit.
+    if (request.testTraffic) endpoint.testHitCount = (endpoint.testHitCount ?? 0) + 1;
+    else endpoint.hitCount += 1;
     endpoint.lastSeenAt = now;
     if (request.handler && !endpoint.handler) endpoint.handler = request.handler;
     if (response) {

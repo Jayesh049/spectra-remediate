@@ -1,0 +1,135 @@
+{
+  "info": {
+    "_postman_id": "6f1c2a4e-2d3b-4b1a-9c1e-rich-shop-api",
+    "name": "Rich shop API",
+    "description": "Everything a Postman export can carry: nested folders, variables, auth at three levels, bodies in every mode, disabled rows and scripts.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJzaG9wIiwicm9sZSI6ImFkbWluIn0.abcdefghijklmnopqrstuvwxyz012345", "type": "string" }]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "apiKey", "value": "live-key-123456", "type": "secret" },
+    { "key": "pageSize", "value": "20" }
+  ],
+  "event": [
+    { "listen": "prerequest", "script": { "exec": ["console.log('before every request');"], "type": "text/javascript" } }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/health" },
+      "event": [{ "listen": "test", "script": { "exec": ["pm.test('ok', () => pm.response.to.have.status(200));"], "type": "text/javascript" } }]
+    },
+    {
+      "name": "Catalogue",
+      "description": "Public listing",
+      "item": [
+        {
+          "name": "List items",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "X-Debug", "value": "1", "disabled": true }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/items?page=1&size={{pageSize}}&verbose=true",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "items"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "size", "value": "{{pageSize}}" },
+                { "key": "verbose", "value": "true", "disabled": true }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Admin",
+          "item": [
+            {
+              "name": "Create item",
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "apikey",
+                  "apikey": [
+                    { "key": "key", "value": "X-API-Key" },
+                    { "key": "value", "value": "{{apiKey}}" },
+                    { "key": "in", "value": "header" }
+                  ]
+                },
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": { "mode": "raw", "raw": "{\"name\":\"Lamp\",\"price\":12.5}", "options": { "raw": { "language": "json" } } },
+                "url": "{{baseUrl}}/api/items"
+              }
+            },
+            {
+              "name": "Delete item",
+              "request": {
+                "method": "DELETE",
+                "header": [{ "key": "Cookie", "value": "session=abc123def456; theme=dark" }],
+                "url": "{{baseUrl}}/api/items/7"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Account",
+      "item": [
+        {
+          "name": "Sign in",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "noauth" },
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "user", "value": "demo" },
+                { "key": "password", "value": "demo-pass" },
+                { "key": "remember", "value": "1", "disabled": true }
+              ]
+            },
+            "url": "{{baseUrl}}/login"
+          }
+        },
+        {
+          "name": "Upload avatar",
+          "request": {
+            "method": "PUT",
+            "auth": {
+              "type": "basic",
+              "basic": [
+                { "key": "username", "value": "demo" },
+                { "key": "password", "value": "hunter2-literal" }
+              ]
+            },
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "caption", "value": "me", "type": "text" },
+                { "key": "file", "type": "file", "src": "/Users/demo/avatar.png" }
+              ]
+            },
+            "url": "{{baseUrl}}/me/avatar"
+          }
+        },
+        {
+          "name": "Legacy token",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer literal-token-0123456789abcdef" }],
+            "url": "localhost:3000/legacy"
+          }
+        }
+      ]
+    }
+  ]
+}

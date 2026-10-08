@@ -100,6 +100,32 @@ close the rest: [coverage-waves.md](coverage-waves.md). The Security page shows 
 `npm run test:risk` runs the Phase 2 tests; `npm run bench:risk` compares the Phase 1 score with risk v2 on
 the corpora. What was built and measured is in [phase-2.md](phase-2.md).
 
+## Trying the API client
+
+Added 7 October 2026 (Phase 3 territory): a request workspace inside the console, at **API client**
+in the rail. Record: [../architecture/api-client.md](../architecture/api-client.md).
+
+1. Choose a project. Type `http://localhost:4000/health` (the API itself) and press **Send**: the
+   answer appears with its status, time, size, headers and body. Every send is recorded as your own
+   test traffic, so **Live** shows it and no finding's risk moves because of it.
+2. **Save as…** keeps the request in a collection; **New** makes one. Folders nest. Checks on the
+   Checks tab are judged on every send (status, body text, headers, a JSON value at a path), no scripts.
+3. **Import** takes a Postman collection (v2.0 or v2.1), a HAR file, a cURL command or a raw request.
+   Any credential in it becomes a secret variable in a new environment; the value is never stored.
+   **Export** gives a v2.1 collection back.
+4. In **Environment**, variables give `{{names}}` their values. A variable marked secret is typed in
+   your browser and stays there; it travels only inside the requests that use it and reads `<masked>`
+   in history.
+5. A host outside this computer is refused until an owner or admin authorises it in **Targets**
+   after confirming the organisation owns it. The refusal says what would have been allowed.
+6. **Run** sends a whole collection in order and shows each item passed, failed or in error.
+7. **Run the upload** starts a copy of the project (IIS Express for a classic ASP.NET upload, once the
+   project's Host run switch is on; containers for everything else, PHP with Apache and MariaDB and
+   plain HTML included) and opens it through SPECTRA's proxy. Images that are not on this computer
+   are listed with their size and downloaded only after you approve.
+
+`npm run test:api-client` in `apps/api` runs its tests; `e2e/api-client.e2e.mjs` is the browser spec.
+
 ## What we already have
 
 | Piece | Where | Used from |
@@ -108,4 +134,5 @@ the corpora. What was built and measured is in [phase-2.md](phase-2.md).
 | Scan rules and finding schema | `packages/scan-rules`, `packages/finding-schema` | Phase 1 |
 | Python analysis: tree-sitter parsers, control-flow graphs | `apps/ml-python/spectra_analysis` | Phase 2 reachability |
 | Vulnerable sample projects | `samples/` | Phase 0 benchmark corpus |
+| API client: collections, environments, sends as test traffic, Postman import and export, running a copy of an upload in the browser | `apps/api/src/services/apiClient`, `apps/web/src/app/api-client` | Phase 3 (added 7 Oct 2026) |
 | Marketing site | `site/` | Not part of these phases |

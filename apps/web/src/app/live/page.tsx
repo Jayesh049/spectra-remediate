@@ -19,6 +19,8 @@ import { LIFECYCLE_LABEL, lifecyclePill } from '@/lib/intelligence';
 
 interface LiveSummary {
   requestsAnalyzed: number;
+  /** Requests that were the tester's own API client sends (counted in requestsAnalyzed, never raising risk). */
+  testRequests?: number;
   endpoints: number;
   parameters: number;
   anonymousEndpoints: number;
@@ -234,7 +236,7 @@ function LiveInner() {
     const s = summary;
     const sev = (k: string) => s?.bySeverity?.[k] ?? 0;
     return [
-      { key: 'requests', label: 'Requests analyzed', value: s?.requestsAnalyzed ?? 0, note: `${s?.proxies ?? 0} observer${(s?.proxies ?? 0) === 1 ? '' : 's'} running` },
+      { key: 'requests', label: 'Requests analyzed', value: s?.requestsAnalyzed ?? 0, note: `${s?.testRequests ?? 0} your own test send${(s?.testRequests ?? 0) === 1 ? '' : 's'} · ${s?.proxies ?? 0} observer${(s?.proxies ?? 0) === 1 ? '' : 's'} running` },
       { key: 'endpoints', label: 'Endpoints discovered', value: s?.endpoints ?? 0, note: `${s?.anonymousEndpoints ?? 0} anonymous` },
       { key: 'parameters', label: 'Parameters discovered', value: s?.parameters ?? 0, note: 'names and kinds, never values' },
       { key: 'potential', label: 'Potential findings', value: s?.potential ?? 0, note: 'observed, analyzed or with evidence' },
@@ -424,7 +426,7 @@ function LiveInner() {
                 type="url"
                 className="input"
                 style={{ flex: 1, minWidth: 240 }}
-                placeholder="http://localhost:5001 — a local, staging or lab application you are authorised to test"
+                placeholder="http://localhost:5001: a local, staging or lab application you are authorised to test"
                 value={upstream}
                 onChange={(e) => setUpstream(e.target.value)}
                 disabled={!projectId}

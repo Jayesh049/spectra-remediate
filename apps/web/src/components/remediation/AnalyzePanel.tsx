@@ -5,6 +5,7 @@ import { api } from '@/lib/api';
 import type { UploadProgress } from '@/hooks/useRemediationWorkflow';
 import type { AnalysisProgress, AnalyzeInput, ProjectOption } from '@/lib/remediationApi';
 import { AnalysisProgressPanel } from './AnalysisProgress';
+import { ProjectCleanup } from './ProjectCleanup';
 import { capacityProblem, formatBytes, MAX_FOLDER_FILES, MAX_UPLOAD_BYTES, uploadProblem, withoutVendored, type UploadCapacity } from '@/lib/uploads';
 
 type Mode = 'zip' | 'folder' | 'project';
@@ -24,10 +25,12 @@ type Props = {
   onAnalyze: (input: AnalyzeInput) => void;
   /** Set while an analysis runs, so the panel can show which step it is on. */
   analyzing?: { upload: UploadProgress | null; progress: AnalysisProgress | null } | null;
+  /** Called after an uploaded project's files, or the project itself, were removed. */
+  onProjectsChanged?: () => void;
 };
 
 /** Stage 1: pick a codebase. Reuses the Upload page's picker markup and styling. */
-export function AnalyzePanel({ projects, busy, onAnalyze, analyzing = null }: Props) {
+export function AnalyzePanel({ projects, busy, onAnalyze, analyzing = null, onProjectsChanged }: Props) {
   const [mode, setMode] = useState<Mode>('zip');
   const [zip, setZip] = useState<File | null>(null);
   const [folder, setFolder] = useState<File[]>([]);
@@ -187,6 +190,16 @@ export function AnalyzePanel({ projects, busy, onAnalyze, analyzing = null }: Pr
             ))}
           </select>
         </label>
+      )}
+
+      {mode === 'project' && onProjectsChanged && (
+        <ProjectCleanup
+          projects={projects}
+          onChanged={() => {
+            setProjectId('');
+            onProjectsChanged();
+          }}
+        />
       )}
 
       {mode !== 'project' && (

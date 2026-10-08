@@ -66,6 +66,7 @@ export class ScopedFixEngine {
         compatRisk: outcome.compatRisk ?? DEFAULT_COMPAT_RISK,
         controlIntroduced: outcome.controlIntroduced ?? '',
         validation: outcome.validation ?? [],
+        ...(outcome.files?.length ? { files: outcome.files } : {}),
       };
       const verdict = opts.verify ? opts.verify(proposal) : checkAlone(ctx, proposal);
       if (!verdict.ok) {

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?><Weakness_Catalog Name="CWE" Version="4.20-test" Date="2026-04-30" xmlns="http://cwe.mitre.org/cwe-7" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <!-- The configuration weaknesses security audits report, for the Remediate search tests. Names and
+       ids are MITRE's; the descriptions are short paraphrases written for these tests. -->
+  <Weaknesses>
+    <Weakness ID="12" Name="ASP.NET Misconfiguration: Missing Custom Error Page" Abstraction="Variant" Structure="Simple" Status="Draft">
+      <Description>An ASP.NET application does not use a custom error page, so the framework's own error page reaches the caller.</Description>
+      <Related_Weaknesses>
+        <Related_Weakness Nature="ChildOf" CWE_ID="756" View_ID="1000" Ordinal="Primary"/>
+      </Related_Weaknesses>
+      <Potential_Mitigations>
+        <Mitigation>
+          <Phase>Implementation</Phase>
+          <Description>Turn custom errors on and point them at a generic error page of the application's own.</Description>
+        </Mitigation>
+      </Potential_Mitigations>
+    </Weakness>
+    <Weakness ID="756" Name="Missing Custom Error Page" Abstraction="Class" Structure="Simple" Status="Incomplete">
+      <Description>The product does not return custom error pages to the user, possibly exposing sensitive information.</Description>
+    </Weakness>
+    <Weakness ID="200" Name="Exposure of Sensitive Information to an Unauthorized Actor" Abstraction="Class" Structure="Simple" Status="Draft">
+      <Description>The product exposes sensitive information to an actor that is not explicitly authorized to have access to it.</Description>
+    </Weakness>
+    <Weakness ID="209" Name="Generation of Error Message Containing Sensitive Information" Abstraction="Base" Structure="Simple" Status="Draft">
+      <Description>The product generates an error message that includes sensitive information about its environment, users, or associated data.</Description>
+      <Related_Weaknesses>
+        <Related_Weakness Nature="ChildOf" CWE_ID="200" View_ID="1000" Ordinal="Primary"/>
+      </Related_Weaknesses>
+    </Weakness>
+    <Weakness ID="497" Name="Exposure of Sensitive System Information to an Unauthorized Control Sphere" Abstraction="Base" Structure="Simple" Status="Incomplete">
+      <Description>The product does not properly prevent sensitive system-level information from being accessed by unauthorized actors.</Description>
+      <Related_Weaknesses>
+        <Related_Weakness Nature="ChildOf" CWE_ID="200" View_ID="1000" Ordinal="Primary"/>
+      </Related_Weaknesses>
+    </Weakness>
+    <Weakness ID="693" Name="Protection Mechanism Failure" Abstraction="Pillar" Structure="Simple" Status="Draft">
+      <Description>The product does not use or incorrectly uses a protection mechanism that provides sufficient defense against directed attacks.</Description>
+    </Weakness>
+    <Weakness ID="1021" Name="Improper Restriction of Rendered UI Layers or Frames" Abstraction="Base" Structure="Simple" Status="Incomplete">
+      <Description>The web application does not restrict or incorrectly restricts frame objects or UI layers that belong to another application or domain.</Description>
+    </Weakness>
+    <Weakness ID="346" Name="Origin Validation Error" Abstraction="Class" Structure="Simple" Status="Draft">
+      <Description>The product does not properly verify that the source of data or communication is valid.</Description>
+    </Weakness>
+    <Weakness ID="942" Name="Permissive Cross-domain Security Policy with Untrusted Domains" Abstraction="Variant" Structure="Simple" Status="Incomplete">
+      <Description>The product uses a cross-domain policy file, or CORS settings, that include domains that should not be trusted.</Description>
+    </Weakness>
+  </Weaknesses>
+  <Categories>
+    <Category ID="16" Name="Configuration" Status="Obsolete">
+      <Summary>Weaknesses in this category are typically introduced during the configuration of the software.</Summary>
+      <Mapping_Notes>
+        <Usage>Prohibited</Usage>
+      </Mapping_Notes>
+    </Category>
+  </Categories>
+  <Views>
+    <View ID="1000" Name="Research Concepts" Type="Graph" Status="Draft">
+      <Objective>A view to help academic research.</Objective>
+    </View>
+  </Views>
+</Weakness_Catalog>

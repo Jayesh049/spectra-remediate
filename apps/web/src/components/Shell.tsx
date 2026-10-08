@@ -10,6 +10,7 @@ import { Fragment, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { api, getToken, setToken } from '@/lib/api';
+import { forgetAllSecrets } from '@/lib/apiClientApi';
 
 const NAV: Array<{ group: string; links: Array<{ href: string; label: string }> }> = [
   {
@@ -17,6 +18,7 @@ const NAV: Array<{ group: string; links: Array<{ href: string; label: string }> 
     links: [
       { href: '/', label: 'Posture' },
       { href: '/live', label: 'Live' },
+      { href: '/api-client', label: 'API client' },
       { href: '/surface', label: 'Surface Map' },
     ],
   },
@@ -107,6 +109,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
             className="ghost-btn btn-small"
             onClick={() => {
               setToken(null);
+              // Secret variable values typed in the API client never outlive the sign-in they were typed in.
+              forgetAllSecrets();
               setTenant('');
               router.push('/login');
             }}

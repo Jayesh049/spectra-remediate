@@ -1543,7 +1543,8 @@ pre.code,
 
 .feed-item {
   display: grid;
-  grid-template-columns: 84px 150px minmax(0, 1fr);
+  /* The time reads "Oct 8, 11:43 AM": 112px holds it without running into the event label. */
+  grid-template-columns: 112px 150px minmax(0, 1fr);
   gap: var(--space-3);
   padding: var(--space-2) var(--space-4);
   border-top: 1px solid var(--spectra-border);
@@ -1607,10 +1608,499 @@ pre.code,
   }
 
   .feed-item {
-    grid-template-columns: 70px minmax(0, 1fr);
+    grid-template-columns: 112px minmax(0, 1fr);
   }
 
   .feed-summary {
     grid-column: 1 / -1;
   }
+}
+
+/* ------------------------------------------------------------- API client */
+
+/*
+ * 8 October 2026: the columns follow the width the page actually has (a container query), not the
+ * window: the navigation rail takes 248px until 1000px, so a window breakpoint left the request
+ * editor a sliver at common laptop widths. Two columns: the tree with the environment, app run and
+ * targets panels under it, and the request and answer beside them.
+ */
+.apic-frame {
+  container-type: inline-size;
+  container-name: apic;
+}
+
+.apic-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "side"
+    "main"
+    "right";
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.apic-side {
+  grid-area: side;
+  min-width: 0;
+}
+
+.apic-main {
+  grid-area: main;
+  min-width: 0;
+  container-type: inline-size;
+  container-name: apic-main;
+}
+
+.apic-right {
+  grid-area: right;
+  min-width: 0;
+}
+
+@container apic (min-width: 860px) {
+  .apic-layout {
+    grid-template-columns: 300px minmax(0, 1fr);
+    grid-template-areas:
+      "side main"
+      "right main";
+  }
+}
+
+@container apic (min-width: 1500px) {
+  .apic-layout {
+    grid-template-columns: 300px minmax(0, 1fr) 320px;
+    grid-template-areas: "side main right";
+  }
+}
+
+/* Long words, addresses and host names break inside their box instead of widening the page. */
+.apic-wrap {
+  overflow-wrap: anywhere;
+  word-break: normal;
+  min-width: 0;
+}
+
+.apic-grow {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.apic-tree-scroll {
+  max-height: min(62vh, 640px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.apic-tree {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  min-width: 0;
+}
+
+.apic-tree ul {
+  list-style: none;
+  margin: 0;
+  padding-left: var(--space-3);
+  border-left: 1px solid var(--spectra-border);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  min-width: 0;
+}
+
+.apic-tree li {
+  min-width: 0;
+}
+
+.apic-tree-item {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.apic-tree-item .apic-tree-row {
+  flex: 1;
+  min-width: 0;
+}
+
+.apic-tree-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The remove button shows on hover and whenever the keyboard reaches the row. */
+.apic-tree-remove {
+  opacity: 0;
+}
+
+.apic-tree-item:hover .apic-tree-remove,
+.apic-tree-item:focus-within .apic-tree-remove,
+.apic-tree-remove:focus-visible {
+  opacity: 1;
+}
+
+.apic-tree-action {
+  flex: none;
+}
+
+.apic-tree-rename {
+  padding: 2px 4px;
+}
+
+.apic-tree-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--spectra-text-secondary);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--fast), color var(--fast);
+}
+
+.apic-tree-row:hover {
+  background: rgba(232, 224, 214, 0.05);
+  color: var(--spectra-text);
+}
+
+.apic-tree-row[aria-current="true"] {
+  background: rgba(219, 180, 152, 0.12);
+  color: var(--spectra-amber-hot);
+}
+
+.apic-caret {
+  flex: none;
+  width: 12px;
+  display: inline-block;
+  text-align: center;
+  transition: transform var(--fast);
+}
+
+.apic-folder[aria-expanded="true"] .apic-caret {
+  transform: rotate(90deg);
+}
+
+.apic-method {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  min-width: 44px;
+  flex: none;
+  display: inline-block;
+}
+
+.apic-method-GET {
+  color: #8fd3a8;
+}
+
+.apic-method-POST {
+  color: #e0b765;
+}
+
+.apic-method-PUT {
+  color: #86b7e8;
+}
+
+.apic-method-PATCH {
+  color: #c7a7e8;
+}
+
+.apic-method-DELETE {
+  color: #f3b0b1;
+}
+
+/* Lighter than the muted text, so the label keeps AA contrast on the tinted open row too. */
+.apic-method-HEAD,
+.apic-method-OPTIONS,
+.apic-method-TRACE {
+  color: #b9b1a6;
+}
+
+.apic-link {
+  font: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.apic-urlbar {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.apic-urlbar-actions {
+  display: flex;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.apic-saved-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.apic-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-2);
+}
+
+.mono-input {
+  font-family: var(--font-mono) !important;
+  font-size: 12.5px !important;
+}
+
+.apic-rows {
+  display: grid;
+  gap: 6px;
+}
+
+.apic-row {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) minmax(0, 1.4fr) auto;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.apic-row-extra {
+  grid-template-columns: 20px minmax(0, 1fr) minmax(0, 1.4fr) auto auto;
+}
+
+/* For a narrow panel: the name with its switches on one line, the value on the next. */
+.apic-row-stacked {
+  grid-template-columns: 20px minmax(0, 1fr) auto auto;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--spectra-border);
+}
+
+.apic-row-value {
+  grid-column: 2 / -1;
+  min-width: 0;
+}
+
+.apic-row input[type="checkbox"] {
+  margin: 0;
+}
+
+.apic-file-cell {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+}
+
+.apic-file-cell input[type="file"] {
+  max-width: 100%;
+}
+
+.apic-status {
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+.apic-status-2xx {
+  color: #8fd3a8;
+}
+
+.apic-status-3xx {
+  color: #86b7e8;
+}
+
+.apic-status-4xx {
+  color: #e0b765;
+}
+
+.apic-status-5xx {
+  color: #f3b0b1;
+}
+
+.apic-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  font-size: 12.5px;
+  color: var(--spectra-text-secondary);
+  min-width: 0;
+}
+
+.apic-meta > * {
+  min-width: 0;
+}
+
+.apic-meta-url {
+  flex: 1 1 100%;
+  overflow-wrap: anywhere;
+}
+
+.apic-notes,
+.apic-redirects {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+}
+
+.apic-body {
+  max-height: 480px;
+  overflow: auto;
+  margin: 0;
+}
+
+.apic-body .code-line {
+  display: inline;
+}
+
+.apic-pre {
+  max-height: 160px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.apic-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+}
+
+.apic-chip {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.apic-table {
+  width: 100%;
+  table-layout: auto;
+}
+
+.apic-table td {
+  vertical-align: top;
+}
+
+.apic-env-table td:first-child {
+  width: 40%;
+}
+
+.apic-run-table tr.apic-run-has-detail td {
+  border-bottom: 0;
+}
+
+.apic-run-detail td {
+  padding-top: 0;
+  font-size: 12px;
+}
+
+.apic-images {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.apic-images li {
+  min-width: 0;
+}
+
+.apic-check-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 160px minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.apic-check-row.no-b {
+  grid-template-columns: minmax(0, 1fr) 160px minmax(0, 2fr) auto;
+}
+
+.apic-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
+}
+
+.apic-tabs-body {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* Tabs and mode buttons wrap rather than cut a label off, and the focus ring is not clipped. */
+.apic-segmented {
+  display: flex;
+  flex-wrap: wrap;
+  overflow: visible;
+  max-width: 100%;
+  width: fit-content;
+}
+
+.apic-segmented button {
+  white-space: nowrap;
+}
+
+.apic-segmented button:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+
+.segmented button[role="tab"][aria-selected="true"] {
+  background: rgba(219, 180, 152, 0.14);
+  color: var(--spectra-amber-hot);
+}
+
+.apic-drawer .drawer-body {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+@container apic-main (max-width: 640px) {
+  .apic-check-row,
+  .apic-check-row.no-b {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .apic-check-row > select,
+  .apic-check-row > input:not(:first-child) {
+    grid-column: 1 / 2;
+  }
+}
+
+@container apic-main (max-width: 520px) {
+  .apic-urlbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .apic-saved-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
 }
