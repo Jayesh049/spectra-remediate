@@ -15,3 +15,9 @@ process.env.AISE_OSV_SNAPSHOT = path.resolve(process.cwd(), '../../data/osv/snap
 process.env.SPECTRA_CONTAINERS ??= 'off';
 // Nor under IIS Express on this computer; iis-live.test.ts drives the real IIS Express directly.
 process.env.SPECTRA_HOST_RUN ??= 'off';
+
+// The algorithm programme's flags stay off under every existing suite, whatever a developer's .env
+// says; the alg-*.test.ts files switch them on themselves (P2, 22 October 2026).
+process.env.ALG_QUARANTINE_GATE_ENABLED ??= 'false';
+process.env.ALG_CLEANSE_INFER_ENABLED ??= 'false';
+process.env.ALG_VERDICT_MEMORY_ENABLED ??= 'false';

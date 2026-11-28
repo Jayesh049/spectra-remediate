@@ -1,4 +1,4 @@
-import type { AiConfig, AiProvider, ChatMessage } from '../types';
+import type { AiConfig, AiProvider, ChatMessage, CompletionOptions, CompletionUsage } from '../types';
 
 function extractJson(text: string): unknown {
   const trimmed = text.trim();
@@ -19,6 +19,10 @@ export class OpenAiCompatibleProvider implements AiProvider {
   }
 
   private async chat(messages: ChatMessage[], temperature = 0.1): Promise<string> {
+    return (await this.chatWithUsage(messages, temperature)).text;
+  }
+
+  private async chatWithUsage(messages: ChatMessage[], temperature = 0.1): Promise<{ text: string; usage: CompletionUsage }> {
     if (!this.config.apiKey) {
       throw new Error('AI_API_KEY required for openai provider');
     }
@@ -44,20 +48,25 @@ export class OpenAiCompatibleProvider implements AiProvider {
       }
       const data = (await res.json()) as {
         choices?: Array<{ message?: { content?: string } }>;
+        usage?: { prompt_tokens?: number; completion_tokens?: number };
       };
       const content = data.choices?.[0]?.message?.content;
       if (!content) throw new Error('Empty model response');
-      return content;
+      return { text: content, usage: { tokensIn: data.usage?.prompt_tokens, tokensOut: data.usage?.completion_tokens } };
     } finally {
       clearTimeout(timer);
     }
   }
 
-  completeText(messages: ChatMessage[], opts?: { temperature?: number }): Promise<string> {
+  completeText(messages: ChatMessage[], opts?: CompletionOptions): Promise<string> {
     return this.chat(messages, opts?.temperature ?? 0.2);
   }
 
-  async completeJson<T>(messages: ChatMessage[], opts?: { temperature?: number }): Promise<T> {
+  completeTextWithUsage(messages: ChatMessage[], opts?: CompletionOptions): Promise<{ text: string; usage: CompletionUsage }> {
+    return this.chatWithUsage(messages, opts?.temperature ?? 0.2);
+  }
+
+  async completeJson<T>(messages: ChatMessage[], opts?: CompletionOptions): Promise<T> {
     const text = await this.chat(
       [
         ...messages,

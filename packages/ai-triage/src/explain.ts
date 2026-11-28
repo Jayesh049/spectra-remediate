@@ -11,18 +11,24 @@ export async function explainSecurityChanges(
 ): Promise<string | null> {
   if (!changes.length || provider.kind === 'null') return null;
   try {
-    const text = await provider.completeText([
+    const system =
+      'You write a short security changelog narrative for engineers. ' +
+      'Do not invent fixes. Use only the provided change list. Markdown section body only (no H1).';
+    const text = await provider.completeText(
+      [
+        { role: 'system', content: system },
+        { role: 'user', content: JSON.stringify({ changes }) },
+      ],
       {
-        role: 'system',
-        content:
-          'You write a short security changelog narrative for engineers. ' +
-          'Do not invent fixes. Use only the provided change list. Markdown section body only (no H1).',
-      },
-      {
-        role: 'user',
-        content: JSON.stringify({ changes }),
-      },
-    ]);
+        gate: {
+          kind: 'explain',
+          spans: [
+            { text: system, provenance: 'system' },
+            ...changes.map((c) => ({ text: JSON.stringify(c), provenance: 'finding' as const, label: `change for ${c.findingId}`, path: c.file || null })),
+          ],
+        },
+      }
+    );
     const trimmed = text.trim();
     return trimmed ? trimmed.slice(0, 4000) : null;
   } catch {

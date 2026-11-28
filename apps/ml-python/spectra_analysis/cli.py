@@ -26,6 +26,28 @@ def _analyze(args) -> int:
     return 2 if manifest["totals"]["by_status"].get("failed") else 0
 
 
+def _sanitizers(args) -> int:
+    from .pipeline import AnalysisConfig
+    from .sanitizers.ledger import infer, write
+    from .sanitizers.score import Settings
+
+    config = AnalysisConfig(
+        languages=frozenset(x.strip() for x in args.languages.split(",")) if args.languages else None,
+        max_file_bytes=args.max_file_bytes,
+    )
+    ledger = infer(args.root, Settings.load(args.settings), config)
+    if args.out:
+        write(ledger, args.out)
+        summary = {k: v for k, v in ledger.to_dict().items() if k != "entries"}
+        summary["entries"] = len(ledger.entries)
+        summary["out"] = args.out
+        print(json.dumps(summary))
+    else:
+        print(json.dumps(ledger.to_dict(), indent=1))
+    # A file that could not be read or parsed is reported, never fatal: the ledger is what was seen.
+    return 2 if ledger.failures and not ledger.entries and ledger.files == 0 else 0
+
+
 def _cfg(args) -> int:
     from .export import file_to_dict, function_to_dot
     from .languages import detect_language
@@ -87,6 +109,14 @@ def main(argv: list | None = None) -> int:
 
     languages = sub.add_parser("languages", help="list grammars and versions")
     languages.set_defaults(handler=_languages)
+
+    sanitizers = sub.add_parser("sanitizers", help="infer which of a project's own functions are sanitizers (01 CLEANSE-INFER)")
+    sanitizers.add_argument("root")
+    sanitizers.add_argument("--out", help="the ledger JSON to write; stdout when omitted")
+    sanitizers.add_argument("--settings", help="data/algorithms/cleanse-infer.yaml by default")
+    sanitizers.add_argument("--languages", help="comma-separated subset, e.g. python,java")
+    sanitizers.add_argument("--max-file-bytes", type=int, default=2_000_000)
+    sanitizers.set_defaults(handler=_sanitizers)
 
     args = parser.parse_args(argv)
     return args.handler(args)

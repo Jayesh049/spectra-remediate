@@ -7,7 +7,27 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import type { PoolClient } from 'pg';
 import { closePools, pgSettings, withAdmin } from './pg';
+
+/**
+ * Keep the app role's password equal to the environment's. Several processes can start together
+ * (test files run in parallel, two API instances booting), and PostgreSQL refuses two simultaneous
+ * updates of the same role with "tuple concurrently updated". The other update sets the same
+ * password, so waiting a moment and trying again is correct. Any other error is raised at once.
+ */
+export async function setAppRolePassword(client: Pick<PoolClient, 'query' | 'escapeLiteral'>, password: string): Promise<void> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await client.query(`ALTER ROLE aise_app PASSWORD ${client.escapeLiteral(password)}`);
+      return;
+    } catch (error) {
+      const raced = /tuple concurrently updated/.test((error as Error).message);
+      if (!raced || attempt >= 5) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 25 * attempt));
+    }
+  }
+}
 
 function migrationsDir(): string {
   const candidates = [
@@ -57,7 +77,7 @@ export async function migrate(): Promise<{ applied: string[]; skipped: string[] 
 
     // Role is created only once in 0001; keep Neon password aligned with env on every boot.
     // PASSWORD cannot be a bind parameter in Postgres — use the driver's literal escape.
-    await client.query(`ALTER ROLE aise_app PASSWORD ${client.escapeLiteral(appPassword)}`);
+    await setAppRolePassword(client, appPassword);
   });
 
   return { applied, skipped };

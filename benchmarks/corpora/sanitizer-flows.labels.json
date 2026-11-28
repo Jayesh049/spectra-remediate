@@ -1,0 +1,6 @@
+{
+  "labelledOn": "2026-10-22",
+  "method": "For each sanitizer labelled true in sanitizers.labels.json, every call site in the corpus was listed and compared with the scanner's taint findings in those files: a flow belongs here when the scanner reports it and its only path to the sink crosses the sanitizer. Labelled after seeing the scanner's output.",
+  "note": "Empty on purpose. Juice Shop's escapeHTML lives in a code-fix snippet no route calls. Mutillidae calls escapeDangerousCharacters at 49 places in four files (add-to-your-blog.php, LogHandler.php, SQLQueryHandler.php and one more), and the scanner reports no SQL finding in those four files: the escaped values never reach a sink it follows there. So no taint finding in the ten corpora passes only through a real sanitizer of the project, and the cleanse rate the exit gate asks for (25%) cannot be shown on them; the mechanism is shown on the fixture project (apps/api/test/fixtures/algorithms/cleanse), where three of five flows pass through the project's own sanitizers.",
+  "corpora": {}
+}

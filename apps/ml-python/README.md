@@ -50,6 +50,30 @@ When enabled, scan triage prefers Python ML scores; if Python is down, Node heur
 
 - `POST /v1/score` — `{ "findings": [ { id, type, severity, ... } ] }` → confidence ranks
 - `POST /v1/train` — optional labeled fit (`labels`: 1=TP, 0=FP)
+- `POST /v1/gate/prepare` and `POST /v1/gate/validate` — the LLM gate (below)
+
+## The LLM gate (`spectra_analysis/gate`, P1, 13 October 2026)
+
+Every model call SPECTRA makes passes through this gate when `ALG_QUARANTINE_GATE_ENABLED=true`. The
+API's AiGateway (packages/ai-core) sends the call's text as spans, each tagged with where it came
+from; `/v1/gate/prepare` redacts secrets and personal data to typed placeholders, scores each
+untrusted span for instructions aimed at the model, removes or quotes the hostile ones, wraps the
+data in an envelope and plants two canaries. `/v1/gate/validate` judges the reply: a canary in it
+throws it away, a reply of the wrong shape is asked again once. The gate never calls a model, a
+database or the network; its settings come from the API with each request
+(data/algorithms/quarantine-gate.yaml).
+
+The 24 secret detectors are the scanner's own, read from data/algorithms/secret-detectors.json,
+which `npm run algorithms:check` keeps in step with apps/api/src/services/scan/secrets.ts.
+
+**Token.** Once `AI_PYTHON_TOKEN` is set, every `/v1` route refuses a request without it
+(`Authorization: Bearer <token>` or `X-Spectra-Token`); `/health` stays open. The sidecar reads the
+token from its environment, or from the repository's `.env` when it is not set there. Unset, the
+sidecar answers as it always has. With the gate on, `/v1/score` is asked to redact (`"redact": true`)
+before the scorer sees the text, and says how much it replaced.
+
+**Tests.** `python -m pytest tests/gate` (needs fastapi and httpx, in requirements-dev.txt); the
+hostile fixtures and their expected bands are in `tests/gate/fixtures`.
 
 ## Code analysis pipeline (`spectra_analysis`)
 

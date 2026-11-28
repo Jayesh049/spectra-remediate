@@ -5,6 +5,7 @@ import { nanoid } from 'nanoid';
 import { applyFixes } from '@aisecurity/fix-adapters';
 import type { Finding, SecurityChangeEntry } from '@aisecurity/finding-schema';
 import { maybeExplainChanges } from '@aisecurity/ai-triage';
+import { gatedAi } from './ai/gateway';
 import { exec, q, q1, getArtifactsDir } from '../db/client';
 import { walkFiles } from './stack';
 
@@ -25,6 +26,8 @@ export async function createFixBundle(opts: {
   tenantId: string;
   projectId: string;
   findingIds?: string[];
+  /** Who asked for the bundle; the gate records its model calls against them. */
+  actorUserId?: string | null;
 }): Promise<{ bundleId: string; fixedArtifactKey: string; changelogKey: string; filesChanged: unknown[] }> {
   const project = await q1(`SELECT * FROM projects WHERE id = $1 AND tenant_id = $2`, [opts.projectId, opts.tenantId]) as any;
   if (!project) throw new Error('Project not found');
@@ -107,7 +110,8 @@ export async function createFixBundle(opts: {
       file: c.file,
       whatWasWrong: c.whatWasWrong,
       whatWeChanged: c.whatWeChanged,
-    }))
+    })),
+    await gatedAi({ tenantId: opts.tenantId, projectId: opts.projectId, userId: opts.actorUserId ?? null })
   );
   if (aiNarrative) {
     mdParts.push('## AI executive summary (advisory)', '', aiNarrative, '');

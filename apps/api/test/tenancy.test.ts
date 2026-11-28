@@ -36,6 +36,8 @@ interface Owned {
   /** Phase 1: a scan and one of its findings. */
   scanId: string;
   securityFindingId: string;
+  /** The algorithm programme (P2): one entry of the sanitizer ledger. */
+  sanitizerId: string;
   /** The API client: a collection with a saved request, an environment, a send, a collection run, an authorised host, an app run. */
   collectionId: string;
   savedRequestId: string;
@@ -72,6 +74,13 @@ const TENANT_TABLES = [
   'request_runs',
   'collection_runs',
   'app_run_sessions',
+  // The algorithm programme: the gate's calls (P1), the sanitizer ledger and verdict memory (P2).
+  'ai_calls',
+  'sanitizer_ledger',
+  'finding_signatures',
+  'verdict_signatures',
+  'verdict_suggestions',
+  'verdict_labels',
 ];
 
 /** Phase 2 reference data: the same for every tenant, read by the application and never written by it. */
@@ -96,6 +105,7 @@ async function seedTenant(t: TestTenant): Promise<Owned> {
     sessionId: `s-${t.slug}`,
     scanId: '',
     securityFindingId: '',
+    sanitizerId: `san-${t.slug}`,
     collectionId: `apic-col-${t.slug}`,
     savedRequestId: `apic-req-${t.slug}`,
     environmentId: `apic-env-${t.slug}`,
@@ -200,6 +210,15 @@ async function seedTenant(t: TestTenant): Promise<Owned> {
     return listFindings(t.tenantId, { projectId: ids.projectId });
   });
   ids.securityFindingId = stored[0]?.id ?? '';
+
+  // P2: one inferred sanitizer of the project, as the Python ledger would have written it.
+  await withTenant(t.tenantId, t.userId, () =>
+    exec(
+      `INSERT INTO sanitizer_ledger (id, tenant_id, project_id, fn_hash, name, owner, arity, language, path, line_start, line_end, classes, status, ledger_version, first_seen_at, last_seen_at)
+       VALUES ($1, $2, $3, $4, 'esc', NULL, 1, 'javascript', 'lib/clean.js', 5, 7, '{"xss": {"score": 0.86, "evidence": ["calls &amp;"]}}'::jsonb, 'inferred', 'tenancy-test', $5, $5)`,
+      [ids.sanitizerId, t.tenantId, ids.projectId, `hash-${t.slug}`, now]
+    )
+  );
 
   return ids;
 }
@@ -464,6 +483,10 @@ describe('T-P0-TEN-03 the API answers 404 for another tenant\'s identifiers', ()
     { name: 'api client history entry', method: 'GET', url: (o) => `/api-client/history/${o.requestRunId}` },
     { name: 'api client collection run', method: 'GET', url: (o) => `/api-client/collection-runs/${o.collectionRunId}` },
     { name: 'api client authorised host', method: 'DELETE', url: (o) => `/api-client/targets/${o.authorizedHostId}` },
+    // The algorithm programme (P2, 22 October 2026).
+    { name: 'verdict suggestion', method: 'GET', url: (o) => `/security/findings/${o.securityFindingId}/suggestion` },
+    { name: 'verdict disagree', method: 'POST', url: (o) => `/security/findings/${o.securityFindingId}/suggestion/disagree`, payload: {} },
+    { name: 'sanitizer decision', method: 'PUT', url: (o) => `/security/sanitizers/${o.sanitizerId}`, payload: { status: 'confirmed' } },
   ];
 
   for (const c of cases) {

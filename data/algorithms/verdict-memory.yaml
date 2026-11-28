@@ -1,0 +1,21 @@
+# 04 VERDICT-MEMORY (P2). Read by the API (apps/api/src/services/algorithms/settings.ts).
+#
+# A decision on a finding is remembered on the finding's structural signature, within its project. A
+# later finding with the same signature gets a suggestion weighted
+#   base(reason class or status) x 2^(-age in days / halfLifeDays) x min(1, count / countForFullWeight)
+# and x nearFactor when the match is near rather than exact. At or above adjustThreshold the
+# suggestion adjusts the risk score; below it, it is a note on the finding.
+version: verdict-2026-10-22
+base:
+  false_positive: 1.0
+  mitigated_elsewhere: 0.9
+  test_code: 0.9
+  accepted_risk: 0.8
+  confirmed: 0.6
+halfLifeDays: 90
+countForFullWeight: 3
+nearFactor: 0.6
+nearJaccard: 0.85
+adjustThreshold: 0.7
+# MinHash: how many hash functions sign a finding; more is finer, at the cost of integer[] width.
+minhashSize: 64

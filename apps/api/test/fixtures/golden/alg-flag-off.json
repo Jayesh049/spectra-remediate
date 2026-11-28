@@ -1,0 +1,241 @@
+{
+  "scanner": {
+    "vulnerable-mern": [
+      {
+        "kind": "hygiene",
+        "ruleId": "aise.hygiene.no-lockfile",
+        "path": "package.json",
+        "line": 0,
+        "severity": "low",
+        "confidence": "medium",
+        "fingerprint": "7178a63b88a5418f6410b1deaf4468d388c84ec199538c19162f4877e3a45c26"
+      },
+      {
+        "kind": "sast",
+        "ruleId": "aise.javascript.nosqli.tainted-filter",
+        "path": "server.js",
+        "line": 9,
+        "severity": "high",
+        "confidence": "high",
+        "fingerprint": "97b193a314d05dc4ba002e4317404fc941f23b4eb61bb8e684756624a3d35201"
+      },
+      {
+        "kind": "sast",
+        "ruleId": "aise.javascript.nosqli.where-expression",
+        "path": "server.js",
+        "line": 17,
+        "severity": "critical",
+        "confidence": "high",
+        "fingerprint": "89d90382565cca2b4267187b96d0637b1db0d81f16bc43f1ae8b6f37c81acf36"
+      },
+      {
+        "kind": "sast",
+        "ruleId": "aise.javascript.xss.unsanitised-html-sink",
+        "path": "src/Comment.jsx",
+        "line": 5,
+        "severity": "high",
+        "confidence": "medium",
+        "fingerprint": "906a748d60175f4ea8f171a61d8f68be3712be1e60f22d820afacc7553c1c591"
+      },
+      {
+        "kind": "sast",
+        "ruleId": "aise.javascript.xss.unsanitised-html-sink",
+        "path": "src/Comment.jsx",
+        "line": 9,
+        "severity": "high",
+        "confidence": "medium",
+        "fingerprint": "191c4d9f9ec5f9b1341e71f160d48cc5ab152b3007ecfa59eb0295e41cd720c6"
+      }
+    ],
+    "vulnerable-mean": [
+      {
+        "kind": "hygiene",
+        "ruleId": "aise.hygiene.no-lockfile",
+        "path": "package.json",
+        "line": 0,
+        "severity": "low",
+        "confidence": "medium",
+        "fingerprint": "7178a63b88a5418f6410b1deaf4468d388c84ec199538c19162f4877e3a45c26"
+      },
+      {
+        "kind": "sast",
+        "ruleId": "aise.javascript.nosqli.tainted-filter",
+        "path": "server.js",
+        "line": 6,
+        "severity": "high",
+        "confidence": "high",
+        "fingerprint": "3440ed41f39ec08d8678b34369c60d437056e8c319949d6269a70de6c10f138f"
+      },
+      {
+        "kind": "sast",
+        "ruleId": "aise.javascript.xss.unsanitised-html-sink",
+        "path": "src/unsafe.component.ts",
+        "line": 12,
+        "severity": "high",
+        "confidence": "medium",
+        "fingerprint": "1661d6304eab73645961e4a3727660e867bd511f122fa2568d6761ccb87a3528"
+      }
+    ],
+    "vulnerable-dotnet": [
+      {
+        "kind": "sast",
+        "ruleId": "aise.javascript.xss.unsanitised-html-sink",
+        "path": "ClientApp/banner.component.ts",
+        "line": 11,
+        "severity": "high",
+        "confidence": "medium",
+        "fingerprint": "2df8a232a0fcb22b1ddc1b098375bc9be03633155d66be2c1764056a4a3afb0a"
+      }
+    ]
+  },
+  "product": {
+    "stack": {
+      "backend": "node-mongo",
+      "frontend": "react"
+    },
+    "findings": [
+      {
+        "ai": {
+          "confidence": 0.95,
+          "likelyFalsePositive": false,
+          "priorityRank": 2,
+          "provider": "heuristic",
+          "rationale": "Known high-value class nosqli"
+        },
+        "cweId": "CWE-943",
+        "deliveryMode": "folder_bundle",
+        "description": "Pattern matched in server.js. Untrusted input may reach the data layer.",
+        "endpoint": null,
+        "evidenceUrls": [],
+        "file": "server.js",
+        "line": 9,
+        "needsExtraReview": false,
+        "payloadUsed": null,
+        "prUrl": null,
+        "severity": "critical",
+        "source": "sast",
+        "stackProfile": {
+          "backend": "node-mongo",
+          "frontend": "react"
+        },
+        "status": "open",
+        "title": "NoSQL injection: raw req.query passed to find()",
+        "type": "nosqli"
+      },
+      {
+        "ai": {
+          "confidence": 0.95,
+          "likelyFalsePositive": false,
+          "priorityRank": 3,
+          "provider": "heuristic",
+          "rationale": "Known high-value class nosqli"
+        },
+        "cweId": "CWE-943",
+        "deliveryMode": "folder_bundle",
+        "description": "Pattern matched in server.js. Untrusted input may reach the data layer.",
+        "endpoint": null,
+        "evidenceUrls": [],
+        "file": "server.js",
+        "line": 15,
+        "needsExtraReview": false,
+        "payloadUsed": null,
+        "prUrl": null,
+        "severity": "critical",
+        "source": "sast",
+        "stackProfile": {
+          "backend": "node-mongo",
+          "frontend": "react"
+        },
+        "status": "open",
+        "title": "String concatenation of request input into query",
+        "type": "nosqli"
+      },
+      {
+        "ai": {
+          "confidence": 0.95,
+          "likelyFalsePositive": false,
+          "priorityRank": 1,
+          "provider": "heuristic",
+          "rationale": "Known high-value class nosqli"
+        },
+        "cweId": "CWE-943",
+        "deliveryMode": "folder_bundle",
+        "description": "Pattern matched in server.js. Untrusted input may reach the data layer.",
+        "endpoint": null,
+        "evidenceUrls": [],
+        "file": "server.js",
+        "line": 17,
+        "needsExtraReview": false,
+        "payloadUsed": null,
+        "prUrl": null,
+        "severity": "critical",
+        "source": "sast",
+        "stackProfile": {
+          "backend": "node-mongo",
+          "frontend": "react"
+        },
+        "status": "open",
+        "title": "MongoDB $where injection surface",
+        "type": "nosqli"
+      },
+      {
+        "ai": {
+          "confidence": 0.85,
+          "likelyFalsePositive": false,
+          "priorityRank": 4,
+          "provider": "heuristic",
+          "rationale": "Known high-value class xss"
+        },
+        "cweId": "CWE-79",
+        "deliveryMode": "folder_bundle",
+        "description": "Untrusted HTML rendering detected in src/Comment.jsx.",
+        "endpoint": null,
+        "evidenceUrls": [],
+        "file": "src/Comment.jsx",
+        "line": 3,
+        "needsExtraReview": false,
+        "payloadUsed": null,
+        "prUrl": null,
+        "severity": "high",
+        "source": "sast",
+        "stackProfile": {
+          "backend": "node-mongo",
+          "frontend": "react"
+        },
+        "status": "open",
+        "title": "React dangerouslySetInnerHTML XSS risk",
+        "type": "xss"
+      }
+    ],
+    "fixedZip": {
+      "package.json": "2f38a6447d3c1219f44e34573744234699bbb6df2c20b8ad76c0bd8eef9b17f8",
+      "SECURITY_CHANGES.md": [
+        "# SECURITY_CHANGES\n\nGenerated: <time>\n\nThis package contains automated security remediations. Review every change before deploying.\n",
+        "NOSQLI (critical) — CWE-943\n\n- **File:** `server.js`:17\n- **Finding ID:** `<id>`\n- **What was wrong:** User-controlled input reached a MongoDB query without sanitization (operator / $where injection).\n- **What we changed:** removed $where; use parameterized filter object; replaced string concatenation with direct value binding; wrapped req.query with sanitizeMongoQuery\n",
+        "XSS (high) — CWE-79\n\n- **File:** `src/Comment.jsx`:3\n- **Finding ID:** `<id>`\n- **What was wrong:** Untrusted HTML was rendered without sanitization (XSS).\n- **What we changed:** removed dangerouslySetInnerHTML; render as text; removed dangerouslySetInnerHTML; render as text\n"
+      ],
+      "security-changes.json": [
+        {
+          "cweId": "CWE-943",
+          "file": "server.js",
+          "line": 17,
+          "severity": "critical",
+          "type": "nosqli",
+          "whatWasWrong": "User-controlled input reached a MongoDB query without sanitization (operator / $where injection).",
+          "whatWeChanged": "removed $where; use parameterized filter object; replaced string concatenation with direct value binding; wrapped req.query with sanitizeMongoQuery"
+        },
+        {
+          "cweId": "CWE-79",
+          "file": "src/Comment.jsx",
+          "line": 3,
+          "severity": "high",
+          "type": "xss",
+          "whatWasWrong": "Untrusted HTML was rendered without sanitization (XSS).",
+          "whatWeChanged": "removed dangerouslySetInnerHTML; render as text; removed dangerouslySetInnerHTML; render as text"
+        }
+      ],
+      "server.js": "5255a8968508389681f8a6ae7e3414188a1b44569f4962a302f0f5ebb5a8a31f",
+      "src/Comment.jsx": "b84888dbbf291e161e8e3f82840e78d9af14c0d005e690e24a3432aabd1bc235"
+    }
+  }
+}

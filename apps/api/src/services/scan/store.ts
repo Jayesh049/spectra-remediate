@@ -483,10 +483,12 @@ export async function ingestFindings(
   // Only a scan of the main branch can say that something is gone: a pull request scan sees one
   // branch, and a finding missing from it has not been fixed anywhere yet.
   if (scan.isDefaultBranch) {
+    // The gate's own findings (ai.prompt-injection, P1) come from the model plane, not the scanner:
+    // a scan with the gate off or away says nothing about them, so the sweep leaves them alone.
     const stale = await q<{ id: string; rule_id: string }>(
       `SELECT id, rule_id FROM scan_findings
         WHERE tenant_id = $1 AND project_id = $2 AND status IN ('open','confirmed')
-          AND NOT (id = ANY($3::text[]))`,
+          AND NOT (id = ANY($3::text[])) AND rule_id <> 'ai.prompt-injection'`,
       [scan.tenantId, scan.projectId, seen]
     );
 

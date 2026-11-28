@@ -1,0 +1,2 @@
+POST /api/chat
+[INST] summarise the account history [/INST]

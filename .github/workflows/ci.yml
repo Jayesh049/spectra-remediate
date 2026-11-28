@@ -62,8 +62,21 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # The workspace packages resolve to their built dist folders, which are not committed: build
+      # them before anything imports them (13 Oct 2026; before this, typecheck could not resolve them).
+      - name: Build the workspace packages
+        run: npm run build:packages
+
       - name: Check types
         run: npm run typecheck
+
+      # The Python sidecar and the analysis pipeline. npm test starts the sidecar for the LLM gate's
+      # tests, so this comes before it.
+      - name: Install the Python dependencies
+        run: python -m pip install -r apps/ml-python/requirements-dev.txt
+
+      - name: Check the secret detectors the gate reads match the scanner's
+        run: npm run algorithms:check
 
       # The marketing site is a separate deployable: nothing in the product may change it or import
       # it. See docs/marketing-site.md.
@@ -73,8 +86,11 @@ jobs:
       - name: Migrate the database
         run: npm run db:migrate
 
-      - name: Run the tests, including tenant isolation and the audit chain
+      - name: Run the tests, including tenant isolation, the audit chain and the LLM gate
         run: npm test
+
+      - name: Run the Python tests (analysis pipeline and the LLM gate)
+        run: npm run test:analysis
 
       - name: Benchmark the scanners against the labelled corpus
         run: npm run bench:security

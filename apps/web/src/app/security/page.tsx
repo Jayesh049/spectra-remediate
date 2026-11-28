@@ -39,6 +39,7 @@ import {
 import { CoveragePanel } from '@/components/security/CoveragePanel';
 import { FindingDrawer } from '@/components/security/FindingDrawer';
 import { ChecksPanel } from '@/components/security/ChecksPanel';
+import { SanitizersPanel } from '@/components/security/SanitizersPanel';
 import { BucketPill } from '@/components/security/RiskPanel';
 
 const STATUS_FILTERS = [
@@ -270,6 +271,8 @@ function SecurityInner() {
       {coverage && <CoveragePanel coverage={coverage} summary={lastScan?.stats?.coverageSummary} scannedAt={when(lastScan?.finishedAt ?? lastScan?.createdAt)} />}
 
       <ChecksPanel />
+
+      <SanitizersPanel projectId={projectId} />
 
       <section className="panel panel-tight">
         <div className="filters" style={{ borderBottom: '1px solid var(--spectra-border)' }}>

@@ -1,0 +1,139 @@
+{
+  "scans": {
+    "vulnerable-mern": [
+      {
+        "ruleId": "aise.hygiene.no-lockfile",
+        "kind": "hygiene",
+        "path": "package.json",
+        "line": 0,
+        "severity": "low",
+        "confidence": "medium",
+        "band": null,
+        "evidence": 0,
+        "sources": [],
+        "bucket": "track",
+        "status": "open"
+      },
+      {
+        "ruleId": "aise.javascript.nosqli.tainted-filter",
+        "kind": "sast",
+        "path": "server.js",
+        "line": 9,
+        "severity": "high",
+        "confidence": "high",
+        "band": null,
+        "evidence": 0,
+        "sources": [],
+        "bucket": "attend",
+        "status": "open"
+      },
+      {
+        "ruleId": "aise.javascript.nosqli.where-expression",
+        "kind": "sast",
+        "path": "server.js",
+        "line": 17,
+        "severity": "critical",
+        "confidence": "high",
+        "band": null,
+        "evidence": 0,
+        "sources": [],
+        "bucket": "attend",
+        "status": "open"
+      },
+      {
+        "ruleId": "aise.javascript.xss.unsanitised-html-sink",
+        "kind": "sast",
+        "path": "src/Comment.jsx",
+        "line": 5,
+        "severity": "high",
+        "confidence": "high",
+        "band": "high",
+        "evidence": 3,
+        "sources": [
+          "data-flow",
+          "static-analysis"
+        ],
+        "bucket": "track",
+        "status": "open"
+      },
+      {
+        "ruleId": "aise.javascript.xss.unsanitised-html-sink",
+        "kind": "sast",
+        "path": "src/Comment.jsx",
+        "line": 9,
+        "severity": "high",
+        "confidence": "high",
+        "band": "high",
+        "evidence": 3,
+        "sources": [
+          "data-flow",
+          "static-analysis"
+        ],
+        "bucket": "track",
+        "status": "open"
+      }
+    ],
+    "vulnerable-mean": [
+      {
+        "ruleId": "aise.hygiene.no-lockfile",
+        "kind": "hygiene",
+        "path": "package.json",
+        "line": 0,
+        "severity": "low",
+        "confidence": "medium",
+        "band": null,
+        "evidence": 0,
+        "sources": [],
+        "bucket": "track",
+        "status": "open"
+      },
+      {
+        "ruleId": "aise.javascript.nosqli.tainted-filter",
+        "kind": "sast",
+        "path": "server.js",
+        "line": 6,
+        "severity": "high",
+        "confidence": "high",
+        "band": null,
+        "evidence": 0,
+        "sources": [],
+        "bucket": "attend",
+        "status": "open"
+      },
+      {
+        "ruleId": "aise.javascript.xss.unsanitised-html-sink",
+        "kind": "sast",
+        "path": "src/unsafe.component.ts",
+        "line": 12,
+        "severity": "high",
+        "confidence": "high",
+        "band": "high",
+        "evidence": 3,
+        "sources": [
+          "data-flow",
+          "static-analysis"
+        ],
+        "bucket": "track",
+        "status": "open"
+      }
+    ],
+    "vulnerable-dotnet": [
+      {
+        "ruleId": "aise.javascript.xss.unsanitised-html-sink",
+        "kind": "sast",
+        "path": "ClientApp/banner.component.ts",
+        "line": 11,
+        "severity": "high",
+        "confidence": "high",
+        "band": "high",
+        "evidence": 3,
+        "sources": [
+          "data-flow",
+          "static-analysis"
+        ],
+        "bucket": "track",
+        "status": "open"
+      }
+    ]
+  }
+}

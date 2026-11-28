@@ -36,7 +36,7 @@ Ten original algorithms for SPECTRA Remediate, designed and approved on 2 Octobe
 ## Status
 
 - Step 1, algorithm design: **approved** (2 October 2026).
-- Step 2, implementation plan: **written, awaiting approval**.
-- Step 3, build: starts with P1 after the plan is approved; each phase reports its numbers in its page before the next one starts.
+- Step 2, implementation plan: **written; corrected against the code on 8 October 2026 (P1 is the gate alone, TIDEWALL in P5, migrations from 0016, hooks where the code is); approved**.
+- Step 3, build: P1 (06 QUARANTINE-GATE) built on 13 October 2026 behind ALG_QUARANTINE_GATE_ENABLED, measured in plan/p1.md, awaiting your review before P2 starts. Each phase reports its numbers in its page before the next one starts.
 
 The live, visual versions of both documents are the two Claude artifacts “SPECTRA Algorithm Blueprint” and “SPECTRA Algorithm Implementation Plan”; the files here are the copies that travel with the code.

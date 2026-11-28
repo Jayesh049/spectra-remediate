@@ -15,6 +15,8 @@ import { writeAudit } from '../audit';
 import { runScan } from './pipeline';
 import { readRepository, type InventoryEntry } from './inventory';
 import { isGitRepository, readHistory } from './gitHistory';
+import { refreshLedger } from '../algorithms/ledger';
+import { algorithmEnabled } from '../algorithms/settings';
 
 export interface ScanJobPayload {
   projectId: string;
@@ -120,6 +122,11 @@ export async function runJob(job: ClaimedJob): Promise<RunJobResult> {
 
     const history = isGitRepository(root) ? readHistory(root, { maxCommits: 500 }).inputs : [];
 
+    // 01 CLEANSE-INFER (P2): the sanitizer ledger, from the Python plane, before the scan.
+    const ledger = algorithmEnabled('cleanse-infer')
+      ? await withTenant(job.tenantId, null, async () => (await refreshLedger({ tenantId: job.tenantId, projectId: job.payload.projectId, repoDir: root, files })).confirmed)
+      : undefined;
+
     const summary = await withTenant(job.tenantId, null, () =>
       runScan({
         tenantId: job.tenantId,
@@ -133,6 +140,7 @@ export async function runJob(job: ClaimedJob): Promise<RunJobResult> {
         files,
         history,
         skipped,
+        ledger,
       })
     );
 

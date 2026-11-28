@@ -6,7 +6,7 @@
  * it arrives before any tenant is known, is verified by its signature, and opens its own scope.
  */
 import type { FastifyInstance } from 'fastify';
-import { withTenant } from '../db/client';
+import { withSavepoint, withTenant } from '../db/client';
 import { writeAudit } from '../services/audit';
 import { analyseFiles } from '../services/scan/pipeline';
 import { scanUploadedProject } from '../services/scan/projectScan';
@@ -26,6 +26,8 @@ import { claimDelivery, interpret, lookupInstallation, verifySignature } from '.
 import { buildCatalogue } from '../services/scan/catalogue';
 import { findingDetail } from '../services/scan/findingDetail';
 import { BUCKET_NAMES, type BucketName } from '../services/risk/engine';
+import { algorithmEnabled } from '../services/algorithms/settings';
+import { captureVerdict, REASON_CLASSES } from '../services/algorithms/verdicts/capture';
 import { getRiskDetail } from '../services/risk/service';
 
 const STATUSES: FindingStatus[] = ['open', 'confirmed', 'false_positive', 'accepted_risk', 'fixed'];
@@ -134,10 +136,13 @@ export async function registerSecurityRoutes(app: FastifyInstance) {
     { preHandler: [app.authenticate, app.authorize('finding.write')] },
     async (req, reply) => {
       const { id } = req.params as { id: string };
-      const body = (req.body ?? {}) as { status?: string; reason?: string; acceptedUntil?: string };
+      const body = (req.body ?? {}) as { status?: string; reason?: string; acceptedUntil?: string; reasonClass?: string; suggestionId?: string };
 
       if (!body.status || !STATUSES.includes(body.status as FindingStatus)) {
         return reply.code(400).send({ error: `status must be one of ${STATUSES.join(', ')}` });
+      }
+      if (body.reasonClass !== undefined && body.reasonClass !== '' && !(REASON_CLASSES as readonly string[]).includes(body.reasonClass)) {
+        return reply.code(400).send({ error: `reasonClass must be one of ${REASON_CLASSES.join(', ')}` });
       }
 
       try {
@@ -149,7 +154,25 @@ export async function registerSecurityRoutes(app: FastifyInstance) {
           reason: body.reason,
           acceptedUntil: body.acceptedUntil,
         });
-        return { finding };
+
+        // 04 VERDICT-MEMORY (P2, 22 October 2026): the decision is remembered on the finding's signature.
+        // Behind its flag and a savepoint: a failure there is reported, and never undoes the decision.
+        if (!algorithmEnabled('verdict-memory')) return { finding };
+        const captured = await withSavepoint('verdict', () =>
+          captureVerdict({
+            tenantId: req.user.tenantId,
+            projectId: finding.projectId,
+            findingId: id,
+            status: finding.status,
+            reasonClass: body.reasonClass || null,
+            reason: finding.statusReason,
+            acceptedUntil: finding.acceptedUntil,
+            userId: req.user.id,
+            role: req.user.role,
+            suggestionId: body.suggestionId || null,
+          })
+        );
+        return { finding, verdict: captured.ok ? captured.value : { captured: false, error: captured.error.message } };
       } catch (error) {
         if (error instanceof StatusChangeError) return reply.code(error.status).send({ error: error.message });
         throw error;
