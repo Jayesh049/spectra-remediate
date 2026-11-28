@@ -33,7 +33,7 @@ export interface PostEnrichInput {
   scanId: string;
   actorUserId?: string | null;
   rawSast: readonly FingerprintedRawFinding[];
-  /** The normalised findings, paired with rawSast by position; cleansed ones are lowered in place. */
+  /** The normalised findings, matched to rawSast by fingerprint (the list is sorted by risk, so not by position); cleansed ones are lowered in place. */
   findings: NormalisedFinding[];
   files: Record<string, string>;
   limits?: IngestLimits;
@@ -115,6 +115,9 @@ async function runCleanse(input: PostEnrichInput): Promise<NonNullable<PostEnric
   let lowered = 0;
   let restored = 0;
   const loweredIds: string[] = [];
+  // The same objects as input.findings, looked up by fingerprint: the list is sorted by risk, so a
+  // position in rawSast does not point at the same finding in it.
+  const inMemory = new Map(input.findings.map((f) => [f.fingerprint, f]));
   for (const row of rows) {
     const hit = cleansedByFingerprint.get(row.fingerprint);
     const kept = (row.evidence ?? []).filter((e) => !isCleanseItem(e));
@@ -164,8 +167,8 @@ async function runCleanse(input: PostEnrichInput): Promise<NonNullable<PostEnric
     await attachIntelligence(input.tenantId, row.id, { evidence, confidence: detail, detectionSources: sources });
 
     // The in-memory finding agrees with the row: the v1 score, the summary and any pull-request comment follow.
-    const finding = input.findings[hit.index];
-    if (finding && finding.fingerprint === row.fingerprint) {
+    const finding = inMemory.get(row.fingerprint);
+    if (finding) {
       finding.confidence = band;
       finding.extra = { ...(finding.extra ?? {}), risk: scoreNormalised({ ...finding, confidence: band }), cleansedBy: fn.name, cleansedFor: hit.sinkClass };
     }

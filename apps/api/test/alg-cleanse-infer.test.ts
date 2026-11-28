@@ -158,6 +158,22 @@ describe('T-A2-CLN the sanitizer ledger and the cleanse pass', () => {
     assert.equal(at(now, 'server.js', 23).confidence, 'high', 'quoteSql is not confirmed yet');
   });
 
+  test('T-A2-CLN-09 the scan response shows the same lowered band as the stored row, whatever the order of the list', async () => {
+    // The response is built from the in-memory list, which is sorted by risk. The lowered finding
+    // must show its lowered band there too, not the band it had before the pass.
+    const summary = await scan();
+    const now = await rows();
+    const html = at(now, 'server.js', 11);
+    assert.equal(html.confidence, 'medium');
+    const inResponse = summary.findings.find((f: any) => f.fingerprint === html.fingerprint);
+    assert.ok(inResponse, 'the lowered finding is in the response');
+    assert.equal(inResponse.confidence, 'medium', 'the response band matches the stored band');
+    for (const f of summary.findings) {
+      const row = now.find((r) => r.fingerprint === f.fingerprint);
+      if (row) assert.equal(f.confidence, row.confidence, `${row.path}:${row.start_line} response vs row`);
+    }
+  });
+
   test('T-A2-CLN-08 the engine\'s sanitizer list is as it was, and a fresh scan equals one before the pass', async () => {
     const files: Record<string, string> = {};
     for (const rel of ['server.js', 'lib/clean.js']) files[rel] = fs.readFileSync(path.join(FIXTURE, rel), 'utf8');
