@@ -18,6 +18,8 @@ import { coverageOf, describeCoverage, inventoryOf, type Coverage, type Inventor
 import { exec, withSavepoint } from '../../db/client';
 import { enrichFindings } from '../../analyzers/enrich';
 import { scoreAfterScan, type RiskV2Stats } from '../risk/service';
+import { runPostEnrichAlgorithms } from '../algorithms/postEnrich';
+import type { ConfirmedSanitizer } from '../algorithms/ledger';
 import type { AnalyzerRegistry } from '../../analyzers/registry';
 import type { FingerprintedRawFinding } from '../../analyzers/types';
 import {
@@ -60,6 +62,11 @@ export interface ScanRequest {
   onProgress?: (event: ScanProgress) => void;
   /** Risk v2 (Phase 2). On by default; tests can switch it off or make it fail before it writes. */
   riskV2?: { disabled?: boolean; beforeWrite?: () => Promise<void> };
+  /**
+   * The project's confirmed sanitizers (01 CLEANSE-INFER, P2), computed before the scan by
+   * services/algorithms/ledger.ts. Read only when ALG_CLEANSE_INFER_ENABLED is on.
+   */
+  ledger?: readonly ConfirmedSanitizer[];
 }
 
 /** A step of a recorded scan, with a count when the step saves items one by one. */
@@ -266,6 +273,24 @@ export async function runScan(request: ScanRequest): Promise<ScanSummary> {
     } catch (error) {
       enrichment = { analyzerErrors: [{ analyzer: '*', step: 'analyze', message: error instanceof Error ? error.message : String(error) }] };
     }
+
+    // The algorithm programme (P2, 22 October 2026): confirmed sanitizers lower the findings that pass
+    // only through them. Behind its flag; behind a savepoint; a failure is recorded, never fatal.
+    const algorithms = await withSavepoint('algorithms', () =>
+      runPostEnrichAlgorithms({
+        tenantId: request.tenantId,
+        projectId: request.projectId,
+        scanId: scan.id,
+        actorUserId: request.actorUserId,
+        rawSast,
+        findings,
+        files: readableFiles,
+        limits: request.limits,
+        ledger: request.ledger,
+      })
+    );
+    if (algorithms.ok) enrichment = { ...enrichment, ...algorithms.value };
+    else enrichment = { ...enrichment, algorithmsError: algorithms.error.message };
 
     const dependencies = scanDependencies(
       Object.fromEntries(Object.entries(request.files).filter(([rel]) => coverage.lockfiles.includes(rel)))

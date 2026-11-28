@@ -12,6 +12,8 @@ import { readExtractionRecord } from '../ingest';
 import { readRepository } from './inventory';
 import { isGitRepository, readHistory } from './gitHistory';
 import { runScan, type ScanRequest, type ScanSummary } from './pipeline';
+import { refreshLedger } from '../algorithms/ledger';
+import { algorithmEnabled } from '../algorithms/settings';
 
 export interface ProjectScanRequest {
   tenantId: string;
@@ -32,6 +34,9 @@ export async function scanUploadedProject(request: ProjectScanRequest): Promise<
   if (!Object.keys(files).length) return null;
 
   const history = request.withHistory && isGitRepository(repoDir) ? readHistory(repoDir).inputs : [];
+
+  // 01 CLEANSE-INFER (P2): the sanitizer ledger, from the Python plane, before the scan.
+  const ledger = algorithmEnabled('cleanse-infer') ? (await refreshLedger({ tenantId: request.tenantId, projectId: request.projectId, repoDir, files })).confirmed : undefined;
 
   const summary = await runScan({
     tenantId: request.tenantId,
@@ -56,6 +61,7 @@ export async function scanUploadedProject(request: ProjectScanRequest): Promise<
     ],
     actorUserId: request.actorUserId,
     onProgress: request.onProgress,
+    ledger,
   });
 
   await writeAudit({

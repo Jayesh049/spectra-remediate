@@ -12,11 +12,13 @@ import { api } from '@/lib/api';
 import { KIND_LABEL, STATUS_LABEL, traceOf, when, type Finding, type Status } from '@/lib/security';
 import { CLASS_LABEL, LIFECYCLE_LABEL, ORIGIN_LABEL, VERIFICATION_LABEL, OUTCOME_LABEL, fixVerdict, impactOf, lifecyclePill, remediationOf, riskPill, rootCauseOf, verificationsOf } from '@/lib/intelligence';
 import { Diff } from './FindingIntelligence';
+import { VerdictSuggestion, type AppliedSuggestion } from './VerdictSuggestion';
 import { RiskSummary } from './RiskPanel';
 
 export function FindingDrawer({ finding, onClose, onChanged }: { finding: Finding; onClose: () => void; onChanged: (finding: Finding) => void }) {
   const [reason, setReason] = useState('');
   const [acceptedUntil, setAcceptedUntil] = useState('');
+  const [reasonClass, setReasonClass] = useState('');
   const [notice, setNotice] = useState('');
   const [saving, setSaving] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -37,16 +39,20 @@ export function FindingDrawer({ finding, onClose, onChanged }: { finding: Findin
   useEffect(() => {
     setReason('');
     setAcceptedUntil('');
+    setReasonClass('');
     setNotice('');
   }, [finding.id]);
 
-  async function changeStatus(next: Status) {
+  /** A decision typed here, or a remembered one applied: the same request, the suggestion's id added. */
+  async function changeStatus(next: Status, applying?: AppliedSuggestion) {
     const needsReason = next === 'false_positive' || next === 'accepted_risk';
-    if (needsReason && reason.trim().length < 5) {
+    const why = applying ? (applying.reason ?? '') : reason.trim();
+    const until = applying ? (applying.acceptedUntil ?? '') : acceptedUntil;
+    if (needsReason && why.length < 5) {
       setNotice('Say why, in a sentence. The next person reading this needs to know.');
       return;
     }
-    if (next === 'accepted_risk' && !acceptedUntil) {
+    if (next === 'accepted_risk' && !until) {
       setNotice('An accepted risk needs a date it comes back.');
       return;
     }
@@ -54,15 +60,18 @@ export function FindingDrawer({ finding, onClose, onChanged }: { finding: Findin
     setSaving(true);
     try {
       const body: Record<string, unknown> = { status: next };
-      if (needsReason) body.reason = reason.trim();
-      if (next === 'accepted_risk') body.acceptedUntil = new Date(acceptedUntil).toISOString();
+      if (needsReason) body.reason = why;
+      if (next === 'accepted_risk') body.acceptedUntil = new Date(until).toISOString();
+      if (reasonClass && !applying) body.reasonClass = reasonClass;
+      if (applying) body.suggestionId = applying.id;
       const result = await api<{ finding: Finding }>(`/security/findings/${finding.id}/status`, {
         method: 'PATCH',
         body: JSON.stringify(body),
       });
       setReason('');
       setAcceptedUntil('');
-      setNotice(`Marked as ${STATUS_LABEL[next].toLowerCase()}.`);
+      setReasonClass('');
+      setNotice(applying ? `Marked as ${STATUS_LABEL[next].toLowerCase()}, as decided before.` : `Marked as ${STATUS_LABEL[next].toLowerCase()}.`);
       onChanged(result.finding);
     } catch (e) {
       setNotice(e instanceof Error ? e.message : 'That did not work.');
@@ -273,6 +282,7 @@ export function FindingDrawer({ finding, onClose, onChanged }: { finding: Findin
         </div>
 
         <div className="drawer-foot">
+          <VerdictSuggestion findingId={finding.id} status={finding.status} saving={saving} onApply={(s) => changeStatus(s.status, s)} />
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
             <span className="metric-label">Decision</span>
             <span className={`pill pill-${finding.status}`}>{STATUS_LABEL[finding.status]}</span>
@@ -284,6 +294,16 @@ export function FindingDrawer({ finding, onClose, onChanged }: { finding: Findin
           <label className="field">
             <span>Accepted until</span>
             <input type="date" value={acceptedUntil} onChange={(e) => setAcceptedUntil(e.target.value)} />
+          </label>
+          <label className="field">
+            <span>Kind of reason, optional: a later finding of the same shape is matched on it</span>
+            <select value={reasonClass} onChange={(e) => setReasonClass(e.target.value)} data-testid="reason-class">
+              <option value="">Not said</option>
+              <option value="false_positive">Not a problem</option>
+              <option value="mitigated_elsewhere">Mitigated elsewhere</option>
+              <option value="test_code">Test code</option>
+              <option value="accepted_risk">Accepted for now</option>
+            </select>
           </label>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button type="button" className="btn btn-primary btn-small" disabled={saving} onClick={() => changeStatus('confirmed')}>

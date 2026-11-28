@@ -1,0 +1,30 @@
+# 01 CLEANSE-INFER (P2). Read by the Python ledger (apps/ml-python/spectra_analysis/sanitizers) and by
+# the API (apps/api/src/services/algorithms/settings.ts), so both planes score the same way.
+#
+# A candidate function gets, per sink class, an evidence sum of the signals below. An entry needs
+# `threshold` for a class to be inferred for it. A function with a return path that hands its input
+# back raw never qualifies, whatever its score (branch completeness is a hard gate, not a weight).
+version: cleanse-2026-10-22
+threshold: 0.8
+weights:
+  # a known sanitizer or encoder for the class is called on the input
+  knownCall: 0.6
+  # a coercion that holds for every class (a numeric parse, a type cast) is called on the input;
+  # on its own it does not reach the threshold: every number parser in a project is not a sanitizer
+  genericCall: 0.3
+  # every raw return is guarded by a check on the input that rejects what it does not accept
+  # (an anchored pattern, an allow-list, a numeric parse): the assertId shape
+  strictValidator: 0.5
+  # the body validates the input in a recognisable shape: an anchored pattern, an allow-list, a
+  # numeric parse, a character strip, a length or charset check
+  validationShape: 0.35
+  # the function's name says what it does (escape, encode, sanitize, quote, basename, allowlist ...)
+  naming: 0.2
+  # the function's result is used right before sinks of this class, in at least minCallSitesForUse places
+  consistentUse: 0.2
+  # the input is concatenated into a string of this class inside the body
+  negative: -0.6
+minCallSitesForUse: 2
+# A candidate larger than this many lines is not scored: sanitizers are small, and the data-flow
+# pass is quadratic in the worst case.
+maxFunctionLines: 200

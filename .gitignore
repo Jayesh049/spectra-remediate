@@ -21,6 +21,8 @@ packages/*/dist/
 apps/*/dist/
 samples/**/node_modules/
 .venv/
+# Per-tenant sidecar models (04 VERDICT-MEMORY): learned from a tenant's labels, never shared.
+apps/ml-python/.models/
 __pycache__/
 .pytest_cache/
 **/bin/

@@ -1,2 +1,4 @@
 -r requirements.txt
 pytest>=8.3.0
+# FastAPI's test client, for the sidecar route tests (tests/gate/test_sidecar.py)
+httpx>=0.27.0

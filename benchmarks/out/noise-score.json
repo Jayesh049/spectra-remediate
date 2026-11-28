@@ -1,0 +1,248 @@
+{
+ "generatedAt": "2026-10-22T16:58:19.892Z",
+ "settings": {
+  "cleanse": "cleanse-2026-10-22+cfg.874a2c8f",
+  "verdict": "verdict-2026-10-22+cfg.eac8add1"
+ },
+ "rows": [
+  {
+   "corpus": "benchmark-java",
+   "taint": 2590,
+   "ledger": 0,
+   "ledgerTrue": 0,
+   "ledgerFalse": 0,
+   "ledgerUnlabelled": 0,
+   "cleansed": 0,
+   "cleansedRate": 0,
+   "cleansedTruePositives": 0,
+   "cleansedTruePositiveList": [],
+   "flows": 0,
+   "flowsCleansed": 0,
+   "replay": {
+    "total": 2590,
+    "reindented": 2590,
+    "moved": 2590,
+    "copied": 2590,
+    "renamed": 2590
+   }
+  },
+  {
+   "corpus": "nodegoat",
+   "taint": 5,
+   "ledger": 0,
+   "ledgerTrue": 0,
+   "ledgerFalse": 0,
+   "ledgerUnlabelled": 0,
+   "cleansed": 0,
+   "cleansedRate": 0,
+   "cleansedTruePositives": 0,
+   "cleansedTruePositiveList": [],
+   "flows": 0,
+   "flowsCleansed": 0,
+   "replay": {
+    "total": 5,
+    "reindented": 5,
+    "moved": 5,
+    "copied": 5,
+    "renamed": 5
+   }
+  },
+  {
+   "corpus": "dvwa",
+   "taint": 72,
+   "ledger": 0,
+   "ledgerTrue": 0,
+   "ledgerFalse": 0,
+   "ledgerUnlabelled": 0,
+   "cleansed": 0,
+   "cleansedRate": 0,
+   "cleansedTruePositives": 0,
+   "cleansedTruePositiveList": [],
+   "flows": 0,
+   "flowsCleansed": 0,
+   "replay": {
+    "total": 72,
+    "reindented": 72,
+    "moved": 72,
+    "copied": 72,
+    "renamed": 72
+   }
+  },
+  {
+   "corpus": "railsgoat",
+   "taint": 20,
+   "ledger": 0,
+   "ledgerTrue": 0,
+   "ledgerFalse": 0,
+   "ledgerUnlabelled": 0,
+   "cleansed": 0,
+   "cleansedRate": 0,
+   "cleansedTruePositives": 0,
+   "cleansedTruePositiveList": [],
+   "flows": 0,
+   "flowsCleansed": 0,
+   "replay": {
+    "total": 20,
+    "reindented": 20,
+    "moved": 20,
+    "copied": 20,
+    "renamed": 18
+   }
+  },
+  {
+   "corpus": "pygoat",
+   "taint": 63,
+   "ledger": 0,
+   "ledgerTrue": 0,
+   "ledgerFalse": 0,
+   "ledgerUnlabelled": 0,
+   "cleansed": 0,
+   "cleansedRate": 0,
+   "cleansedTruePositives": 0,
+   "cleansedTruePositiveList": [],
+   "flows": 0,
+   "flowsCleansed": 0,
+   "replay": {
+    "total": 63,
+    "reindented": 63,
+    "moved": 63,
+    "copied": 63,
+    "renamed": 63
+   }
+  },
+  {
+   "corpus": "dvcsharp-api",
+   "taint": 8,
+   "ledger": 0,
+   "ledgerTrue": 0,
+   "ledgerFalse": 0,
+   "ledgerUnlabelled": 0,
+   "cleansed": 0,
+   "cleansedRate": 0,
+   "cleansedTruePositives": 0,
+   "cleansedTruePositiveList": [],
+   "flows": 0,
+   "flowsCleansed": 0,
+   "replay": {
+    "total": 8,
+    "reindented": 8,
+    "moved": 8,
+    "copied": 8,
+    "renamed": 8
+   }
+  },
+  {
+   "corpus": "go-test-bench",
+   "taint": 12,
+   "ledger": 0,
+   "ledgerTrue": 0,
+   "ledgerFalse": 0,
+   "ledgerUnlabelled": 0,
+   "cleansed": 0,
+   "cleansedRate": 0,
+   "cleansedTruePositives": 0,
+   "cleansedTruePositiveList": [],
+   "flows": 0,
+   "flowsCleansed": 0,
+   "replay": {
+    "total": 12,
+    "reindented": 12,
+    "moved": 12,
+    "copied": 12,
+    "renamed": 12
+   }
+  },
+  {
+   "corpus": "mutillidae",
+   "taint": 81,
+   "ledger": 1,
+   "ledgerTrue": 1,
+   "ledgerFalse": 0,
+   "ledgerUnlabelled": 0,
+   "cleansed": 0,
+   "cleansedRate": 0,
+   "cleansedTruePositives": 0,
+   "cleansedTruePositiveList": [],
+   "flows": 0,
+   "flowsCleansed": 0,
+   "replay": {
+    "total": 81,
+    "reindented": 81,
+    "moved": 81,
+    "copied": 81,
+    "renamed": 81
+   }
+  },
+  {
+   "corpus": "go-dvwa",
+   "taint": 11,
+   "ledger": 0,
+   "ledgerTrue": 0,
+   "ledgerFalse": 0,
+   "ledgerUnlabelled": 0,
+   "cleansed": 0,
+   "cleansedRate": 0,
+   "cleansedTruePositives": 0,
+   "cleansedTruePositiveList": [],
+   "flows": 0,
+   "flowsCleansed": 0,
+   "replay": {
+    "total": 11,
+    "reindented": 11,
+    "moved": 11,
+    "copied": 11,
+    "renamed": 11
+   }
+  },
+  {
+   "corpus": "juice-shop",
+   "taint": 80,
+   "ledger": 2,
+   "ledgerTrue": 1,
+   "ledgerFalse": 1,
+   "ledgerUnlabelled": 0,
+   "cleansed": 0,
+   "cleansedRate": 0,
+   "cleansedTruePositives": 0,
+   "cleansedTruePositiveList": [],
+   "flows": 0,
+   "flowsCleansed": 0,
+   "replay": {
+    "total": 80,
+    "reindented": 80,
+    "moved": 80,
+    "copied": 80,
+    "renamed": 79
+   }
+  }
+ ],
+ "total": {
+  "taint": 2942,
+  "cleansed": 0,
+  "cleansedTruePositives": 0,
+  "flows": 0,
+  "flowsCleansed": 0,
+  "ledgerTrue": 2,
+  "ledgerFalse": 1,
+  "ledgerUnlabelled": 0,
+  "replay": {
+   "total": 2942,
+   "reindented": 2942,
+   "moved": 2942,
+   "copied": 2942,
+   "renamed": 2939
+  }
+ },
+ "summary": {
+  "cleansedRate": 0.0,
+  "cleansedTruePositives": 0,
+  "ledgerPrecision": 0.6666666666666666,
+  "flowsCleansedRate": null,
+  "replayExact": {
+   "reindented": 1.0,
+   "moved": 1.0,
+   "copied": 1.0,
+   "renamed": 0.9989802855200544
+  }
+ }
+}

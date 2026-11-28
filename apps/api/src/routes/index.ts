@@ -338,7 +338,7 @@ export async function registerRoutes(app: FastifyInstance) {
 
     // Layer A1 — soft triage (heuristic always; LLM when flagged). Fail-closed on errors.
     try {
-      const byId = await runFindingTriage(created, files);
+      const byId = await runFindingTriage(created, files, { tenantId: req.user.tenantId, projectId: id, userId: req.user.id });
       const now = new Date().toISOString();
       for (const row of created) {
         const meta = byId.get(row.id);
@@ -443,6 +443,7 @@ export async function registerRoutes(app: FastifyInstance) {
         tenantId: req.user.tenantId,
         projectId: id,
         findingIds: body.findingIds,
+        actorUserId: req.user.id,
       });
       await writeAudit({
         tenantId: req.user.tenantId,

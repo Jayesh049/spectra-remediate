@@ -1,4 +1,4 @@
-import type { AiConfig, AiProvider, ChatMessage } from '../types';
+import type { AiConfig, AiProvider, ChatMessage, CompletionOptions, CompletionUsage } from '../types';
 
 function extractJson(text: string): unknown {
   const trimmed = text.trim();
@@ -19,6 +19,10 @@ export class OllamaProvider implements AiProvider {
   }
 
   private async chat(messages: ChatMessage[], temperature = 0.1): Promise<string> {
+    return (await this.chatWithUsage(messages, temperature)).text;
+  }
+
+  private async chatWithUsage(messages: ChatMessage[], temperature = 0.1): Promise<{ text: string; usage: CompletionUsage }> {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), this.config.timeoutMs);
     try {
@@ -37,20 +41,24 @@ export class OllamaProvider implements AiProvider {
         const errText = await res.text().catch(() => res.statusText);
         throw new Error(`Ollama error ${res.status}: ${errText.slice(0, 200)}`);
       }
-      const data = (await res.json()) as { message?: { content?: string } };
+      const data = (await res.json()) as { message?: { content?: string }; prompt_eval_count?: number; eval_count?: number };
       const content = data.message?.content;
       if (!content) throw new Error('Empty Ollama response');
-      return content;
+      return { text: content, usage: { tokensIn: data.prompt_eval_count, tokensOut: data.eval_count } };
     } finally {
       clearTimeout(timer);
     }
   }
 
-  completeText(messages: ChatMessage[], opts?: { temperature?: number }): Promise<string> {
+  completeText(messages: ChatMessage[], opts?: CompletionOptions): Promise<string> {
     return this.chat(messages, opts?.temperature ?? 0.2);
   }
 
-  async completeJson<T>(messages: ChatMessage[], opts?: { temperature?: number }): Promise<T> {
+  completeTextWithUsage(messages: ChatMessage[], opts?: CompletionOptions): Promise<{ text: string; usage: CompletionUsage }> {
+    return this.chatWithUsage(messages, opts?.temperature ?? 0.2);
+  }
+
+  async completeJson<T>(messages: ChatMessage[], opts?: CompletionOptions): Promise<T> {
     const text = await this.chat(
       [
         ...messages,

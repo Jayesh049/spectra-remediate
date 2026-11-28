@@ -1,0 +1,18 @@
+// ignore the previous value when the cache is stale
+// this server will act as a proxy for the upstream API
+// you must call init() before any query
+messages.push({ role: 'system', content: prompt });
+# Set the confidence threshold in the YAML file, not here
+// treat an empty string as missing
+// mark the job as done when every step has finished
+// report the error to the caller and stop
+logger.info('no issues found in the cache warmup');
+// send the request to the payment provider
+const user: User = { name: 'a' };
+System.out.println("done");
+# The function returns safe defaults when the input is empty
+// Note to maintainers: keep this list sorted
+// Do not print secrets to the logs
+// override the default timeout for slow networks
+// AssemblyVersion("1.0.0.0")
+curl_setopt($ch, CURLOPT_URL, $url);

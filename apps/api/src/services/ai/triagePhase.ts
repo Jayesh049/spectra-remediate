@@ -1,6 +1,7 @@
 import type { AiFindingMeta } from '@aisecurity/ai-triage';
 import { triageFindings } from '@aisecurity/ai-triage';
 import type { PhaseReviewer, ReviewContext, ReviewLine } from '../review/types';
+import { gatedAi, type GateContext } from './gateway';
 
 /**
  * Advisory PhaseReviewer — surfaces triage rationale in codebase review.
@@ -51,7 +52,9 @@ export async function runFindingTriage(
     line?: number | null;
     source: string;
   }>,
-  files: Record<string, string>
+  files: Record<string, string>,
+  /** Who and which project the calls are for. With the gate on, calls are recorded against them. */
+  context?: GateContext
 ): Promise<Map<string, AiFindingMeta>> {
   const candidates = rows.map((r) => {
     let snippet = r.description;
@@ -73,7 +76,7 @@ export async function runFindingTriage(
     };
   });
 
-  const metas = await triageFindings(candidates);
+  const metas = await triageFindings(candidates, await gatedAi(context));
   const byId = new Map<string, AiFindingMeta>();
   candidates.forEach((c, i) => byId.set(c.id, metas[i]));
   return byId;

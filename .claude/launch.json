@@ -31,6 +31,35 @@
         "3200"
       ],
       "port": 3200
+    },
+    {
+      "name": "gate-demo-stub-model",
+      "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
+      "runtimeArgs": ["scripts/stub-model.mjs", "--port", "5155"],
+      "port": 5155
+    },
+    {
+      "name": "gate-demo-sidecar",
+      "runtimeExecutable": "python",
+      "cwd": "apps/ml-python",
+      "runtimeArgs": [
+        "-c",
+        "import os, uvicorn; [os.environ.setdefault(*l.strip().split('=', 1)) for l in open('../../.claude/local-gate-demo.env') if '=' in l and not l.startswith('#')]; uvicorn.run('app.main:app', host='127.0.0.1', port=5101, log_level='warning')"
+      ],
+      "port": 5101
+    },
+    {
+      "name": "gate-demo-api",
+      "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
+      "cwd": "apps/api",
+      "runtimeArgs": ["--env-file=../../.claude/local-gate-demo.env", "../../node_modules/tsx/dist/cli.mjs", "src/index.ts"],
+      "port": 4300
+    },
+    {
+      "name": "gate-demo-console",
+      "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
+      "runtimeArgs": ["--env-file=.claude/local-gate-demo.env", "apps/web/node_modules/next/dist/bin/next", "dev", "apps/web", "-p", "3300"],
+      "port": 3300
     }
   ]
 }

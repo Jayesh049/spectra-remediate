@@ -558,3 +558,53 @@ export function committedEnvFiles(paths: readonly string[]): HygieneFinding[] {
       target,
     }));
 }
+
+// ---------------------------------------------------------------------------------------------
+// The detectors as data (P1 QUARANTINE-GATE, 13 October 2026)
+// ---------------------------------------------------------------------------------------------
+
+export interface ExportedDetector {
+  id: string;
+  title: string;
+  /** The pattern's source text, in JavaScript syntax; the Python reader translates what differs. */
+  source: string;
+  /** The pattern's flags (i, and so on). */
+  flags: string;
+  /** Which capture group holds the secret; 0 is the whole match. */
+  group: number;
+  minEntropy: number | null;
+  skipLocalDefaults: boolean;
+  severity: Detector['severity'];
+  confidence: Detector['confidence'];
+}
+
+/**
+ * The 24 detectors as plain data, for the Python gate's redactor (data/algorithms/secret-detectors.json,
+ * written by scripts/export-secret-detectors.mjs). config-credential has no pattern: it is found by
+ * reading key=value lines, which the gate does the same way from the same word lists, exported here too.
+ */
+export function exportDetectors(): ExportedDetector[] {
+  return [...DETECTORS, CONFIG_CREDENTIAL].map((d) => ({
+    id: d.id,
+    title: d.title,
+    source: d.re.source,
+    flags: d.re.flags,
+    group: d.group ?? 0,
+    minEntropy: d.minEntropy ?? null,
+    skipLocalDefaults: d.skipLocalDefaults === true,
+    severity: d.severity,
+    confidence: d.confidence,
+  }));
+}
+
+/** The word lists the configuration-credential detector reads, for the same Python reader. */
+export function exportCredentialWords(): { credentialWords: string[]; credentialPairs: string; settingWords: string[]; localDefaults: string[]; placeholderWords: string[]; configFile: string } {
+  return {
+    credentialWords: [...CREDENTIAL_WORDS],
+    credentialPairs: CREDENTIAL_PAIRS.source,
+    settingWords: [...SETTING_WORDS],
+    localDefaults: [...LOCAL_DEFAULTS],
+    placeholderWords: PLACEHOLDER_WORDS,
+    configFile: CONFIG_FILE.source,
+  };
+}

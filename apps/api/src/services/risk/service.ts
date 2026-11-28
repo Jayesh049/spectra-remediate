@@ -17,6 +17,8 @@ import { nanoid } from 'nanoid';
 import { exec, q, withAdmin, withTenant } from '../../db/client';
 import { writeAudit } from '../audit';
 import { loadRiskConfig } from './config';
+import { algorithmEnabled } from '../algorithms/settings';
+import { adjustRisk, loadVerdictAdjustments } from './verdictAdjust';
 import type { BucketName } from './engine';
 import {
   advisoryIdsOf,
@@ -195,6 +197,17 @@ async function scoreAndStore(
     facts,
     risk: assessFinding(facts, intel, exposureOf(facts.projectId), config),
   }));
+
+  // 04 VERDICT-MEMORY (P2, 22 October 2026): a remembered decision strong enough to act moves the
+  // bucket; the KEV and probe rails are checked again in the adjuster. Flag off: nothing here runs.
+  if (algorithmEnabled('verdict-memory')) {
+    const adjustments = await loadVerdictAdjustments(tenantId, scored.map((s) => s.facts.id));
+    const now = new Date(computedAt);
+    for (const entry of scored) {
+      const adjustment = adjustments.get(entry.facts.id);
+      if (adjustment) entry.risk = adjustRisk(entry.risk, adjustment, now);
+    }
+  }
 
   if (beforeWrite) await beforeWrite();
 

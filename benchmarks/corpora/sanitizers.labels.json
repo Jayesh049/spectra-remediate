@@ -1,0 +1,70 @@
+{
+  "labelledOn": "2026-10-22",
+  "method": "Every function the Python ledger proposed on the ten corpora (data/algorithms/cleanse-infer.yaml, threshold 0.8) was read in its file, then labelled: a sanitizer is a function of the project's own code that request data passes through on its way to a sink of the listed classes, and that makes it safe for those classes. Labelled after seeing the ledger's output, not before; the ledger's generic-coercion weight (genericCall 0.3) was added after reading the first run, which proposed every number parser in a project for every class.",
+  "note": "The corpora are deliberately vulnerable applications, so they hold few sanitizers of their own. The two found are real; the eleven rejected are number parsers off any request path (a configuration reader, a date library, startup checks, a lint plugin, a chatbot tool's id coercion). Paths end the ledger entry's path.",
+  "corpora": {
+    "benchmark-java": [
+      {
+        "name": "getProperty",
+        "path": "src/main/java/org/owasp/benchmark/helpers/PropertiesManager.java",
+        "sanitizer": false,
+        "why": "Reads an integer from the benchmark's own properties file with Integer.parseInt; nothing from a request passes through it."
+      }
+    ],
+    "juice-shop": [
+      {
+        "name": "escapeHTML",
+        "path": "data/static/codefixes/redirectChallenge_3.ts",
+        "sanitizer": true,
+        "classes": ["xss"],
+        "why": "Replaces &, <, >, ' and \" with their entities on every path; HTML only. It sits in a code-fix snippet of the training material, so no live route calls it."
+      },
+      {
+        "name": "parseValue",
+        "path": "frontend/stylelint-plugin-spacing-fixer.mjs",
+        "sanitizer": false,
+        "why": "A lint plugin's parser for CSS lengths (an anchored pattern and parseFloat), development tooling with no request data."
+      },
+      {
+        "name": "checkIfPortIsAvailable",
+        "path": "lib/startup/validatePreconditions.ts",
+        "sanitizer": false,
+        "why": "A startup check that parses the configured port and probes it; not on any request path."
+      },
+      {
+        "name": "checkIfRequiredFileExists",
+        "path": "lib/startup/validatePreconditions.ts",
+        "sanitizer": false,
+        "why": "A startup check that a configured file exists (path.basename on the way); not on any request path."
+      },
+      {
+        "name": "execute",
+        "path": "routes/chat.ts",
+        "sanitizer": false,
+        "why": "The chatbot tool's callback: Number(id) then a $where string with the number in it. A coercion inside a handler, not a function other code passes data through."
+      }
+    ],
+    "mutillidae": [
+      {
+        "name": "escapeDangerousCharacters",
+        "path": "src/classes/MySQLHandler.php",
+        "sanitizer": true,
+        "classes": ["sqli"],
+        "why": "Returns mysqli real_escape_string of its input on its one path; SQL only."
+      }
+    ],
+    "railsgoat": [
+      {
+        "name": "setTimezoneOffset",
+        "path": "app/assets/javascripts/date-picker/date.js",
+        "sanitizer": false,
+        "why": "The bundled Datejs library (a 2008 minified build): a setter that coerces a number. Library code, nothing from a request."
+      },
+      { "name": "hour", "path": "app/assets/javascripts/date-picker/date.js", "sanitizer": false, "why": "Datejs: a numeric setter in library code." },
+      { "name": "minute", "path": "app/assets/javascripts/date-picker/date.js", "sanitizer": false, "why": "Datejs: a numeric setter in library code." },
+      { "name": "month", "path": "app/assets/javascripts/date-picker/date.js", "sanitizer": false, "why": "Datejs: a numeric setter in library code." },
+      { "name": "second", "path": "app/assets/javascripts/date-picker/date.js", "sanitizer": false, "why": "Datejs: a numeric setter in library code." },
+      { "name": "year", "path": "app/assets/javascripts/date-picker/date.js", "sanitizer": false, "why": "Datejs: a numeric setter in library code." }
+    ]
+  }
+}

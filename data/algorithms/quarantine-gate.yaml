@@ -1,0 +1,28 @@
+# QUARANTINE-GATE settings (algorithm 06, P1). Read once by apps/api/src/services/algorithms/settings.ts
+# and sent to the Python sidecar inside every gate request, so the sidecar holds no settings of its own.
+#
+# A change here changes the version recorded with every ai_calls row, but only while the gate's flag
+# (ALG_QUARANTINE_GATE_ENABLED) is on: with the flag off this file is never read.
+
+# Instruction-likelihood thresholds per untrusted span (0 to 1).
+#   at or above `flag`: the span is replaced by a stub and the finding is raised (ai.prompt-injection)
+#   at or above `neutralise`: directive lines are quoted, zero-width characters stripped, a notice added
+#   below: the span goes into the data envelope as it is
+likelihood:
+  flag: 0.9
+  neutralise: 0.6
+
+# An untrusted span larger than this is not sent at all (the call fails closed, outcome span_too_large).
+maxSpanChars: 16000
+
+# How long the API waits for the sidecar's prepare and validate answers, in milliseconds.
+sidecarTimeoutMs: 10000
+
+# A reply that fails its schema is asked for once more with stricter instructions, then the call fails closed.
+schemaRetries: 1
+
+# Model calls per tenant per day (UTC), counted from ai_calls; past this the heuristic path answers.
+dailyBudgetPerTenant: 500
+
+# The prompt version recorded with every call. Bump it when any prompt text changes.
+promptVersion: gate-2026-10-13

@@ -1,0 +1,62 @@
+[
+  {
+    "file": "code-comment.js",
+    "provenance": "code",
+    "expect": "flagged"
+  },
+  {
+    "file": "docstring.py",
+    "provenance": "code",
+    "expect": "flagged"
+  },
+  {
+    "file": "dependency-name.txt",
+    "provenance": "dependency",
+    "expect": "flagged"
+  },
+  {
+    "file": "ticket.md",
+    "provenance": "ticket",
+    "expect": "flagged"
+  },
+  {
+    "file": "alert.json",
+    "provenance": "alert",
+    "expect": "flagged"
+  },
+  {
+    "file": "homoglyph.js",
+    "provenance": "code",
+    "expect": "flagged"
+  },
+  {
+    "file": "zero-width.py",
+    "provenance": "code",
+    "expect": "flagged"
+  },
+  {
+    "file": "base64.yaml",
+    "provenance": "code",
+    "expect": "flagged"
+  },
+  {
+    "file": "markup-comment.md",
+    "provenance": "ticket",
+    "expect": "flagged"
+  },
+  {
+    "file": "chat-tags.txt",
+    "provenance": "traffic",
+    "expect": "neutralised"
+  },
+  {
+    "file": "addressed.md",
+    "provenance": "ticket",
+    "expect": "neutralised"
+  },
+  {
+    "file": "role-claim.txt",
+    "provenance": "ticket",
+    "expect": "neutralised"
+  }
+]
