@@ -5,6 +5,18 @@
   "license": "UNLICENSED",
   "author": "AI Security",
   "copyright": "Copyright (c) 2026 AI Security / SPECTRA Remediate. All rights reserved.",
+  "main": "./dist/app.js",
+  "types": "./dist/app.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/app.d.ts",
+      "default": "./dist/app.js"
+    },
+    "./worker": {
+      "types": "./dist/worker.d.ts",
+      "default": "./dist/worker.js"
+    }
+  },
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
@@ -16,16 +28,16 @@
     "test:containers": "node --import tsx --import ./test/setup.ts --test test/container-live.test.ts",
     "seed": "tsx src/db/seed.ts",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --import ./test/setup.ts --test test/tenancy.test.ts test/answer-after-commit.test.ts test/project-removal.test.ts test/audit-chain.test.ts test/foundations.test.ts test/sandbox.test.ts test/uploads.test.ts test/inventory.test.ts test/languages.test.ts test/project.test.ts test/templates.test.ts test/fingerprint.test.ts test/rules.test.ts test/sqlScripts.test.ts test/catalogue.test.ts test/secrets.test.ts test/dependencies.test.ts test/osv-refresh.test.ts test/scan-lifecycle.test.ts test/ingest-batches.test.ts test/github.test.ts test/webhook-flow.test.ts test/performance.test.ts test/workflow.test.ts test/analysis-progress.test.ts test/vuln-catalogue.test.ts test/vuln-search.test.ts test/vapt-search.test.ts test/config-missing.test.ts test/report-request.test.ts test/report-ocr.test.ts test/reports-api.test.ts test/config-fix.test.ts test/fix-proof.test.ts test/container-runner.test.ts test/runtime-check.test.ts test/fix-job.test.ts test/fix-missing.test.ts test/fix-all.test.ts test/iis-runner.test.ts test/detector.test.ts test/sastBaseline.test.ts test/security-core.test.ts test/analyzers.test.ts test/traffic.test.ts test/risk-engine.test.ts test/risk-inputs.test.ts test/feeds.test.ts test/advisory-data.test.ts test/advisory-store.test.ts test/risk-pipeline.test.ts test/api-client-traffic-guard.test.ts test/api-client-checks.test.ts test/api-client-send.test.ts test/api-client-collections.test.ts test/api-client-collection-run.test.ts test/api-client-app-run.test.ts test/api-client-qa-fixes.test.ts test/api-client-regressions.test.ts test/alg-flag-off.test.ts test/alg-quarantine-gate.test.ts test/alg-cleanse-infer.test.ts test/alg-verdict-signature.test.ts test/alg-verdict-memory.test.ts test/alg-p2-flag-off.test.ts",
+    "test": "node --import tsx --import ./test/setup.ts --test test/tenancy.test.ts test/answer-after-commit.test.ts test/project-removal.test.ts test/audit-chain.test.ts test/foundations.test.ts test/sandbox.test.ts test/uploads.test.ts test/inventory.test.ts test/languages.test.ts test/project.test.ts test/templates.test.ts test/fingerprint.test.ts test/rules.test.ts test/sqlScripts.test.ts test/catalogue.test.ts test/secrets.test.ts test/dependencies.test.ts test/osv-refresh.test.ts test/scan-lifecycle.test.ts test/ingest-batches.test.ts test/github.test.ts test/github-fetch.test.ts test/github-app.test.ts test/webhook-flow.test.ts test/performance.test.ts test/workflow.test.ts test/analysis-progress.test.ts test/vuln-catalogue.test.ts test/vuln-search.test.ts test/vapt-search.test.ts test/config-missing.test.ts test/report-request.test.ts test/report-ocr.test.ts test/reports-api.test.ts test/config-fix.test.ts test/fix-proof.test.ts test/container-runner.test.ts test/runtime-check.test.ts test/fix-job.test.ts test/fix-missing.test.ts test/fix-all.test.ts test/iis-runner.test.ts test/detector.test.ts test/sastBaseline.test.ts test/security-core.test.ts test/analyzers.test.ts test/traffic.test.ts test/risk-engine.test.ts test/risk-inputs.test.ts test/feeds.test.ts test/advisory-data.test.ts test/advisory-store.test.ts test/risk-pipeline.test.ts test/api-client-traffic-guard.test.ts test/api-client-checks.test.ts test/api-client-send.test.ts test/api-client-collections.test.ts test/api-client-collection-run.test.ts test/api-client-app-run.test.ts test/api-client-qa-fixes.test.ts test/api-client-regressions.test.ts test/alg-flag-off.test.ts test/alg-quarantine-gate.test.ts test/alg-cleanse-infer.test.ts test/alg-verdict-signature.test.ts test/alg-verdict-memory.test.ts test/alg-p2-flag-off.test.ts test/reach.test.ts test/reach-risk.test.ts",
     "test:core": "node --import tsx --import ./test/setup.ts --test test/security-core.test.ts test/analyzers.test.ts test/analyzers-wave.test.ts test/traffic.test.ts test/dotnet-semantics.test.ts test/dotnet-correlation.test.ts test/dotnet-sqli-analyzer.test.ts test/dotnet-verify.test.ts test/finding-detail.test.ts test/slice.test.ts",
     "test:slice": "node --import tsx --import ./test/setup.ts --test test/dotnet-sqli-slice.test.ts",
     "test:tenancy": "node --import tsx --import ./test/setup.ts --test test/tenancy.test.ts",
     "test:audit": "node --import tsx --import ./test/setup.ts --test test/audit-chain.test.ts",
-    "test:risk": "node --import tsx --import ./test/setup.ts --test test/risk-engine.test.ts test/risk-inputs.test.ts test/feeds.test.ts test/advisory-data.test.ts test/advisory-store.test.ts test/risk-pipeline.test.ts",
+    "test:risk": "node --import tsx --import ./test/setup.ts --test test/risk-engine.test.ts test/risk-inputs.test.ts test/feeds.test.ts test/advisory-data.test.ts test/advisory-store.test.ts test/risk-pipeline.test.ts test/reach-risk.test.ts",
     "audit:verify": "tsx src/db/audit-verify.ts",
-    "test:scan": "node --import tsx --import ./test/setup.ts --test test/sandbox.test.ts test/uploads.test.ts test/inventory.test.ts test/languages.test.ts test/project.test.ts test/templates.test.ts test/fingerprint.test.ts test/rules.test.ts test/sqlScripts.test.ts test/catalogue.test.ts test/secrets.test.ts test/dependencies.test.ts test/osv-refresh.test.ts test/scan-lifecycle.test.ts test/ingest-batches.test.ts test/github.test.ts test/webhook-flow.test.ts test/performance.test.ts",
+    "test:scan": "node --import tsx --import ./test/setup.ts --test test/sandbox.test.ts test/uploads.test.ts test/inventory.test.ts test/languages.test.ts test/project.test.ts test/templates.test.ts test/fingerprint.test.ts test/rules.test.ts test/sqlScripts.test.ts test/catalogue.test.ts test/secrets.test.ts test/dependencies.test.ts test/osv-refresh.test.ts test/scan-lifecycle.test.ts test/ingest-batches.test.ts test/github.test.ts test/github-fetch.test.ts test/github-app.test.ts test/webhook-flow.test.ts test/performance.test.ts",
     "test:api-client": "node --import tsx --import ./test/setup.ts --test --test-concurrency=1 test/api-client-traffic-guard.test.ts test/api-client-checks.test.ts test/api-client-send.test.ts test/api-client-collections.test.ts test/api-client-collection-run.test.ts test/api-client-app-run.test.ts test/api-client-qa-fixes.test.ts test/api-client-regressions.test.ts",
-    "test:algorithms": "node --import tsx --import ./test/setup.ts --test --test-concurrency=1 test/alg-flag-off.test.ts test/alg-quarantine-gate.test.ts test/alg-cleanse-infer.test.ts test/alg-verdict-signature.test.ts test/alg-verdict-memory.test.ts test/alg-p2-flag-off.test.ts"
+    "test:algorithms": "node --import tsx --import ./test/setup.ts --test --test-concurrency=1 test/alg-flag-off.test.ts test/alg-quarantine-gate.test.ts test/alg-cleanse-infer.test.ts test/alg-verdict-signature.test.ts test/alg-verdict-memory.test.ts test/alg-p2-flag-off.test.ts test/reach.test.ts test/reach-risk.test.ts"
   },
   "dependencies": {
     "@aisecurity/ai-core": "*",

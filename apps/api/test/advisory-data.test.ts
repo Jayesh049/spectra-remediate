@@ -7,6 +7,7 @@
  * the scanner from every fixture record, except that withdrawn records are now left out.
  */
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -14,7 +15,15 @@ import { before, describe, test } from 'node:test';
 import { CuratedSymbolError, loadCuratedSymbols, parseCuratedFile } from '../src/services/feeds/curated';
 import { importBelongsTo, importNameRows, importNamesFor, loadImportNameMap } from '../src/services/feeds/importNames';
 import { OSV_ECOSYSTEMS, parseOsvRecord, snapshotAdvisoriesOf } from '../src/services/feeds/osvRecord';
+import { changedOldLines, fixRefsOf, isVulnerableCandidate, moduleOf, mineFixCommit } from '../src/services/feeds/patchlens';
 import { cvss3BaseScore, zipEntries } from '../src/services/feeds/osvZip';
+import {
+  collectWheelImportNames,
+  pickWheel,
+  readWheelImportNames,
+  topLevelOfRecordPath,
+  type RangeReader,
+} from '../src/services/feeds/wheelMetadata';
 import type { Ecosystem } from '../src/services/scan/dependencies';
 import { writeZip } from './fixtures/makeZip';
 
@@ -71,6 +80,36 @@ describe('T-P2-ADV-03 curated symbol files are checked before anything is used',
     assert.equal(pyyaml.cve, 'CVE-2020-14343');
     assert.ok(pyyaml.symbols.includes('yaml.full_load'));
     assert.ok(entries.some((e) => e.ecosystem === 'npm' && e.package === 'lodash'));
+    // Drafted from advisory text and fix commits, public functions only (see each file's header).
+    const named = (pkg: string) => entries.filter((e) => e.package === pkg).map((e) => e.cve).sort();
+    assert.deepEqual(named('cryptography'), ['CVE-2023-49083', 'CVE-2024-26130']);
+    assert.deepEqual(named('lxml'), ['CVE-2021-43818']);
+    assert.deepEqual(named('pillow'), ['CVE-2022-22817']);
+    assert.ok(entries.find((e) => e.package === 'pillow')!.symbols.includes('PIL.ImageMath.eval'));
+    assert.deepEqual(named('jinja2'), ['CVE-2024-22195']);
+    assert.deepEqual(named('werkzeug'), ['CVE-2023-25577']);
+    assert.deepEqual(named('requests'), ['CVE-2023-32681']);
+  });
+
+  test('a PyPI record that names its import paths yields them as symbols, like a Go record', () => {
+    const record = {
+      id: 'GHSA-test-pypi-imp',
+      modified: '2026-01-01T00:00:00Z',
+      aliases: ['CVE-2099-0001'],
+      summary: 'example',
+      affected: [
+        {
+          package: { ecosystem: 'PyPI', name: 'examplepkg' },
+          ranges: [{ type: 'ECOSYSTEM', events: [{ introduced: '0' }, { fixed: '1.2.0' }] }],
+          ecosystem_specific: { imports: [{ path: 'examplepkg.parser', symbols: ['parse_all'] }, { path: 'examplepkg.util' }] },
+        },
+      ],
+    };
+    const parsed = parseOsvRecord(record, 'PyPI');
+    const symbols = parsed.symbols.map((s) => s.symbol).sort();
+    assert.deepEqual(symbols, ['examplepkg.parser.parse_all', 'examplepkg.util'].sort());
+    assert.ok(parsed.symbols.every((s) => s.source === 'metadata' && s.package === 'examplepkg'));
+    assert.equal(parseOsvRecord(record, 'npm').symbols.length, 0, 'other ecosystems get nothing from it');
   });
 
   test('an unknown field is refused, with the file, the entry and the line', () => {
@@ -91,6 +130,19 @@ describe('T-P2-ADV-03 curated symbol files are checked before anything is used',
     const { problems } = parseCuratedFile('symbols/PyPI/pyyaml.yaml', GOOD_PYYAML.replace('confidence: high', 'confidence: certain'), 'PyPI');
     assert.equal(problems.length, 1);
     assert.match(problems[0], /:6: entry 1 \(CVE-2020-14343\): confidence: /);
+  });
+
+  test('a GHSA or PYSEC id is accepted in place of a CVE, and anything else is refused', () => {
+    for (const id of ['GHSA-6cm4-gm85-972c', 'PYSEC-2022-37']) {
+      const { entries, problems } = parseCuratedFile('symbols/PyPI/pyyaml.yaml', GOOD_PYYAML.replace('CVE-2020-14343', id), 'PyPI');
+      assert.deepEqual(problems, [], id);
+      assert.equal(entries[0].cve, id);
+    }
+    for (const bad of ['GHSA-6cm4-gm85', 'GHSA-6cm4-gm85-972i', 'PYSEC-22-37', 'OSV-2022-37']) {
+      const { entries, problems } = parseCuratedFile('symbols/PyPI/pyyaml.yaml', GOOD_PYYAML.replace('CVE-2020-14343', bad), 'PyPI');
+      assert.deepEqual(entries, [], bad);
+      assert.match(problems[0], /cve: must look like CVE-2020-14343, GHSA-/, bad);
+    }
   });
 
   test('a duplicate key is refused with its line number', () => {
@@ -156,6 +208,258 @@ describe('T-P2-ADV-05 import names', () => {
     assert.ok(rows.some((r) => r.ecosystem === 'PyPI' && r.package === 'pyyaml' && r.importName === 'yaml'));
     assert.ok(rows.some((r) => r.ecosystem === 'npm' && r.package === 'lodash' && r.importName === 'lodash/template'));
     assert.ok(!rows.some((r) => r.ecosystem === 'npm' && r.package === 'express'), 'identity names are worked out, not stored');
+  });
+});
+
+/** A wheel-like archive, written by the zip helper and read back. */
+function archive(members: Array<{ name: string; body: string | Buffer; method?: number }>, zip64 = false): Buffer {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aisec-wheel-'));
+  try {
+    const file = writeZip(path.join(dir, 'x.whl'), members, { zip64 });
+    return fs.readFileSync(file);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** A reader over in-memory files that counts the bytes it hands out, so a test can see how much was read. */
+function memoryReader(files: Record<string, Buffer>) {
+  const counter = { bytes: 0 };
+  const reader: RangeReader = {
+    async size(url) {
+      if (!files[url]) throw new Error(`no ${url}`);
+      return files[url].length;
+    },
+    async read(url, start, length) {
+      const slice = files[url].subarray(start, start + length);
+      if (slice.length !== length) throw new Error(`short read of ${url} at ${start}`);
+      counter.bytes += length;
+      return Buffer.from(slice);
+    },
+  };
+  return { reader, counter };
+}
+
+const WHEEL_URL = 'https://files.example.test/pkg.whl';
+const BIG = crypto.randomBytes(2_000_000); // incompressible, so the archive is about 2 MB
+
+describe('T-P2-ADV-05 import names from a wheel, read without downloading it', () => {
+  const pyproject = (name: string) => `Metadata-Version: 2.1\nName: ${name}\n`;
+
+  test('top_level.txt names the import', async () => {
+    const wheel = archive([
+      { name: 'bs4/__init__.py', body: 'x = 1\n' },
+      { name: 'beautifulsoup4-4.12.0.dist-info/METADATA', body: pyproject('beautifulsoup4') },
+      { name: 'beautifulsoup4-4.12.0.dist-info/top_level.txt', body: 'bs4\n' },
+      { name: 'beautifulsoup4-4.12.0.dist-info/RECORD', body: 'bs4/__init__.py,sha256=x,1\n' },
+    ]);
+    const { reader } = memoryReader({ [WHEEL_URL]: wheel });
+    assert.deepEqual(await readWheelImportNames(WHEEL_URL, reader), { names: ['bs4'], source: 'top_level.txt' });
+  });
+
+  test('a wheel without top_level.txt is read from RECORD: packages, modules and extension files, never metadata, caches or tests', async () => {
+    const wheel = archive([
+      { name: 'pkg/__init__.py', body: 'x = 1\n' },
+      { name: 'pkg/core.py', body: 'y = 2\n' },
+      { name: 'helper.py', body: 'z = 3\n' },
+      { name: '_speed.cpython-311-x86_64-linux-gnu.so', body: 'binary' },
+      { name: 'tests/test_core.py', body: 'assert True\n' },
+      { name: 'pkg/__pycache__/core.cpython-311.pyc', body: 'cache' },
+      { name: 'pkg-1.0.dist-info/RECORD', body: [
+        'pkg/__init__.py,sha256=a,1', 'pkg/core.py,sha256=b,1', 'helper.py,sha256=c,1', '_speed.cpython-311-x86_64-linux-gnu.so,sha256=d,1',
+        'tests/test_core.py,sha256=e,1', 'pkg/__pycache__/core.cpython-311.pyc,,', 'pkg-1.0.dist-info/RECORD,,', '../../bin/tool,sha256=f,1', 'pkg-nspth.pth,sha256=g,1', '',
+      ].join('\n') },
+    ]);
+    const { reader } = memoryReader({ [WHEEL_URL]: wheel });
+    assert.deepEqual(await readWheelImportNames(WHEEL_URL, reader), { names: ['_speed', 'helper', 'pkg'], source: 'RECORD' });
+  });
+
+  test('ZIP64 wheels read the same way', async () => {
+    const wheel = archive([{ name: 'bs4/__init__.py', body: 'x\n' }, { name: 'x-1.dist-info/top_level.txt', body: 'bs4\n' }], true);
+    const { reader } = memoryReader({ [WHEEL_URL]: wheel });
+    assert.deepEqual((await readWheelImportNames(WHEEL_URL, reader)).names, ['bs4']);
+  });
+
+  test('a large wheel is read with a small fraction of its bytes', async () => {
+    const wheel = archive([
+      { name: 'big/data.bin', body: BIG },
+      { name: 'big/__init__.py', body: 'x\n' },
+      { name: 'big-1.dist-info/RECORD', body: 'big/data.bin,,\nbig/__init__.py,,\n' },
+    ]);
+    assert.ok(wheel.length > 1_000_000, 'the archive is big');
+    const { reader, counter } = memoryReader({ [WHEEL_URL]: wheel });
+    assert.deepEqual((await readWheelImportNames(WHEEL_URL, reader)).names, ['big']);
+    assert.ok(counter.bytes < wheel.length / 10, `read ${counter.bytes} of ${wheel.length} bytes`);
+  });
+
+  test('the newest universal wheel is chosen, and a project with no wheel is reported', async () => {
+    const json = {
+      urls: [
+        { packagetype: 'sdist', filename: 'x-1.0.tar.gz', url: 'https://f/x.tar.gz' },
+        { packagetype: 'bdist_wheel', filename: 'x-1.0-cp311-cp311-win_amd64.whl', url: 'https://f/win.whl' },
+        { packagetype: 'bdist_wheel', filename: 'x-1.0-py3-none-any.whl', url: 'https://f/any.whl' },
+      ],
+    };
+    assert.equal(pickWheel(json)?.url, 'https://f/any.whl');
+    assert.equal(pickWheel({ urls: [{ packagetype: 'sdist', filename: 'x.tar.gz', url: 'https://f/x' }] }), null);
+
+    const fetchJson = async (url: string) => {
+      if (url === 'https://pypi.org/pypi/beautifulsoup4/json') return json;
+      if (url === 'https://pypi.org/pypi/nowheel/json') return { urls: [] };
+      throw new Error(`unexpected ${url}`);
+    };
+    const wheel = archive([{ name: 'bs4/__init__.py', body: 'x\n' }, { name: 'x-1.dist-info/top_level.txt', body: 'bs4\n' }]);
+    const { reader } = memoryReader({ 'https://f/any.whl': wheel });
+    const result = await collectWheelImportNames(['beautifulsoup4', 'nowheel'], { fetchJson, reader });
+    assert.deepEqual(result.rows, [{ ecosystem: 'PyPI', package: 'beautifulsoup4', importName: 'bs4' }]);
+    assert.deepEqual(result.failures, [{ package: 'nowheel', reason: 'no wheel for the latest release' }]);
+  });
+
+  test('a RECORD path that climbs out of the package, or names nothing importable, gives no name', () => {
+    assert.equal(topLevelOfRecordPath('../../bin/tool'), null);
+    assert.equal(topLevelOfRecordPath('/etc/passwd'), null);
+    assert.equal(topLevelOfRecordPath('x-1.dist-info/METADATA'), null);
+    assert.equal(topLevelOfRecordPath('LICENSE'), null);
+    assert.equal(topLevelOfRecordPath('9lives.py'), null, 'not a valid identifier');
+    assert.equal(topLevelOfRecordPath('pkg/mod.py'), 'pkg');
+  });
+});
+
+describe('T-P2-ADV-04 PATCHLENS: the functions a fix commit changed', () => {
+  const FIX = 'https://github.com/yaml/pyyaml/commit/abcdef1234567';
+  const ref = { owner: 'yaml', repo: 'pyyaml', sha: 'abcdef1234567', url: FIX };
+
+  // Original file as it was before the fix; the mapper below reads its def/class lines by indentation.
+  const BEFORE = [
+    'import os',
+    'class Loader:',
+    '    def load(self, data):',
+    '        return data',
+    '',
+    'def helper(x):',
+    '    """Doc line that changed."""',
+    '    return x',
+  ].join('\n');
+
+  /** A stand-in for the tree-sitter mapper: the nearest def or class above each line, by indentation. */
+  const fakeMapLines = async (source: string, lines: number[]) => {
+    const all = source.split('\n');
+    return lines.map((line) => {
+      let indent = (all[line - 1] ?? '').search(/\S|$/);
+      let qualname: string | null = null;
+      for (let i = line - 1; i >= 0; i--) {
+        const text = all[i];
+        const ind = text.search(/\S|$/);
+        if (ind < indent && /^\s*(def|class)\s/.test(text)) {
+          const name = /(?:def|class)\s+(\w+)/.exec(text)![1];
+          qualname = qualname ? `${name}.${qualname}` : name;
+          indent = ind;
+          if (ind === 0) break;
+        }
+      }
+      return { line, qualname };
+    });
+  };
+
+  const commit = (files: unknown[]) => ({ parents: [{ sha: 'parent000' }], files });
+
+  test('fix references are read only when they point at a GitHub commit', () => {
+    const refs = fixRefsOf({
+      references: [
+        { type: 'FIX', url: FIX },
+        { type: 'FIX', url: 'https://github.com/yaml/pyyaml/pull/12' },
+        { type: 'WEB', url: FIX },
+        { type: 'FIX', url: 'https://example.test/commit/abcdef1' },
+      ],
+    });
+    assert.deepEqual(refs, [ref]);
+  });
+
+  test('fix references accept .patch suffix and uppercase commit hex; moduleOf strips nested source prefixes', () => {
+    const refs = fixRefsOf({
+      references: [
+        { type: 'FIX', url: 'https://github.com/yaml/pyyaml/commit/ABCDEF1234567.patch' },
+      ],
+    });
+    assert.equal(refs.length, 1);
+    assert.equal(refs[0].sha, 'abcdef1234567');
+    assert.equal(moduleOf('src/python/yaml/loader.py'), 'yaml.loader');
+    assert.equal(moduleOf('python/src/pkg/__init__.py'), 'pkg');
+  });
+
+  test('collectWheelImportNames deduplicates package names that normalise identically', async () => {
+    let calls = 0;
+    const wheel = archive([{ name: 'yaml/__init__.py', body: 'x\n' }, { name: 'x-1.dist-info/top_level.txt', body: 'yaml\n' }]);
+    const { reader } = memoryReader({ 'https://f/any.whl': wheel });
+    const result = await collectWheelImportNames(['PyYAML', 'pyyaml', 'PYYAML'], {
+      fetchJson: async () => {
+        calls += 1;
+        return { urls: [{ packagetype: 'bdist_wheel', filename: 'x-1.0-py3-none-any.whl', url: 'https://f/any.whl' }] };
+      },
+      reader,
+    });
+    assert.equal(calls, 1);
+    assert.deepEqual(result.rows, [{ ecosystem: 'PyPI', package: 'pyyaml', importName: 'yaml' }]);
+  });
+
+  test('tests, documentation, setup scripts and examples are not mined', () => {
+    for (const p of ['tests/test_load.py', 'lib/test_x.py', 'pkg/test_core.py', 'pkg/core_test.py', 'docs/conf.py', 'examples/demo.py', 'setup.py', 'conftest.py', 'README.md']) {
+      assert.equal(isVulnerableCandidate(p).ok, false, p);
+    }
+    assert.equal(isVulnerableCandidate('src/yaml/loader.py').ok, true);
+  });
+
+  test('a removed line gives its old-file line; a pure insertion gives the line before it; comments and imports give nothing', () => {
+    const patch = ['@@ -2,4 +2,5 @@', '     def load(self, data):', '-        return data', '+        check(data)', '+        return data', '  ', '-# old comment', '-import os'].join('\n');
+    // Old file: line 2 is the def, line 3 the removed return, the insertions go in after line 3.
+    assert.deepEqual(changedOldLines(patch), [
+      { line: 3, text: 'return data' },
+      { line: 3, text: 'check(data)' },
+      { line: 3, text: 'return data' },
+    ]);
+  });
+
+  test('the function a fix changed is named with its module and class, and the same symbol is reported once', async () => {
+    // Line 3 of BEFORE is the def, line 4 the return the fix changes.
+    const patch = '@@ -3,2 +3,2 @@\n     def load(self, data):\n-        return data\n+        return safe(data)\n';
+    const getText = async () => BEFORE;
+    const report = await mineFixCommit(ref, {
+      getJson: async () => commit([{ filename: 'src/yaml/loader.py', status: 'modified', patch }]),
+      getText,
+      mapLines: fakeMapLines,
+    });
+    assert.deepEqual(report.symbols, ['yaml.loader.Loader.load']);
+    assert.deepEqual(report.files, [{ path: 'src/yaml/loader.py', symbols: ['yaml.loader.Loader.load'] }]);
+    assert.deepEqual(report.skipped, []);
+  });
+
+  test('test files, added files, comment-only changes and module-level changes are skipped with a reason', async () => {
+    const patch = '@@ -1,2 +1,2 @@\n-import os\n+import sys\n';
+    const report = await mineFixCommit(ref, {
+      getJson: async () =>
+        commit([
+          { filename: 'tests/test_loader.py', status: 'modified', patch: '@@ -2,1 +2,1 @@\n-        return data\n+        return 1\n' },
+          { filename: 'src/yaml/new.py', status: 'added', patch: '@@ -0,0 +1,1 @@\n+x = 1\n' },
+          { filename: 'src/yaml/loader.py', status: 'modified', patch },
+          { filename: 'src/yaml/loader.js', status: 'modified', patch: '@@ -2,1 +2,1 @@\n-x\n+y\n' },
+        ]),
+      getText: async () => BEFORE,
+      mapLines: fakeMapLines,
+    });
+    assert.deepEqual(report.symbols, []);
+    assert.deepEqual(report.skipped.map((s) => s.path), ['tests/test_loader.py', 'src/yaml/new.py', 'src/yaml/loader.py', 'src/yaml/loader.js']);
+    assert.match(report.skipped[2].reason, /comments, blank lines or imports/);
+  });
+
+  test('a commit with no parent, or a file missing before the fix, is reported', async () => {
+    const none = await mineFixCommit(ref, { getJson: async () => ({ parents: [], files: [] }), getText: async () => null, mapLines: fakeMapLines });
+    assert.equal(none.skipped[0].reason, 'the commit has no parent to read the code before the fix');
+    const missing = await mineFixCommit(ref, {
+      getJson: async () => commit([{ filename: 'src/yaml/loader.py', status: 'modified', patch: '@@ -2,1 +2,1 @@\n-        return data\n' }]),
+      getText: async () => null,
+      mapLines: fakeMapLines,
+    });
+    assert.equal(missing.skipped[0].reason, 'file not found before the fix');
   });
 });
 

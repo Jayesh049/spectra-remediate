@@ -8,7 +8,7 @@
  * that must be joinable later (a session, a principal, a client address) is hashed with a
  * per-process salt, so two requests can be seen to belong together without either being readable.
  */
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, createHmac, randomBytes } from 'node:crypto';
 import type { AuthenticationContext, Parameter, SessionContext } from '../security-core/models';
 
 /** Header names whose values are kept. Nothing on this list can carry a credential. */
@@ -76,15 +76,15 @@ const SESSION_COOKIE = /^(?:\.AspNetCore\.(?:Session|Identity\.Application|Cooki
 /** Custom request headers are inputs too; standard ones the browser sets are not. */
 const STANDARD_REQUEST_HEADER = /^(?:accept|accept-encoding|accept-language|cache-control|connection|content-length|content-type|host|origin|pragma|referer|user-agent|upgrade-insecure-requests|sec-fetch-\w+|sec-ch-ua\w*|te|trailer|transfer-encoding|upgrade|via|x-forwarded-\w+|x-real-ip|dnt|if-\w+|range|expect|keep-alive|cookie|authorization|proxy-authorization)$/i;
 
-const SALT = process.env.SPECTRA_HASH_SALT || randomBytes(16).toString('hex');
+const SALT = process.env.SPECTRA_HASH_SALT || process.env.JWT_SECRET || randomBytes(16).toString('hex');
 
 export function sha256(text: string): string {
   return createHash('sha256').update(text).digest('hex');
 }
 
-/** A keyed hash, so a value can be matched across requests and never reversed from a rainbow table. */
+/** A keyed HMAC hash aligned with Spectra.Observer.Redactor.Hash (32 lowercase hex chars). */
 export function hashValue(value: string): string {
-  return createHash('sha256').update(SALT).update('\u0000').update(value).digest('hex').slice(0, 32);
+  return createHmac('sha256', SALT).update(value).digest('hex').slice(0, 32);
 }
 
 /** Header names lower-cased; values kept only when the name is on the allow-list. */

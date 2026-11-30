@@ -1,6 +1,6 @@
 {
   "note": "The marketing site is a separate deployable. These hashes are what CI compares against; update them only when the marketing page is meant to change.",
-  "recordedAt": "2026-10-04T02:51:04.130Z",
+  "recordedAt": "2026-11-28T15:31:05.731Z",
   "files": {
     "assets/hero-ending.jpg": {
       "bytes": 100060,
@@ -49,6 +49,10 @@
     "index.html": {
       "bytes": 155690,
       "sha256": "bb48b680a5295cfa5a402df71eb43a9fe335f16259b7d975681e6ceacefbb7db"
+    },
+    "README.md": {
+      "bytes": 1412,
+      "sha256": "63b1f19e8640603f48d84c64ed948c48808608cce5751aa9b3c3bf16f12c8ed7"
     }
   }
 }

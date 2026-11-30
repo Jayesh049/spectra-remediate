@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState } from 'react';
 import type { ChangeSet, DeliveryResult, SessionView } from '@/lib/remediationApi';
+import { FixPullRequestPanel } from './FixPullRequest';
 
 type Props = {
   session: SessionView;
@@ -12,6 +13,7 @@ type Props = {
   onDownloadArchive: (deliveryId: string) => void;
   onDownloadFile: (deliveryId: string, path: string) => void;
   onDownloadChangelog: (deliveryId: string) => void;
+  onPullRequestChanged?: () => void;
 };
 
 /** Stage 5: confirm, then download the fixed files as a separate set with a change-log. */
@@ -24,6 +26,7 @@ export function DeliveryPanel({
   onDownloadArchive,
   onDownloadFile,
   onDownloadChangelog,
+  onPullRequestChanged,
 }: Props) {
   const [confirmed, setConfirmed] = useState(false);
   const headingId = useId();
@@ -71,6 +74,9 @@ export function DeliveryPanel({
               </button>
             </div>
           </div>
+          {session.isGithubProject && (
+            <FixPullRequestPanel sessionId={session.id} deliveryId={delivery.id} busy={busy} onChanged={onPullRequestChanged} />
+          )}
           <ul className="delivery-files" aria-label="Fixed files">
             {delivery.files.map((p) => (
               <li key={p}>

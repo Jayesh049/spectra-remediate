@@ -5,7 +5,7 @@ import { ingestZipFile, removeTree, uploadStagingDir } from '../services/ingest'
 import { UnsafeArchiveError } from '../services/scan/limits';
 import { receiveUpload, uploadCapacity, UploadRefused } from '../services/uploadIntake';
 import { exec, q, q1, getArtifactsDir } from '../db/client';
-import { writeAudit, listAudit } from '../services/audit';
+import { writeAudit, listAudit, listAuditExport } from '../services/audit';
 import { detectStack, walkFiles } from '../services/stack';
 import { runSastScan, runDastHints, toFindingRow } from '../services/scanner';
 import { buildCodebaseReview } from '../services/review';
@@ -19,6 +19,7 @@ import {
   getGithubOnboardingInfo,
   recordGithubInstallation,
 } from '../services/github';
+import { resolveAppCredentials } from '../services/github/appConfig';
 import { serializeBundle, serializeFinding, serializeProject } from '../serializers';
 import { rescoreProject } from '../services/risk/service';
 import { deleteProject, freeProjectSpace, removalSummary, RemovalError } from '../services/projects/removal';
@@ -663,6 +664,12 @@ export async function registerRoutes(app: FastifyInstance) {
   app.post('/github/installations', { preHandler: [app.authenticate] }, async (req, reply) => {
     const body = req.body as { installationId?: string; accountLogin?: string };
     if (!body.installationId) return reply.code(400).send({ error: 'installationId required' });
+    // An App that can check who installed it does: a typed installation id would skip that check.
+    if ((await resolveAppCredentials())?.clientSecret) {
+      return reply.code(409).send({ error: 'Use "Install GitHub App": this App checks who installed it, so installation ids are not entered by hand.' });
+    }
+    const owner = await q1<{ tenant_id: string }>('SELECT tenant_id FROM lookup_installation($1)', [body.installationId]);
+    if (owner && owner.tenant_id !== req.user.tenantId) return reply.code(409).send({ error: 'This installation is connected to another workspace.' });
     return await recordGithubInstallation({
       tenantId: req.user.tenantId,
       installationId: body.installationId,
@@ -677,19 +684,63 @@ export async function registerRoutes(app: FastifyInstance) {
       repoFullName?: string;
       installationId?: string;
       stagingUrl?: string;
+      defaultBranch?: string;
     };
     if (!body.repoFullName || !body.installationId) {
       return reply.code(400).send({ error: 'repoFullName and installationId required' });
     }
+    if (!/^[\w.-]+\/[\w.-]+$/.test(body.repoFullName)) return reply.code(400).send({ error: 'repoFullName must look like owner/repo' });
+    // The installation's token reads whatever it was given, so only the tenant that owns it may point a project at it.
+    const installation = await q1('SELECT 1 FROM github_installations WHERE installation_id = $1 AND tenant_id = $2', [body.installationId, req.user.tenantId]);
+    if (!installation) return reply.code(404).send({ error: 'This installation is not connected to your workspace. Install the GitHub App first.' });
     const result = await connectGithubRepo({
       tenantId: req.user.tenantId,
       name: body.name || body.repoFullName,
       repoFullName: body.repoFullName,
       installationId: body.installationId,
+      defaultBranch: typeof body.defaultBranch === 'string' && /^[\w./-]{1,200}$/.test(body.defaultBranch) ? body.defaultBranch : null,
       stagingUrl: body.stagingUrl,
       actorUserId: req.user.id,
     });
     return { project: serializeProject(await q1(`SELECT * FROM projects WHERE id = $1`, [result.id])) };
+  });
+
+  /** Fetch a connected repository's newest commit (or the one given) into the project's source folder. */
+  app.post('/github/projects/:id/sync', { preHandler: [app.authenticate, app.authorize('scan.run')] }, async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const body = (req.body ?? {}) as { commitSha?: string };
+    const project = await q1<{ github_repo_full_name: string | null; github_installation_id: string | null; default_branch: string | null }>(
+      `SELECT github_repo_full_name, github_installation_id, default_branch FROM projects WHERE id = $1 AND tenant_id = $2`,
+      [id, req.user.tenantId]
+    );
+    if (!project) return reply.code(404).send({ error: 'Not found' });
+    if (!project.github_repo_full_name || !project.github_installation_id) {
+      return reply.code(400).send({ error: 'This project is not connected to a GitHub repository.' });
+    }
+    const { fetchSnapshot, GithubFetchError } = await import('../services/github/fetch');
+    try {
+      const result = await fetchSnapshot({
+        repoFullName: project.github_repo_full_name,
+        installationId: project.github_installation_id,
+        commitSha: body.commitSha ?? null,
+        branch: project.default_branch,
+        dest: path.join(getArtifactsDir(), req.user.tenantId, id, 'src'),
+      });
+      await exec('UPDATE projects SET github_synced_commit = $1, updated_at = $2 WHERE id = $3', [result.commitSha, new Date().toISOString(), id]);
+      await writeAudit({
+        tenantId: req.user.tenantId,
+        actorUserId: req.user.id,
+        action: 'project.github_synced',
+        resourceType: 'project',
+        resourceId: id,
+        metadata: { repo: project.github_repo_full_name, commitSha: result.commitSha, files: result.files },
+      });
+      return result;
+    } catch (error) {
+      // No HTTP status means the request never reached GitHub: the App is not configured or an id is malformed.
+      const status = error instanceof GithubFetchError && error.status === null ? 400 : 502;
+      return reply.code(status).send({ error: error instanceof Error ? error.message : String(error) });
+    }
   });
 
   app.patch('/projects/:id', { preHandler: [app.authenticate] }, async (req, reply) => {
@@ -748,21 +799,35 @@ export async function registerRoutes(app: FastifyInstance) {
   });
 
   app.get('/audit/export', { preHandler: [app.authenticate, app.authorize('audit.read')] }, async (req, reply) => {
-    const events = await listAudit(req.user.tenantId, 5000);
-    const format = (req.query as { format?: string }).format || 'json';
+    const query = req.query as { format?: string; afterId?: string; limit?: string };
+    if (query.afterId !== undefined && !/^\d+$/.test(query.afterId)) {
+      return reply.code(400).send({ error: 'afterId must be a positive integer audit id' });
+    }
+    const parsedLimit = query.limit !== undefined ? Number(query.limit) : 1000;
+    const limit = Number.isFinite(parsedLimit) && parsedLimit > 0 ? Math.min(Math.floor(parsedLimit), 5000) : 1000;
+    const events = await listAuditExport(req.user.tenantId, { afterId: query.afterId, limit });
+    const nextCursor = events.length === limit ? events[events.length - 1].id : null;
+    const format = query.format || 'json';
     if (format === 'csv') {
-      const header = 'id,createdAt,action,resourceType,resourceId,actorUserId\n';
+      const esc = (v: string | null) => {
+        const s = v ?? '';
+        return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      };
+      const header = 'id,createdAt,occurredAtUs,action,resourceType,resourceId,actorUserId,prevHash,rowHash\n';
       const rows = events
         .map(
           (e) =>
-            `${e.id},${e.createdAt},${e.action},${e.resourceType || ''},${e.resourceId || ''},${e.actorUserId || ''}`
+            [e.id, e.createdAt, e.occurredAtUs, e.action, e.resourceType, e.resourceId, e.actorUserId, e.prevHash, e.rowHash]
+              .map(esc)
+              .join(',')
         )
         .join('\n');
       reply.header('Content-Type', 'text/csv');
       reply.header('Content-Disposition', 'attachment; filename="audit-export.csv"');
+      if (nextCursor) reply.header('X-Next-Cursor', nextCursor);
       return header + rows;
     }
-    return { events };
+    return { events, nextCursor };
   });
 
   app.get('/members', { preHandler: [app.authenticate] }, async (req) => {

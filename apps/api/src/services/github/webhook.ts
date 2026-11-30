@@ -106,7 +106,18 @@ export interface IgnoredIntent {
   reason: string;
 }
 
-export type WebhookIntent = ScanIntent | InstallationIntent | IgnoredIntent;
+/** A pull request was closed: merged or not. Fix pull requests are counted from this. */
+export interface PullRequestClosedIntent {
+  kind: 'pr_closed';
+  installationId: string;
+  repoFullName: string;
+  number: number;
+  merged: boolean;
+  mergedAt: string | null;
+  closedAt: string | null;
+}
+
+export type WebhookIntent = ScanIntent | InstallationIntent | PullRequestClosedIntent | IgnoredIntent;
 
 interface PushPayload {
   after?: string;
@@ -119,7 +130,7 @@ interface PushPayload {
 interface PullRequestPayload {
   action?: string;
   number?: number;
-  pull_request?: { head?: { sha?: string; ref?: string }; base?: { ref?: string }; draft?: boolean };
+  pull_request?: { head?: { sha?: string; ref?: string }; base?: { ref?: string }; draft?: boolean; merged?: boolean; merged_at?: string | null; closed_at?: string | null };
   repository?: { full_name?: string; default_branch?: string };
   installation?: { id?: number | string };
 }
@@ -175,6 +186,19 @@ export function interpret(event: WebhookEvent, payload: unknown): WebhookIntent 
 
   if (event === 'pull_request') {
     const action = body.action ?? '';
+    if (action === 'closed') {
+      if (!installationId || !body.repository?.full_name || typeof body.number !== 'number') return { kind: 'ignore', reason: 'no installation, repository or number' };
+      const merged = Boolean(body.pull_request?.merged);
+      return {
+        kind: 'pr_closed',
+        installationId,
+        repoFullName: body.repository.full_name,
+        number: body.number,
+        merged,
+        mergedAt: merged ? body.pull_request?.merged_at ?? new Date().toISOString() : null,
+        closedAt: body.pull_request?.closed_at ?? new Date().toISOString(),
+      };
+    }
     if (!['opened', 'synchronize', 'reopened', 'ready_for_review'].includes(action)) {
       return { kind: 'ignore', reason: `pull request ${action || 'event'} needs no scan` };
     }

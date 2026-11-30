@@ -1,7 +1,8 @@
 /**
  * Curated vulnerable-symbol files (Phase 2, WP-2.1): which functions of a package an advisory is
  * about, written and reviewed by a person, one YAML file per package under
- * data/advisories/symbols/<Ecosystem>/<package>.yaml.
+ * data/advisories/symbols/<Ecosystem>/<package>.yaml. The `cve` field takes any advisory id SPECTRA
+ * knows: a CVE, a GHSA (GitHub) or a PYSEC (PyPI) id.
  *
  *   - cve: CVE-2020-14343
  *     package: pyyaml
@@ -24,10 +25,12 @@ import type { Ecosystem } from '../scan/dependencies';
 import { OSV_ECOSYSTEMS } from './osvRecord';
 
 const SYMBOL = /^[A-Za-z_$][\w$]*(?:(?:\.|\/|::)[\w$]+)*$/;
+/** An advisory id: a CVE, a GitHub advisory (GHSA-xxxx-xxxx-xxxx) or a PyPI advisory (PYSEC-2020-1). */
+const ADVISORY_ID = /^(?:CVE-\d{4}-\d{4,}|GHSA-[23456789cfghjmpqrvwx]{4}-[23456789cfghjmpqrvwx]{4}-[23456789cfghjmpqrvwx]{4}|PYSEC-\d{4}-\d+)$/;
 
 const EntrySchema = z
   .object({
-    cve: z.string().regex(/^CVE-\d{4}-\d{4,}$/, 'must look like CVE-2020-14343'),
+    cve: z.string().regex(ADVISORY_ID, 'must look like CVE-2020-14343, GHSA-6rw7-m34x-6h7x or PYSEC-2020-14'),
     package: z.string().min(1),
     import_names: z.array(z.string().min(1)).min(1, 'needs at least one import name'),
     affected: z.string().min(1),

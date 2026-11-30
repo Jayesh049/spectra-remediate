@@ -17,6 +17,8 @@ import { readRepository, type InventoryEntry } from './inventory';
 import { isGitRepository, readHistory } from './gitHistory';
 import { refreshLedger } from '../algorithms/ledger';
 import { algorithmEnabled } from '../algorithms/settings';
+import { resolveAppCredentials } from '../github/appConfig';
+import { fetchSnapshot } from '../github/fetch';
 
 export interface ScanJobPayload {
   projectId: string;
@@ -90,6 +92,7 @@ export function readSnapshot(
 
 export interface RunJobResult {
   jobId: string;
+  tenantId: string;
   handled: boolean;
   scanId?: string;
   counts?: Record<string, unknown>;
@@ -100,11 +103,47 @@ export interface RunJobResult {
 export async function runJob(job: ClaimedJob): Promise<RunJobResult> {
   if (job.type !== 'scan') {
     await finishJob(job, { status: 'completed', result: { note: `nothing to do for a ${job.type} job` } });
-    return { jobId: job.id, handled: false, reason: `job type ${job.type}` };
+    return { jobId: job.id, tenantId: job.tenantId, handled: false, reason: `job type ${job.type}` };
   }
 
   try {
-    const { files, root, skipped } = readSnapshot(job.tenantId, job.payload.projectId);
+    let { files, root, skipped } = readSnapshot(job.tenantId, job.payload.projectId);
+
+    // A connected repository whose local copy is missing, or a push to its default branch: fetch this commit
+    // with the App's installation token. Other branches (fix pull requests among them) never replace the copy
+    // that fixes are made against.
+    const credentials = job.payload.repoFullName && job.payload.installationId ? await resolveAppCredentials() : null;
+    const synced = credentials
+      ? await withTenant(job.tenantId, null, () =>
+          q1<{ github_synced_commit: string | null }>('SELECT github_synced_commit FROM projects WHERE id = $1', [job.payload.projectId])
+        )
+      : undefined;
+    const stale =
+      !Object.keys(files).length ||
+      (job.payload.isDefaultBranch === true && /^[0-9a-f]{40}$/.test(job.payload.commitSha) && synced?.github_synced_commit !== job.payload.commitSha);
+    if (credentials && stale) {
+      try {
+        const fetched = await fetchSnapshot(
+          {
+            repoFullName: job.payload.repoFullName!,
+            installationId: job.payload.installationId!,
+            commitSha: job.payload.commitSha,
+            branch: job.payload.ref?.replace(/^refs\/heads\//, '') ?? null,
+            dest: root,
+          },
+          fetch,
+          credentials
+        );
+        await withTenant(job.tenantId, null, () =>
+          exec('UPDATE projects SET github_synced_commit = $1, updated_at = $2 WHERE id = $3', [fetched.commitSha, new Date().toISOString(), job.payload.projectId])
+        );
+      } catch (error) {
+        const reason = `fetching ${job.payload.repoFullName} from GitHub failed: ${error instanceof Error ? error.message : String(error)}`;
+        await finishJob(job, { status: 'failed', error: reason });
+        return { jobId: job.id, tenantId: job.tenantId, handled: false, reason };
+      }
+      ({ files, root, skipped } = readSnapshot(job.tenantId, job.payload.projectId));
+    }
 
     if (!Object.keys(files).length) {
       // The repository has to be fetched, which needs an App installation token. Saying so is more
@@ -113,7 +152,7 @@ export async function runJob(job: ClaimedJob): Promise<RunJobResult> {
         ? `no local snapshot of ${job.payload.repoFullName}: fetching it needs a GitHub App installation token`
         : 'no source to scan for this project';
       await finishJob(job, { status: 'failed', error: reason });
-      return { jobId: job.id, handled: false, reason };
+      return { jobId: job.id, tenantId: job.tenantId, handled: false, reason };
     }
 
     const project = await withTenant(job.tenantId, null, () =>
@@ -161,11 +200,11 @@ export async function runJob(job: ClaimedJob): Promise<RunJobResult> {
     );
 
     await finishJob(job, { status: 'completed', result: { scanId: summary.scan.id, counts: summary.counts } });
-    return { jobId: job.id, handled: true, scanId: summary.scan.id, counts: summary.counts };
+    return { jobId: job.id, tenantId: job.tenantId, handled: true, scanId: summary.scan.id, counts: summary.counts };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     await finishJob(job, { status: 'failed', error: message });
-    return { jobId: job.id, handled: false, reason: message };
+    return { jobId: job.id, tenantId: job.tenantId, handled: false, reason: message };
   }
 }
 

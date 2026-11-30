@@ -131,18 +131,29 @@ export async function registerTrafficRoutes(app: FastifyInstance) {
   });
 
   app.get('/traffic/endpoints', read, async (req, reply) => {
-    const { projectId } = req.query as { projectId?: string };
+    const { projectId, applicationId } = req.query as { projectId?: string; applicationId?: string };
     if (!projectId) return reply.code(400).send({ error: 'projectId is required' });
+    const project = await q<{ id: string }>('SELECT id FROM projects WHERE id = $1 AND tenant_id = $2', [projectId, req.user.tenantId]);
+    if (!project.length) {
+      return {
+        domains: [],
+        counts: { hosts: 0, applications: 0, routes: 0, endpoints: 0, parameters: 0, anonymous: 0, unobserved: 0 },
+      };
+    }
     const engine = await engineFor(req.user.tenantId, projectId);
-    return engine.map.tree();
+    return engine.map.tree(applicationId || undefined);
   });
 
   app.get('/traffic/recent', read, async (req, reply) => {
-    const { projectId, limit } = req.query as { projectId?: string; limit?: string };
+    const { projectId, applicationId, limit } = req.query as { projectId?: string; applicationId?: string; limit?: string };
     if (!projectId) return reply.code(400).send({ error: 'projectId is required' });
-    const n = Math.min(Number(limit) || 50, 500);
-    const buffered = recentEvents(req.user.tenantId, projectId, n);
-    const events = buffered.length ? buffered : await listTraffic(req.user.tenantId, projectId, n);
+    const project = await q<{ id: string }>('SELECT id FROM projects WHERE id = $1 AND tenant_id = $2', [projectId, req.user.tenantId]);
+    if (!project.length) return { events: [] };
+    const n = Math.min(Math.max(1, Number(limit) || 50), 500);
+    const buffered = recentEvents(req.user.tenantId, projectId, applicationId ? Math.max(n * 4, 200) : n)
+      .filter((e) => !applicationId || e.applicationId === applicationId)
+      .slice(0, n);
+    const events = buffered.length ? buffered : await listTraffic(req.user.tenantId, projectId, n, applicationId || undefined);
     return { events };
   });
 

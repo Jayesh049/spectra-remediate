@@ -75,6 +75,12 @@ jobs:
       - name: Install the Python dependencies
         run: python -m pip install -r apps/ml-python/requirements-dev.txt
 
+      - name: Check dependency licences across npm lockfile
+        run: npm run licences:check
+
+      - name: Check Python site-packages for suspicious .pth hooks and copyleft licences
+        run: python apps/ml-python/scripts/check_env.py
+
       - name: Check the secret detectors the gate reads match the scanner's
         run: npm run algorithms:check
 
@@ -91,6 +97,12 @@ jobs:
 
       - name: Run the Python tests (analysis pipeline and the LLM gate)
         run: npm run test:analysis
+
+      - name: Run the algorithm regression suite
+        run: npm run test:algorithms
+
+      - name: Run the Shield Worker suite
+        run: npm run test:shield
 
       - name: Benchmark the scanners against the labelled corpus
         run: npm run bench:security

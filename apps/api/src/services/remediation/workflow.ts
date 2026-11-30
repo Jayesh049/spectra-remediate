@@ -84,6 +84,8 @@ export interface SessionView {
   id: string;
   projectId: string;
   projectName: string;
+  /** Connected from GitHub, so a delivery can be opened as a pull request. */
+  isGithubProject: boolean;
   stage: Stage;
   createdAt: string;
   approvedAt: string | null;
@@ -137,6 +139,7 @@ export class RemediationWorkflow {
       name: p.name,
       stack: p.stack,
       createdAt: p.createdAt,
+      source: p.source,
       hasSource: new ProjectWorkspace(tenantId, p.id).hasSource(),
     }));
   }
@@ -204,6 +207,7 @@ export class RemediationWorkflow {
       id: session.id,
       projectId: session.projectId,
       projectName: project?.name ?? 'Project',
+      isGithubProject: project?.source === 'github',
       stage: session.stage,
       createdAt: session.createdAt,
       approvedAt: session.approvedAt,

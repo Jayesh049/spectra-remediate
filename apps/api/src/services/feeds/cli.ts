@@ -9,7 +9,13 @@
  *   npm run feeds:import -- --dry-run               read and count, write nothing
  *
  * Options
- *   --only osv,symbols,epss,kev   which feeds (default all four)
+ *   --only osv,symbols,epss,kev   which feeds (default these four)
+ *   --only wheels                 PyPI import names read from newest wheels (network: needs --download)
+ *   --packages a,b                limit wheels to these PyPI packages (default: every PyPI package in the store)
+ *   --only fixes                  changed functions of PyPI advisories, from their GitHub fix commits (network:
+ *                                 needs --download and AI_PYTHON_URL; GITHUB_TOKEN raises the rate limit)
+ *   --fix-limit N                 at most N advisories per run, in id order (default 200)
+ *   --fix-offset N                skip N unmined PyPI candidates (default 0)
  *   --ecosystems npm,PyPI         which OSV ecosystems (default all eight)
  *   --raw vulns|all|none          which records keep their raw JSON (default vulns: not malicious-package reports)
  *   --epss-history changes|all    keep an EPSS row only when it moved (default), or every day
@@ -32,11 +38,14 @@ import type { Ecosystem } from '../scan/dependencies';
 import { loadSnapshot, osvDataDir } from '../scan/osv';
 import { loadCuratedSymbols } from './curated';
 import { parseEpss } from './epss';
-import { importNameRows, loadImportNameMap } from './importNames';
+import { githubDeps, GitHubLimitError, sidecarLineMapper } from './fixSources';
+import { importNameRows, loadImportNameMap, normalisePackage } from './importNames';
 import { parseKev } from './kev';
 import { OSV_ECOSYSTEMS, parseOsvRecord, type ParsedRecord } from './osvRecord';
 import { zipEntries } from './osvZip';
+import { fixRefsOf, mineFixCommit, type PatchlensDeps } from './patchlens';
 import { writeSnapshotAtomically } from './snapshotFile';
+import { collectWheelImportNames, httpRangeReader } from './wheelMetadata';
 import {
   download,
   EPSS_FILE,
@@ -60,13 +69,19 @@ import {
   recordImport,
   replaceCuratedSymbols,
   replaceImportNames,
+  pyPiFixCandidates,
+  replaceMetadataImportNames,
+  upsertFixDiffSymbols,
   upsertKev,
   upsertRecords,
   type RawPolicy,
 } from './store';
 
-type Feed = 'osv' | 'symbols' | 'epss' | 'kev';
-const FEEDS: Feed[] = ['osv', 'symbols', 'epss', 'kev'];
+type Feed = 'osv' | 'symbols' | 'epss' | 'kev' | 'wheels' | 'fixes';
+/** Run by default. wheels and fixes read the network, so they run only when asked for by name. */
+const DEFAULT_FEEDS: Feed[] = ['osv', 'symbols', 'epss', 'kev'];
+const FEEDS: Feed[] = [...DEFAULT_FEEDS, 'wheels', 'fixes'];
+const NETWORK_FEEDS: Feed[] = ['wheels', 'fixes'];
 
 export interface ImportOptions {
   sizes: boolean;
@@ -74,6 +89,9 @@ export interface ImportOptions {
   fixtures: string | null;
   only: Feed[];
   ecosystems: Ecosystem[];
+  packages: string[] | null;
+  fixLimit: number;
+  fixOffset: number;
   raw: RawPolicy;
   epssHistory: 'changes' | 'all';
   snapshot: string | null;
@@ -93,8 +111,12 @@ export function parseArgs(argv: readonly string[]): ImportOptions {
   };
   const list = (flag: string): string[] | null => value(flag)?.split(',').map((s) => s.trim()).filter(Boolean) ?? null;
 
-  const only = (list('--only') ?? FEEDS) as Feed[];
+  const only = (list('--only') ?? DEFAULT_FEEDS) as Feed[];
   for (const feed of only) if (!FEEDS.includes(feed)) throw new Error(`--only: unknown feed ${feed} (one of ${FEEDS.join(', ')})`);
+  const fixLimitText = value('--fix-limit') ?? '200';
+  if (!/^[1-9]\d*$/.test(fixLimitText)) throw new Error('--fix-limit must be a positive whole number');
+  const fixOffsetText = value('--fix-offset') ?? '0';
+  if (!/^\d+$/.test(fixOffsetText)) throw new Error('--fix-offset must be a non-negative whole number');
   const ecosystems = (list('--ecosystems') ?? OSV_ECOSYSTEMS) as Ecosystem[];
   for (const e of ecosystems) if (!OSV_ECOSYSTEMS.includes(e)) throw new Error(`--ecosystems: unknown ecosystem ${e}`);
   const raw = (value('--raw') ?? 'vulns') as RawPolicy;
@@ -110,6 +132,9 @@ export function parseArgs(argv: readonly string[]): ImportOptions {
     fixtures: fixtures ? path.resolve(fixtures) : null,
     only,
     ecosystems,
+    packages: list('--packages'),
+    fixLimit: Number(fixLimitText),
+    fixOffset: Number(fixOffsetText),
     raw,
     epssHistory,
     snapshot: value('--snapshot'),
@@ -343,6 +368,152 @@ async function importKev(options: ImportOptions): Promise<void> {
   });
 }
 
+/**
+ * Import names of PyPI packages, read from their newest wheels (T-P2-ADV-05). Network only, so it runs
+ * with --download. A package whose wheel cannot be read keeps the rows it had.
+ */
+async function importWheels(options: ImportOptions): Promise<void> {
+  const packages = options.packages ?? (await withAdmin(async (client) => (await client.query<{ package: string }>(`SELECT DISTINCT package FROM spectra.advisory_affected WHERE ecosystem = 'PyPI' ORDER BY package`)).rows.map((r) => r.package)));
+  if (options.dryRun) {
+    log(`wheels     ${packages.length} PyPI packages would be read from their newest wheels (dry run)`);
+    return;
+  }
+  const startedAt = new Date().toISOString();
+  const fetchJson = async (url: string): Promise<unknown> => {
+    const response = await fetch(url, {
+      headers: { accept: 'application/json' },
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+    return response.json();
+  };
+  const { rows, failures, sources } = await collectWheelImportNames(packages, { fetchJson, reader: httpRangeReader() });
+  const failed = new Set(failures.map((f) => normalisePackage('PyPI', f.package)));
+  const readPackages = [...new Set(packages.map((p) => normalisePackage('PyPI', p)))].filter((p) => !failed.has(p));
+
+  await withAdmin(async (client) => {
+    await client.query('BEGIN');
+    try {
+      await lockFeeds(client);
+      const written = await replaceMetadataImportNames(client, readPackages, rows);
+      await recordImport(client, {
+        id: nanoid(),
+        feed: 'import_names',
+        source: 'PyPI wheels (pypi.org JSON API, HTTP Range reads)',
+        sha256: null,
+        startedAt,
+        records: packages.length,
+        inserted: written,
+        updated: 0,
+        unchanged: 0,
+        detail: { sources, failed: failures.length, failures: failures.slice(0, 50) },
+      });
+      await client.query('COMMIT');
+      log(`wheels     ${written} import names from ${readPackages.length} packages (${sources['top_level.txt'] ?? 0} from top_level.txt, ${sources.RECORD ?? 0} from RECORD); ${failures.length} could not be read`);
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    }
+  });
+}
+
+/**
+ * The functions PyPI fixes changed, read from the GitHub fix commits that advisories name (PATCHLENS,
+ * T-P2-ADV-04). Network only: GitHub, and the sidecar for the line-to-function mapping.
+ *
+ * Only advisories that name a GitHub commit as their fix and affect one PyPI package are mined. A
+ * symbol is kept only when its top-level module is one of that package's import names (the wheel
+ * metadata, or the normalised package name), so a monorepo commit that touched another package is
+ * not credited here. A GitHub rate limit stops the run; any other failure is recorded per advisory.
+ */
+async function importFixes(options: ImportOptions): Promise<void> {
+  const candidates = await withAdmin((client) => pyPiFixCandidates(client, options.fixLimit, options.fixOffset));
+  if (options.dryRun) {
+    log(`fixes      ${candidates.length} PyPI advisories with a GitHub fix commit, at most ${options.fixLimit} per run (dry run)`);
+    return;
+  }
+  const sidecarUrl = (process.env.AI_PYTHON_URL ?? '').replace(/\/+$/, '');
+  if (!sidecarUrl) {
+    throw new Error('--only fixes maps changed lines to functions with the Python sidecar: set AI_PYTHON_URL (and AI_PYTHON_TOKEN when the sidecar has one)');
+  }
+
+  const names = await withAdmin(async (client) => (await client.query<{ package: string; import_name: string }>(`SELECT package, import_name FROM spectra.package_import_name WHERE ecosystem = 'PyPI'`)).rows);
+  const allowed = new Map<string, Set<string>>();
+  const allowedFor = (pkg: string): Set<string> => {
+    const key = normalisePackage('PyPI', pkg);
+    let set = allowed.get(key);
+    if (!set) {
+      set = new Set([key.replace(/-/g, '_')]);
+      allowed.set(key, set);
+    }
+    return set;
+  };
+  for (const n of names) allowedFor(n.package).add(n.import_name);
+
+  const deps: PatchlensDeps = {
+    ...githubDeps(process.env.GITHUB_TOKEN ?? null),
+    mapLines: sidecarLineMapper(sidecarUrl, process.env.AI_PYTHON_TOKEN ?? null),
+  };
+  const startedAt = new Date().toISOString();
+  const rows: Array<{ advisoryId: string; ecosystem: Ecosystem; package: string; symbol: string; evidenceUrl: string }> = [];
+  const seen = new Set<string>();
+  const failures: Array<{ advisory: string; reason: string }> = [];
+  let examined = 0;
+  let outside = 0;
+  let stopped: string | null = null;
+  for (const candidate of candidates) {
+    try {
+      for (const ref of fixRefsOf(candidate.raw)) {
+        const report = await mineFixCommit(ref, deps);
+        for (const symbol of report.symbols) {
+          if (!allowedFor(candidate.package).has(symbol.split('.')[0])) {
+            outside += 1;
+            continue;
+          }
+          const key = `${candidate.id}|${symbol}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          rows.push({ advisoryId: candidate.id, ecosystem: 'PyPI', package: candidate.package, symbol, evidenceUrl: ref.url });
+        }
+      }
+      examined += 1;
+    } catch (error) {
+      if (error instanceof GitHubLimitError) {
+        stopped = error.message;
+        break;
+      }
+      failures.push({ advisory: candidate.id, reason: error instanceof Error ? error.message : String(error) });
+    }
+  }
+
+  await withAdmin(async (client) => {
+    await client.query('BEGIN');
+    try {
+      await lockFeeds(client);
+      const written = await upsertFixDiffSymbols(client, rows);
+      await recordImport(client, {
+        id: nanoid(),
+        feed: 'fixes',
+        source: 'GitHub fix commits named by OSV advisories (PATCHLENS)',
+        sha256: null,
+        startedAt,
+        records: candidates.length,
+        inserted: written,
+        updated: 0,
+        unchanged: rows.length - written,
+        detail: { examined, outsideImportNames: outside, failed: failures.length, failures: failures.slice(0, 50), stopped },
+      });
+      await client.query('COMMIT');
+      log(
+        `fixes      ${written} changed functions from ${examined} of ${candidates.length} PyPI advisories (${outside} outside the package's import names, ${failures.length} failed${stopped ? `; stopped: ${stopped}` : ''})`
+      );
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    }
+  });
+}
+
 async function writeSnapshot(options: ImportOptions, osvComplete: boolean): Promise<void> {
   if (options.noSnapshot || options.dryRun || !options.only.includes('osv')) return;
   const shared = path.join(osvDataDir(), 'osv-snapshot.json');
@@ -373,12 +544,18 @@ async function rescore(options: ImportOptions): Promise<void> {
 
 export async function runImport(options: ImportOptions): Promise<void> {
   if (options.sizes) return printSizes(options);
+  if (options.only.some((f) => NETWORK_FEEDS.includes(f)) && !options.download && !options.dryRun) {
+    throw new Error(`--only ${options.only.filter((f) => NETWORK_FEEDS.includes(f)).join(',')} reads the network: add --download to run it`);
+  }
   if (options.rescore !== 'only') {
     let osvComplete = false;
     if (options.only.includes('osv')) osvComplete = (await importOsv(options)).complete;
     if (options.only.includes('symbols')) await importSymbols(options);
     if (options.only.includes('epss')) await importEpss(options);
     if (options.only.includes('kev')) await importKev(options);
+    if (options.only.includes('wheels')) await importWheels(options);
+    // After wheels: the import-name guard reads the names the wheels just stored.
+    if (options.only.includes('fixes')) await importFixes(options);
     await writeSnapshot(options, osvComplete);
   }
   await rescore(options);

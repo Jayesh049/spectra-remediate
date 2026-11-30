@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@aisecurity/api": "*",
     "@aisecurity/finding-schema": "*",
     "@aisecurity/fix-adapters": "*",
     "dotenv": "^16.4.7",

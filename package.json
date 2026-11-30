@@ -16,7 +16,7 @@
     "dev:web": "npm run dev -w @aisecurity/web",
     "dev:worker": "npm run dev -w @aisecurity/worker",
     "build": "npm run build -w @aisecurity/finding-schema && npm run build -w @aisecurity/ai-core && npm run build -w @aisecurity/ai-triage && npm run build -w @aisecurity/fix-adapters && npm run build -w @aisecurity/ui && npm run build -w @aisecurity/api && npm run build -w @aisecurity/worker && npm run build -w @aisecurity/web",
-    "build:packages": "npm run build -w @aisecurity/finding-schema && npm run build -w @aisecurity/ai-core && npm run build -w @aisecurity/ai-triage && npm run build -w @aisecurity/fix-adapters && npm run build -w @aisecurity/ui",
+    "build:packages": "npm run build -w @aisecurity/finding-schema && npm run build -w @aisecurity/ai-core && npm run build -w @aisecurity/ai-triage && npm run build -w @aisecurity/fix-adapters && npm run build -w @aisecurity/ui && npm run build -w @aisecurity/api",
     "db:migrate": "npm run db:migrate -w @aisecurity/api",
     "seed": "npm run seed -w @aisecurity/api",
     "pack:samples": "node samples/pack-zips.js",
@@ -46,6 +46,7 @@
     "bench:corpora": "node --import tsx benchmarks/run-corpora.mjs && python benchmarks/score_corpora.py",
     "bench:security": "python benchmarks/test_score.py && node --import tsx benchmarks/run.mjs && python benchmarks/score.py",
     "bench:risk": "node --import tsx benchmarks/risk-before-after.mjs",
+    "bench:reach": "python benchmarks/reach/run.py",
     "bench:noise": "node --import tsx benchmarks/noise-before-after.mjs",
     "audit:verify": "npm run audit:verify -w @aisecurity/api",
     "test:scan": "npm run test:scan -w @aisecurity/api",
@@ -61,6 +62,7 @@
     "test:dotnet-lab-score": "python benchmarks/test_dotnet_lab_score.py",
     "site": "node scripts/serve-site.mjs",
     "site:check": "node scripts/site-guard.mjs",
+    "licences:check": "node scripts/check-licences.mjs",
     "e2e": "node e2e/run.mjs"
   },
   "engines": {

@@ -18,8 +18,9 @@ import { exec, q, withAdmin, withTenant } from '../../db/client';
 import { writeAudit } from '../audit';
 import { loadRiskConfig } from './config';
 import { algorithmEnabled } from '../algorithms/settings';
+import { reachEnabled } from '../reach/assess';
 import { adjustRisk, loadVerdictAdjustments } from './verdictAdjust';
-import type { BucketName } from './engine';
+import type { BucketName, Reach } from './engine';
 import {
   advisoryIdsOf,
   assessFinding,
@@ -33,6 +34,7 @@ import {
   type FindingRisk,
   type KevIntel,
   type ProjectExposure,
+  type ReachFact,
   type ThreatIntel,
 } from './inputs';
 
@@ -49,6 +51,8 @@ export interface RiskV2Stats {
   changed?: number;
   /** Findings that moved to a more urgent bucket. */
   movedUp?: number;
+  /** The ids of those findings, so a caller can tell a person which ones got more urgent. */
+  promotedFindingIds?: string[];
   projectExposure?: ProjectExposure;
   error?: string;
 }
@@ -70,6 +74,21 @@ interface ContextRow {
   probed: boolean;
   current_bucket: BucketName | null;
   current_rank: number | null;
+  reach_status: Reach | null;
+  reach_path: unknown;
+  reach_locations: unknown;
+  reach_approximate: boolean | null;
+  reach_note: string | null;
+}
+
+/** The stored reachability answer of a finding, or null when no scan has asked. */
+function reachFactOf(r: ContextRow): ReachFact | null {
+  if (!r.reach_status) return null;
+  const hops = Array.isArray(r.reach_path) ? r.reach_path.filter((h): h is string => typeof h === 'string') : [];
+  const locations = Array.isArray(r.reach_locations)
+    ? r.reach_locations.filter((l): l is ReachFact['locations'][number] => typeof l === 'object' && l !== null && typeof (l as { qualname?: unknown }).qualname === 'string')
+    : [];
+  return { status: r.reach_status, path: hops, locations, approximate: Boolean(r.reach_approximate), note: r.reach_note ?? '' };
 }
 
 /** Every finding that is not fixed, in one tenant, or one project of it. */
@@ -81,12 +100,19 @@ async function loadFacts(tenantId: string, projectId: string | null): Promise<Ar
             jsonb_path_query_array(f.evidence, '$[*] ? (@.kind == "dependency").detail.package.cve[*]') AS evidence_cves,
             EXISTS (SELECT 1 FROM security_verifications v
                      WHERE v.tenant_id = f.tenant_id AND v.finding_id = f.id AND v.kind = 'safe-probe' AND v.outcome = 'confirmed') AS probed,
-            r.bucket AS current_bucket, r.bucket_rank AS current_rank
+            r.bucket AS current_bucket, r.bucket_rank AS current_rank,
+            ra.status AS reach_status, ra.path AS reach_path, ra.locations AS reach_locations,
+            ra.approximate AS reach_approximate, ra.note AS reach_note
        FROM scan_findings f
        JOIN projects p ON p.id = f.project_id AND p.tenant_id = f.tenant_id
        LEFT JOIN scan_finding_occurrences o ON o.tenant_id = f.tenant_id AND o.finding_id = f.id AND o.scan_id = f.last_seen_scan
        LEFT JOIN secret_details sd ON sd.tenant_id = f.tenant_id AND sd.finding_id = f.id
        LEFT JOIN finding_risk r ON r.tenant_id = f.tenant_id AND r.finding_id = f.id
+       LEFT JOIN LATERAL (
+         SELECT ra.status, ra.path, ra.locations, ra.approximate, ra.note FROM reachability_result ra
+          WHERE ra.tenant_id = f.tenant_id AND ra.finding_id = f.id
+          ORDER BY ra.computed_at DESC LIMIT 1
+       ) ra ON true
       WHERE f.tenant_id = $1 AND ($2::text IS NULL OR f.project_id = $2) AND f.status <> 'fixed'`,
     [tenantId, projectId]
   );
@@ -105,6 +131,7 @@ async function loadFacts(tenantId: string, projectId: string | null): Promise<Ar
     evidenceCves: Array.isArray(r.evidence_cves) ? r.evidence_cves.filter((c): c is string => typeof c === 'string') : [],
     probed: Boolean(r.probed),
     criticality: Number(r.criticality),
+    reach: reachFactOf(r),
     currentBucket: r.current_bucket,
     currentRank: r.current_rank === null ? null : Number(r.current_rank),
   }));
@@ -187,8 +214,8 @@ async function scoreAndStore(
   trigger: RescoreTrigger,
   scanId: string | null,
   beforeWrite?: () => Promise<void>
-): Promise<Required<Pick<RiskV2Stats, 'engineVersion' | 'scored' | 'buckets' | 'changed' | 'movedUp'>>> {
-  const config = loadRiskConfig();
+): Promise<Required<Pick<RiskV2Stats, 'engineVersion' | 'scored' | 'buckets' | 'changed' | 'movedUp' | 'promotedFindingIds'>>> {
+  const config = { ...loadRiskConfig(), reachEnabled: reachEnabled() };
   const intel = await loadIntel(findings);
   const feeds = await loadFeedVersions();
   const computedAt = new Date().toISOString();
@@ -281,12 +308,16 @@ async function scoreAndStore(
   const buckets = NO_BUCKETS();
   let changed = 0;
   let movedUp = 0;
+  const promotedFindingIds: string[] = [];
   for (const { facts, risk } of scored) {
     buckets[risk.bucket] += 1;
     if (facts.currentBucket !== risk.bucket) changed += 1;
-    if (facts.currentRank !== null && risk.bucketRank > facts.currentRank) movedUp += 1;
+    if (facts.currentRank !== null && risk.bucketRank > facts.currentRank) {
+      movedUp += 1;
+      promotedFindingIds.push(facts.id);
+    }
   }
-  return { engineVersion: config.engineVersion, scored: scored.length, buckets, changed, movedUp };
+  return { engineVersion: config.engineVersion, scored: scored.length, buckets, changed, movedUp, promotedFindingIds };
 }
 
 /**

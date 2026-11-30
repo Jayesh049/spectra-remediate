@@ -185,5 +185,13 @@ describe('T-A2-VRD the signature, the match and the weight', async () => {
     const probed = adjustRisk({ ...base, inputs: { ...base.inputs, activelyProbed: true } }, fp, now);
     assert.equal(probed.bucket, 'attend');
     assert.match(probed.notes.at(-1)!, /a probe confirmed it/);
+
+    // A malicious package or a hygiene issue keeps its bucket whatever a person decided before.
+    const malicious = adjustRisk({ ...base, override: 'malicious' as const, bucket: 'act', bucketRank: 3 }, fp, now);
+    assert.equal(malicious.bucket, 'act', 'the malicious override is not moved');
+    assert.match(malicious.notes.at(-1)!, /malicious package, which a decision never moves/);
+    const hygiene = adjustRisk({ ...base, override: 'hygiene' as const }, fp, now);
+    assert.equal(hygiene.bucket, 'attend');
+    assert.match(hygiene.notes.at(-1)!, /hygiene issue/);
   });
 });

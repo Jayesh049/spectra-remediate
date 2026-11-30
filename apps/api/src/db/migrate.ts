@@ -49,35 +49,40 @@ export async function migrate(): Promise<{ applied: string[]; skipped: string[] 
   const { appPassword } = pgSettings();
 
   await withAdmin(async (client) => {
-    await client.query(`
-      CREATE TABLE IF NOT EXISTS public.spectra_migrations (
-        name        text PRIMARY KEY,
-        applied_at  timestamptz NOT NULL DEFAULT now()
-      )`);
+    await client.query('SELECT pg_advisory_lock(hashtext($1))', ['spectra.migrate']);
+    try {
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS public.spectra_migrations (
+          name        text PRIMARY KEY,
+          applied_at  timestamptz NOT NULL DEFAULT now()
+        )`);
 
-    for (const file of files) {
-      const done = await client.query('SELECT 1 FROM public.spectra_migrations WHERE name = $1', [file]);
-      if (done.rowCount) {
-        skipped.push(file);
-        continue;
+      for (const file of files) {
+        const done = await client.query('SELECT 1 FROM public.spectra_migrations WHERE name = $1', [file]);
+        if (done.rowCount) {
+          skipped.push(file);
+          continue;
+        }
+        const sql = fs.readFileSync(path.join(dir, file), 'utf8');
+        try {
+          await client.query('BEGIN');
+          await client.query(`SELECT set_config('aise.app_password', $1, true)`, [appPassword]);
+          await client.query(sql);
+          await client.query('INSERT INTO public.spectra_migrations (name) VALUES ($1)', [file]);
+          await client.query('COMMIT');
+          applied.push(file);
+        } catch (error) {
+          await client.query('ROLLBACK');
+          throw new Error(`migration ${file} failed: ${(error as Error).message}`);
+        }
       }
-      const sql = fs.readFileSync(path.join(dir, file), 'utf8');
-      try {
-        await client.query('BEGIN');
-        await client.query(`SELECT set_config('aise.app_password', $1, true)`, [appPassword]);
-        await client.query(sql);
-        await client.query('INSERT INTO public.spectra_migrations (name) VALUES ($1)', [file]);
-        await client.query('COMMIT');
-        applied.push(file);
-      } catch (error) {
-        await client.query('ROLLBACK');
-        throw new Error(`migration ${file} failed: ${(error as Error).message}`);
-      }
+
+      // Role is created only once in 0001; keep Neon password aligned with env on every boot.
+      // PASSWORD cannot be a bind parameter in Postgres — use the driver's literal escape.
+      await setAppRolePassword(client, appPassword);
+    } finally {
+      await client.query('SELECT pg_advisory_unlock(hashtext($1))', ['spectra.migrate']).catch(() => undefined);
     }
-
-    // Role is created only once in 0001; keep Neon password aligned with env on every boot.
-    // PASSWORD cannot be a bind parameter in Postgres — use the driver's literal escape.
-    await setAppRolePassword(client, appPassword);
   });
 
   return { applied, skipped };

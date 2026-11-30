@@ -64,6 +64,11 @@ export function adjustRisk(risk: FindingRisk, adjustment: VerdictAdjustment, now
   const source: VerdictSource = { id: adjustment.verdictId, kind: adjustment.kind, weight: adjustment.weight, status: adjustment.reasonClass ?? adjustment.status, originalBucket: risk.bucket, effect: 'kept' };
   const withSource = (r: FindingRisk, s: VerdictSource): FindingRisk => ({ ...r, inputs: { ...r.inputs, sources: { ...r.inputs.sources, verdict: s } as InputSources } });
 
+  // A malicious package or a hygiene issue is never moved by a remembered decision: the override already set its bucket.
+  if (risk.override === 'malicious' || risk.override === 'hygiene') {
+    return withSource({ ...risk, notes: [...risk.notes, `A remembered decision (${label}, ${how}) was not applied: this is a ${risk.override === 'malicious' ? 'malicious package' : 'hygiene issue'}, which a decision never moves.`] }, source);
+  }
+
   if (risk.inputs.kev || risk.inputs.activelyProbed) {
     return withSource({ ...risk, notes: [...risk.notes, `A remembered decision (${label}, ${how}) was not applied: ${risk.inputs.kev ? 'the weakness is known to be exploited' : 'a probe confirmed it'}.`] }, source);
   }

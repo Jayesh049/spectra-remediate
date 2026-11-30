@@ -31,6 +31,7 @@ from algorithms.scorer import FindingScorer
 from algorithms.tenant_models import TenantModels
 from spectra_analysis.gate import engine as gate
 from spectra_analysis.gate.redact import redact
+from spectra_analysis.reach import service as reach_service
 
 app = FastAPI(
     title="SPECTRA ML Algorithms",
@@ -257,6 +258,51 @@ def gate_validate(req: GateValidateIn) -> dict[str, Any]:
     if verdict.outcome == "schema_failed" and req.messages:
         out["retryMessages"] = gate.stricter(req.messages, verdict.problems)
     return out
+
+
+class ReachFileIn(BaseModel):
+    path: str
+    content: str
+
+
+class ReachQueryIn(BaseModel):
+    id: str
+    symbols: list[str]
+
+
+class ReachIn(BaseModel):
+    """One project snapshot (its Python files) and the findings' vulnerable symbols to look for in it."""
+
+    files: list[ReachFileIn]
+    queries: list[ReachQueryIn]
+
+
+class DiffSymbolsIn(BaseModel):
+    """A file as it was before a fix, and the 1-based lines the fix changed in it."""
+
+    source: str
+    lines: list[int]
+
+
+@v1.post("/reach")
+def reach(req: ReachIn) -> dict[str, Any]:
+    """Reachable, unknown or not_reachable for each query, with the call path when one exists (WP-2.2)."""
+    try:
+        files = reach_service.check_files([(f.path, f.content) for f in req.files])
+        queries = reach_service.check_queries([(q.id, q.symbols) for q in req.queries])
+    except reach_service.RequestError as error:
+        raise HTTPException(status_code=error.status, detail=str(error)) from error
+    return reach_service.assess(files, queries)
+
+
+@v1.post("/reach/diff-symbols")
+def reach_diff_symbols(req: DiffSymbolsIn) -> dict[str, Any]:
+    """The qualified name of the function around each changed line; none for module code, comments, docstrings (WP-2.1)."""
+    try:
+        reach_service.check_diff(req.source, req.lines)
+    except reach_service.RequestError as error:
+        raise HTTPException(status_code=error.status, detail=str(error)) from error
+    return reach_service.diff_symbols(req.source, req.lines)
 
 
 app.include_router(v1)

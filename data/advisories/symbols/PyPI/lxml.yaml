@@ -1,0 +1,16 @@
+# Vulnerable functions in lxml (Phase 2, WP-2.1). See curated.ts for the format.
+#
+# Drafted from the advisory and the fix commit, checked against the public functions the fix's own
+# tests call. No reviewer has signed these off yet: reviewed_by is empty on purpose.
+- cve: CVE-2021-43818
+  package: lxml
+  import_names: [lxml]
+  affected: "< 4.6.5"
+  symbols:
+    - lxml.html.clean.clean_html
+    - lxml.html.clean.Cleaner
+  note: >-
+    The HTML cleaner let unsafe data: image URLs (SVG, which can carry script) through. clean_html is
+    Cleaner().clean_html, and the fix's test calls clean_html.
+  confidence: high
+  evidence: https://github.com/lxml/lxml/commit/f2330237440df7e8f39c3ad1b1aa8852be3b27c0

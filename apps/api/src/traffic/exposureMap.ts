@@ -240,10 +240,11 @@ export class ExposureMap {
     };
   }
 
-  /** The mandate's map, as a tree. */
-  tree(): ExposureTree {
+  /** The mandate's map, as a tree (optionally narrowed to one applicationId). */
+  tree(applicationId?: string): ExposureTree {
+    const filtered = applicationId ? this.list().filter((e) => e.applicationId === applicationId) : this.list();
     const domains: ExposureTree['domains'] = [];
-    for (const endpoint of this.list()) {
+    for (const endpoint of filtered) {
       let domain = domains.find((d) => d.host === endpoint.host);
       if (!domain) domains.push((domain = { host: endpoint.host, applications: [] }));
       let application = domain.applications.find((a) => a.applicationId === endpoint.applicationId);
@@ -261,7 +262,18 @@ export class ExposureMap {
         authZ: endpoint.authorization,
       });
     }
-    return { domains, counts: this.summary() };
+    const counts = applicationId
+      ? {
+          hosts: new Set(filtered.map((e) => e.host)).size,
+          applications: filtered.length ? 1 : 0,
+          routes: new Set(filtered.map((e) => `${e.host}|${e.routeTemplate}`)).size,
+          endpoints: filtered.length,
+          parameters: filtered.reduce((n, e) => n + e.parameters.length, 0),
+          anonymous: filtered.filter((e) => e.authentication === 'anonymous').length,
+          unobserved: filtered.filter((e) => e.discoveredBy === 'source').length,
+        }
+      : this.summary();
+    return { domains, counts };
   }
 }
 

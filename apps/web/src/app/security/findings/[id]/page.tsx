@@ -139,7 +139,7 @@ export default function SecurityFindingPage() {
       <VerdictBanner verdict={verdict} />
 
       <Section id="priority" title="Priority" hint="Which bucket to act on, and every input behind it">
-        <RiskDetailSection findingId={finding.id} />
+        <RiskDetailSection findingId={finding.id} projectId={finding.projectId} />
       </Section>
 
       <Section id="finding" title="Finding">

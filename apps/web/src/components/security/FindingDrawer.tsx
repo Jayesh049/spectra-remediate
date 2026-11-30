@@ -14,8 +14,19 @@ import { CLASS_LABEL, LIFECYCLE_LABEL, ORIGIN_LABEL, VERIFICATION_LABEL, OUTCOME
 import { Diff } from './FindingIntelligence';
 import { VerdictSuggestion, type AppliedSuggestion } from './VerdictSuggestion';
 import { RiskSummary } from './RiskPanel';
+import { ReachabilityPath } from './ReachabilityPath';
 
-export function FindingDrawer({ finding, onClose, onChanged }: { finding: Finding; onClose: () => void; onChanged: (finding: Finding) => void }) {
+export function FindingDrawer({
+  finding,
+  reachEnabled,
+  onClose,
+  onChanged,
+}: {
+  finding: Finding;
+  reachEnabled?: boolean;
+  onClose: () => void;
+  onChanged: (finding: Finding) => void;
+}) {
   const [reason, setReason] = useState('');
   const [acceptedUntil, setAcceptedUntil] = useState('');
   const [reasonClass, setReasonClass] = useState('');
@@ -138,6 +149,10 @@ export function FindingDrawer({ finding, onClose, onChanged }: { finding: Findin
                 ))}
               </div>
             </div>
+          )}
+
+          {finding.kind === 'dependency' && (
+            <ReachabilityPath findingId={finding.id} projectId={finding.projectId} enabledHint={reachEnabled} />
           )}
 
           {finding.occurrence?.snippet && (

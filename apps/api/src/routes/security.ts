@@ -6,8 +6,7 @@
  * it arrives before any tenant is known, is verified by its signature, and opens its own scope.
  */
 import type { FastifyInstance } from 'fastify';
-import { withSavepoint, withTenant } from '../db/client';
-import { writeAudit } from '../services/audit';
+import { withSavepoint } from '../db/client';
 import { analyseFiles } from '../services/scan/pipeline';
 import { scanUploadedProject } from '../services/scan/projectScan';
 import { buildPullRequestFeedback } from '../services/github/checks';
@@ -22,13 +21,14 @@ import {
   expireAcceptedRisks,
   type FindingStatus,
 } from '../services/scan/store';
-import { claimDelivery, interpret, lookupInstallation, verifySignature } from '../services/github/webhook';
 import { buildCatalogue } from '../services/scan/catalogue';
 import { findingDetail } from '../services/scan/findingDetail';
 import { BUCKET_NAMES, type BucketName } from '../services/risk/engine';
 import { algorithmEnabled } from '../services/algorithms/settings';
 import { captureVerdict, REASON_CLASSES } from '../services/algorithms/verdicts/capture';
 import { getRiskDetail } from '../services/risk/service';
+import { reachEnabled } from '../services/reach/assess';
+import { findingReachability, projectSource } from '../services/reach/read';
 
 const STATUSES: FindingStatus[] = ['open', 'confirmed', 'false_positive', 'accepted_risk', 'fixed'];
 
@@ -110,7 +110,7 @@ export async function registerSecurityRoutes(app: FastifyInstance) {
       bucket: bucket as BucketName[] | undefined,
       sort: query.sort as 'risk' | 'severity' | undefined,
     });
-    return { findings, counts: countBy(findings) };
+    return { findings, counts: countBy(findings), reachEnabled: reachEnabled() };
   });
 
   /** Why a finding has the priority it has: the bucket, the score, every input and how the bucket changed. */
@@ -120,6 +120,24 @@ export async function registerSecurityRoutes(app: FastifyInstance) {
     if (!finding) return reply.code(404).send({ error: 'Not found' });
     const detail = await getRiskDetail(req.user.tenantId, id);
     return { ...detail, v1: finding.risk };
+  });
+
+  /** Whether the vulnerable functions of a dependency finding can be reached, and the call path when they can (Phase 2, WP-2.3). */
+  app.get('/security/findings/:id/reachability', auth, async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const finding = await getFinding(req.user.tenantId, id);
+    if (!finding) return reply.code(404).send({ error: 'Not found' });
+    return findingReachability(req.user.tenantId, id);
+  });
+
+  /** One Python file of a project's scanned source, for a hop of a call path. Plain text, never rendered as HTML. */
+  app.get('/security/projects/:id/source', auth, async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const { path: relPath, line } = req.query as { path?: string; line?: string };
+    const result = await projectSource(req.user.tenantId, id, relPath ?? '');
+    if (!result.ok) return reply.code(result.status).send({ error: result.reason });
+    const highlight = line !== undefined && /^\d+$/.test(line) ? Number(line) : null;
+    return { path: relPath, text: result.text, bytes: result.bytes, line: highlight };
   });
 
   /** One finding with everything the page shows: verifications, proposals, the endpoint and its recent requests. */
@@ -210,84 +228,6 @@ export async function registerSecurityRoutes(app: FastifyInstance) {
         baseline,
       }),
     };
-  });
-
-  /**
-   * The GitHub webhook. No session, no tenant: the signature is what makes this trustworthy, and
-   * the installation says which tenant the event belongs to.
-   */
-  app.post('/webhooks/github', { config: { noTenantScope: true } }, async (req, reply) => {
-    const secret = process.env.GITHUB_WEBHOOK_SECRET ?? '';
-    const signature = req.headers['x-hub-signature-256'] as string | undefined;
-    const event = (req.headers['x-github-event'] as string | undefined) ?? '';
-    const deliveryId = (req.headers['x-github-delivery'] as string | undefined) ?? '';
-    const raw = typeof req.body === 'string' ? req.body : JSON.stringify(req.body ?? {});
-
-    const verified = verifySignature(raw, signature, secret);
-    if (!verified.ok) return reply.code(401).send({ error: 'Unauthorized', detail: verified.reason });
-
-    const fresh = await claimDelivery(deliveryId, event);
-    if (!fresh) return reply.code(200).send({ ok: true, note: 'this delivery was already handled' });
-
-    const intent = interpret(event, typeof req.body === 'string' ? JSON.parse(req.body) : req.body);
-    if (intent.kind === 'ignore') return { ok: true, note: intent.reason };
-
-    const installation = await lookupInstallation(intent.installationId);
-    if (!installation) return reply.code(202).send({ ok: true, note: 'this installation is not connected to a tenant yet' });
-    if (installation.suspendedAt) return reply.code(202).send({ ok: true, note: 'this installation is suspended' });
-
-    // From here on there is a tenant, so everything happens in its own transaction.
-    return withTenant(installation.tenantId, null, async () => {
-      if (intent.kind === 'installation') {
-        await writeAudit({
-          tenantId: installation.tenantId,
-          actorType: 'integration',
-          action: `github.${intent.action}`,
-          resourceType: 'github_installation',
-          resourceId: intent.installationId,
-          metadata: { repositories: intent.repositories, account: intent.accountLogin },
-        });
-        return { ok: true, handled: `installation ${intent.action}` };
-      }
-
-      const { q1, exec } = await import('../db/client');
-      const project = await q1<{ id: string; name: string; default_branch: string | null }>(
-        'SELECT id, name, default_branch FROM projects WHERE tenant_id = $1 AND github_repo_full_name = $2',
-        [installation.tenantId, intent.repoFullName]
-      );
-      if (!project) return { ok: true, note: 'that repository is not connected to a project yet' };
-
-      // The scan itself runs in the worker: the webhook only records the intention, inside the same
-      // transaction, so a queued job and its scan row can never disagree.
-      const payload = JSON.stringify({
-        projectId: project.id,
-        repoFullName: intent.repoFullName,
-        commitSha: intent.commitSha,
-        ref: intent.ref,
-        trigger: intent.trigger,
-        prNumber: intent.prNumber,
-        isDefaultBranch: intent.isDefaultBranch,
-        installationId: intent.installationId,
-      });
-      const now = new Date().toISOString();
-      const { nanoid } = await import('nanoid');
-      await exec(
-        `INSERT INTO jobs (id, tenant_id, type, payload_json, status, created_at, updated_at)
-         VALUES ($1, $2, 'scan', $3, 'queued', $4, $4)`,
-        [nanoid(), installation.tenantId, payload, now]
-      );
-
-      await writeAudit({
-        tenantId: installation.tenantId,
-        actorType: 'integration',
-        action: 'scan.queued',
-        resourceType: 'project',
-        resourceId: project.id,
-        metadata: { commit: intent.commitSha, trigger: intent.trigger, prNumber: intent.prNumber },
-      });
-
-      return { ok: true, queued: true, projectId: project.id, commit: intent.commitSha };
-    });
   });
 }
 

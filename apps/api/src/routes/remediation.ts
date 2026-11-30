@@ -13,6 +13,7 @@ import { registerReportRoutes } from './reports';
 import { readFixOptions } from '../services/remediation/fixOptions';
 import { fixAllJobs } from '../services/remediation/fixAllJobs';
 import type { Severity as FixAllSeverity } from '../services/remediation/fixAll';
+import { openPullRequest, pullRequestForDelivery, pullRequestMetrics, refreshPullRequest } from '../services/remediation/pullRequests';
 
 const MAX_FEEDBACK_CHARS = 500;
 
@@ -226,6 +227,28 @@ export async function registerRemediationRoutes(
 
   app.get<{ Params: DeliveryParams }>('/remediation/deliveries/:deliveryId/changelog', auth, (req, reply) =>
     handle(reply, async () => sendDownload(reply, await workflow.deliveryArtifact(req.user.tenantId, req.user.id, req.params.deliveryId, 'changelog')))
+  );
+
+  // A delivery opened as a GitHub pull request on an aise/fix/ branch, and what happened to it there.
+  const runFixes = { preHandler: [app.authenticate, app.authorize('remediation.run')] };
+  app.post<{ Params: SessionParams; Body: { deliveryId?: unknown } }>('/remediation/sessions/:id/pull-request', runFixes, (req, reply) =>
+    handle(reply, async () => {
+      const deliveryId = typeof req.body?.deliveryId === 'string' && req.body.deliveryId ? req.body.deliveryId : null;
+      const result = await openPullRequest(req.user.tenantId, req.user.id, req.params.id, deliveryId);
+      return reply.code(result.reused ? 200 : 201).send(result);
+    })
+  );
+
+  app.get<{ Params: DeliveryParams }>('/remediation/deliveries/:deliveryId/pull-request', auth, (req, reply) =>
+    handle(reply, async () => ({ pullRequest: await pullRequestForDelivery(req.user.tenantId, req.params.deliveryId) }))
+  );
+
+  app.post<{ Params: { id: string } }>('/remediation/pull-requests/:id/refresh', runFixes, (req, reply) =>
+    handle(reply, async () => ({ pullRequest: await refreshPullRequest(req.user.tenantId, req.user.id, req.params.id) }))
+  );
+
+  app.get<{ Querystring: { projectId?: unknown } }>('/remediation/metrics/pull-requests', auth, (req, reply) =>
+    handle(reply, async () => pullRequestMetrics(req.user.tenantId, typeof req.query.projectId === 'string' && req.query.projectId ? req.query.projectId : null))
   );
 
   // Issues reported from outside the scan (an audit), with their evidence, found in this code.

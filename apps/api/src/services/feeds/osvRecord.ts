@@ -100,7 +100,8 @@ function metadataSymbols(affected: any, ecosystem: Ecosystem): string[] {
   const specific = affected?.ecosystem_specific;
   if (!specific) return [];
   const out: string[] = [];
-  if (ecosystem === 'Go' && Array.isArray(specific.imports)) {
+  // PyPI records (pypa/advisory-database) name import paths the same way Go records do.
+  if ((ecosystem === 'Go' || ecosystem === 'PyPI') && Array.isArray(specific.imports)) {
     for (const entry of specific.imports) {
       if (typeof entry?.path !== 'string') continue;
       const symbols = Array.isArray(entry.symbols) ? entry.symbols.filter((s: unknown) => typeof s === 'string') : [];

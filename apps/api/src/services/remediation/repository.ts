@@ -134,7 +134,7 @@ export class RemediationRepository {
 
   async listUploadedProjects(tenantId: string): Promise<ProjectRecord[]> {
     const rows = await q(
-      `SELECT * FROM projects WHERE tenant_id = $1 AND source = 'upload' ORDER BY created_at DESC`,
+      `SELECT * FROM projects WHERE tenant_id = $1 AND source IN ('upload', 'github') ORDER BY created_at DESC`,
       [tenantId]
     );
     return rows.map(mapProject);

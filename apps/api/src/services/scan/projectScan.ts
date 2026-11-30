@@ -5,6 +5,7 @@
  * Moved here from routes/security.ts (28 Sep 2026) so the Security page's "Scan a project" and the
  * Remediate page's analyze step run exactly the same scan. Runs inside the caller's tenant transaction.
  */
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { getArtifactsDir } from '../../db/client';
 import { writeAudit } from '../audit';
@@ -27,6 +28,14 @@ export interface ProjectScanRequest {
   onProgress?: ScanRequest['onProgress'];
 }
 
+function snapshotContentSha(files: Readonly<Record<string, string>>): string {
+  const hash = crypto.createHash('sha256');
+  for (const rel of Object.keys(files).sort()) {
+    hash.update(rel).update('\0').update(files[rel]).update('\0');
+  }
+  return hash.digest('hex').slice(0, 40);
+}
+
 /** Scan what was uploaded for a project. Null when there is no source on disk to scan. */
 export async function scanUploadedProject(request: ProjectScanRequest): Promise<ScanSummary | null> {
   const repoDir = path.join(getArtifactsDir(), request.tenantId, request.projectId, 'src');
@@ -42,7 +51,7 @@ export async function scanUploadedProject(request: ProjectScanRequest): Promise<
     tenantId: request.tenantId,
     projectId: request.projectId,
     projectName: request.projectName,
-    commitSha: (request.commitSha ?? '').match(/^[0-9a-f]{7,40}$/) ? request.commitSha! : 'f'.repeat(40),
+    commitSha: (request.commitSha ?? '').match(/^[0-9a-f]{7,40}$/) ? request.commitSha! : snapshotContentSha(files),
     trigger: 'manual',
     isDefaultBranch: request.isDefaultBranch !== false,
     files,

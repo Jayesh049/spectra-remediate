@@ -81,6 +81,8 @@ const TENANT_TABLES = [
   'verdict_signatures',
   'verdict_suggestions',
   'verdict_labels',
+  // Phase 2 Slice C: whether a vulnerable symbol is reachable from an entry point, per finding per scan.
+  'reachability_result',
 ];
 
 /** Phase 2 reference data: the same for every tenant, read by the application and never written by it. */
@@ -473,6 +475,8 @@ describe('T-P0-TEN-03 the API answers 404 for another tenant\'s identifiers', ()
     { name: 'security scan of a project', method: 'POST', url: (o) => `/security/projects/${o.projectId}/scan`, payload: {} },
     // Phase 2: a finding's priority and a project's criticality.
     { name: 'security finding priority', method: 'GET', url: (o) => `/security/findings/${o.securityFindingId}/risk` },
+    // Phase 2 Slice C: the reachability of a finding (the source of its hops is covered below, behind the flag).
+    { name: 'reachability of a finding', method: 'GET', url: (o) => `/security/findings/${o.securityFindingId}/reachability` },
     { name: 'project criticality', method: 'PUT', url: (o) => `/projects/${o.projectId}/criticality`, payload: { criticality: 3 } },
     // The API client (7 October 2026).
     { name: 'api client collection', method: 'GET', url: (o) => `/api-client/collections/${o.collectionId}` },
@@ -487,6 +491,9 @@ describe('T-P0-TEN-03 the API answers 404 for another tenant\'s identifiers', ()
     { name: 'verdict suggestion', method: 'GET', url: (o) => `/security/findings/${o.securityFindingId}/suggestion` },
     { name: 'verdict disagree', method: 'POST', url: (o) => `/security/findings/${o.securityFindingId}/suggestion/disagree`, payload: {} },
     { name: 'sanitizer decision', method: 'PUT', url: (o) => `/security/sanitizers/${o.sanitizerId}`, payload: { status: 'confirmed' } },
+    // GitHub: downloading a connected repository, and a delivery opened as a pull request (30 November 2026).
+    { name: 'github sync', method: 'POST', url: (o) => `/github/projects/${o.projectId}/sync`, payload: {} },
+    { name: 'fix pull request', method: 'POST', url: (o) => `/remediation/sessions/${o.sessionId}/pull-request`, payload: {} },
   ];
 
   for (const c of cases) {
@@ -511,6 +518,29 @@ describe('T-P0-TEN-03 the API answers 404 for another tenant\'s identifiers', ()
       assert.notEqual(res.statusCode, 404, `${c.name}: own resource answered 404 (${res.body})`);
     });
   }
+
+  test('the source of a hop belonging to another tenant is not found; the caller gets its own (flag on)', async () => {
+    const previous = process.env.ALG_REACH_ENABLED;
+    process.env.ALG_REACH_ENABLED = 'true';
+    try {
+      const { projectSourceRoot } = await import('../src/services/reach/read');
+      const dir = projectSourceRoot(beta.tenantId, owned.beta.projectId);
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, 'app.py'), 'def handler():\n    return 1\n');
+      const url = `/security/projects/${owned.beta.projectId}/source?path=app.py`;
+
+      const stolen = await app.inject({ method: 'GET', url, headers: { authorization: `Bearer ${alphaToken}` } });
+      assert.equal(stolen.statusCode, 404, stolen.body);
+      assert.doesNotMatch(stolen.body, /forbidden/i);
+
+      const own = await app.inject({ method: 'GET', url, headers: { authorization: `Bearer ${betaToken}` } });
+      assert.equal(own.statusCode, 200, own.body);
+      assert.match(JSON.parse(own.body).text, /def handler/);
+    } finally {
+      if (previous === undefined) delete process.env.ALG_REACH_ENABLED;
+      else process.env.ALG_REACH_ENABLED = previous;
+    }
+  });
 
   test('a tenant only ever lists its own findings and projects', async () => {
     const findings = await app.inject({ method: 'GET', url: '/findings', headers: { authorization: `Bearer ${alphaToken}` } });
