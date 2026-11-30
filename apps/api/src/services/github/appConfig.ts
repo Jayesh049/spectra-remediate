@@ -29,9 +29,12 @@ function trimSlash(url: string): string {
   return url.replace(/\/+$/, '');
 }
 
-/** The address GitHub reaches this API at: webhooks and the key the App is stored under. */
+/**
+ * The address GitHub reaches this API at: webhooks and the key the App is stored under. PUBLIC_API_URL wins;
+ * on Render, which tells every web service its own public address, that is used when it is not set.
+ */
 export function publicApiUrl(env: NodeJS.ProcessEnv = process.env): string {
-  return trimSlash(env.PUBLIC_API_URL || `http://localhost:${env.PORT || 4000}`);
+  return trimSlash(env.PUBLIC_API_URL || env.RENDER_EXTERNAL_URL || `http://localhost:${env.PORT || 4000}`);
 }
 
 /** The console's address: where GitHub sends the browser back to. */

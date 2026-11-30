@@ -207,7 +207,12 @@ describe('the manifest and its state', () => {
     assert.equal(manifest.hook_attributes.active, true);
     assert.equal(manifest.redirect_url, `${process.env.PUBLIC_WEB_URL}/github/app-created`);
     const local = buildManifest({ env: { PUBLIC_API_URL: 'http://localhost:4000', PUBLIC_WEB_URL: 'http://localhost:3000' } });
-    assert.equal(local.hook_attributes.active, false, 'GitHub cannot reach a laptop, so the webhook starts switched off');
+    assert.equal(local.hook_attributes, undefined, 'GitHub refuses a webhook address it cannot reach, so a laptop creates the App without one');
+    const onRender = buildManifest({ env: { RENDER_EXTERNAL_URL: 'https://api-x.onrender.com/', CORS_ORIGIN: 'https://web-x.onrender.com' } });
+    assert.equal(onRender.hook_attributes?.url, 'https://api-x.onrender.com/webhooks/github', 'Render tells the service its own address');
+    assert.equal(onRender.redirect_url, 'https://web-x.onrender.com/github/app-created');
+    const pinned = buildManifest({ env: { PUBLIC_API_URL: 'https://api.example.com', RENDER_EXTERNAL_URL: 'https://api-x.onrender.com' } });
+    assert.equal(pinned.hook_attributes?.url, 'https://api.example.com/webhooks/github', 'PUBLIC_API_URL wins when it is set');
   });
 
   test('a state from someone else, a changed state and an expired state are all refused', async () => {
