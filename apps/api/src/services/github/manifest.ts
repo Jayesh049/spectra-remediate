@@ -20,7 +20,8 @@ export interface AppManifest {
   name: string;
   url: string;
   description: string;
-  hook_attributes: { url: string; active: boolean };
+  /** Left out on a laptop: GitHub refuses any webhook address it cannot reach, even one switched off. */
+  hook_attributes?: { url: string; active: boolean };
   redirect_url: string;
   callback_urls: string[];
   setup_url: string;
@@ -40,8 +41,9 @@ export function buildManifest(opts: { name?: string; env?: NodeJS.ProcessEnv } =
     name,
     url: web,
     description: 'Scans connected repositories and opens human-approved, verified fix pull requests. Never merges, never pushes to the default branch.',
-    // GitHub cannot reach a laptop: the webhook is created switched off there, and pull requests are refreshed on request instead.
-    hook_attributes: { url: `${api}/webhooks/github`, active: !isLocalUrl(api) },
+    // GitHub cannot reach a laptop, and it rejects a webhook address it cannot reach even when the webhook is off.
+    // So a local server creates the App without one; pull requests are refreshed on request instead.
+    ...(isLocalUrl(api) ? {} : { hook_attributes: { url: `${api}/webhooks/github`, active: true } }),
     redirect_url: `${web}/github/app-created`,
     callback_urls: [`${web}/github`],
     setup_url: `${web}/github`,
