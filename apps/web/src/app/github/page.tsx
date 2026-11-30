@@ -23,6 +23,24 @@ type Installation = { installationId: string; accountLogin: string | null; creat
 type Repo = { fullName: string; private: boolean; defaultBranch: string; htmlUrl: string; projectId: string | null };
 
 const PENDING_CLAIM = 'aisec_github_pending_claim';
+const ORG_LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
+
+/** The login out of what was typed: `acme-corp`, `@acme-corp` or `https://github.com/acme-corp` all give `acme-corp`. */
+function orgLogin(raw: string): string {
+  return raw
+    .trim()
+    .replace(/^https?:\/\/(www\.)?github\.com\/(orgs\/)?/i, '')
+    .replace(/^@/, '')
+    .split(/[/?#]/)[0];
+}
+
+function orgLoginProblem(raw: string): string | null {
+  const login = orgLogin(raw);
+  if (!login) return null;
+  if (/\s/.test(login)) return `"${raw.trim()}" has a space. An organisation login has none: it is the part after github.com/ (e.g. acme-corp). Leave this blank to use your own account.`;
+  if (!ORG_LOGIN.test(login)) return `"${login}" is not an organisation login: use letters, digits and hyphens only, up to 39 characters, as in github.com/acme-corp.`;
+  return null;
+}
 
 export default function GithubPage() {
   const router = useRouter();
@@ -31,6 +49,7 @@ export default function GithubPage() {
   const [repos, setRepos] = useState<Record<string, Repo[] | 'loading'>>({});
   const [appName, setAppName] = useState('');
   const [organization, setOrganization] = useState('');
+  const orgProblem = orgLoginProblem(organization);
   const [installationId, setInstallationId] = useState('');
   const [accountLogin, setAccountLogin] = useState('');
   const [repoFullName, setRepoFullName] = useState('');
@@ -116,7 +135,7 @@ export default function GithubPage() {
     try {
       const r = await api<{ postUrl: string; manifest: unknown }>('/github/app/manifest', {
         method: 'POST',
-        body: JSON.stringify({ name: appName.trim() || undefined, organization: organization.trim() || undefined }),
+        body: JSON.stringify({ name: appName.trim() || undefined, organization: orgLogin(organization) || undefined }),
       });
       const form = document.createElement('form');
       form.method = 'POST';
@@ -208,9 +227,46 @@ export default function GithubPage() {
             One click creates a private GitHub App for this server with exactly the permissions below. GitHub shows you what it asks for before you confirm, and
             its keys come back to this server only, stored sealed. Nothing to copy.
           </p>
-          <input className="input" value={appName} onChange={(e) => setAppName(e.target.value)} placeholder="App name (optional, must be unique on GitHub)" maxLength={34} />
-          <input className="input" value={organization} onChange={(e) => setOrganization(e.target.value)} placeholder="Create it in this organisation (optional; blank = your account)" />
-          <button className="btn" type="button" onClick={() => void createApp()} disabled={busy === 'create'} data-testid="github-create-app-button">
+          <div className="notice" data-testid="github-create-app-sample">
+            <strong>Example</strong>
+            <div>
+              App name: <code>SPECTRA Remediate Jayesh</code>. Any name up to 34 characters; spaces are fine, but it must not already exist on GitHub.
+            </div>
+            <div>
+              Organisation: <strong>leave it blank</strong> to create the App on your own account. Fill it only for a GitHub organisation you are an owner of,
+              with its login exactly as in its address: for <code>https://github.com/acme-corp</code> type <code>acme-corp</code>.
+            </div>
+          </div>
+          <label className="stack-gap">
+            <span className="muted">App name (optional)</span>
+            <input
+              className="input"
+              value={appName}
+              onChange={(e) => setAppName(e.target.value)}
+              placeholder="e.g. SPECTRA Remediate Jayesh"
+              maxLength={34}
+              data-testid="github-app-name"
+            />
+          </label>
+          <label className="stack-gap">
+            <span className="muted">GitHub organisation login (optional, blank = your own account)</span>
+            <input
+              className="input"
+              value={organization}
+              onChange={(e) => setOrganization(e.target.value)}
+              onBlur={() => setOrganization((v) => orgLogin(v))}
+              placeholder="e.g. acme-corp"
+              maxLength={100}
+              aria-invalid={Boolean(orgProblem)}
+              data-testid="github-app-org"
+            />
+            {orgProblem && (
+              <span className="error" role="alert" data-testid="github-app-org-error">
+                {orgProblem}
+              </span>
+            )}
+          </label>
+          <button className="btn" type="button" onClick={() => void createApp()} disabled={busy === 'create' || Boolean(orgProblem)} data-testid="github-create-app-button">
             {busy === 'create' ? 'Opening GitHub...' : 'Create GitHub App'}
           </button>
         </div>

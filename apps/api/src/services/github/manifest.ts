@@ -55,7 +55,9 @@ export function buildManifest(opts: { name?: string; env?: NodeJS.ProcessEnv } =
 
 /** Where the manifest form is posted: the person's own account, or an organisation they administer. */
 export function manifestPostUrl(state: string, organization?: string | null): string {
-  if (organization && !/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(organization)) throw new GithubFetchError(`not a GitHub organisation name: ${organization}`);
+  if (organization && !/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(organization)) throw new GithubFetchError(
+      `"${organization}" is not a GitHub organisation login. Use the part after github.com/ (letters, digits and hyphens, no spaces), e.g. acme-corp, or leave it blank to create the App on your own account.`
+    );
   const base = organization ? `https://github.com/organizations/${organization}/settings/apps/new` : 'https://github.com/settings/apps/new';
   return `${base}?state=${encodeURIComponent(state)}`;
 }
