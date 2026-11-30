@@ -228,13 +228,13 @@ export default function GithubPage() {
             its keys come back to this server only, stored sealed. Nothing to copy.
           </p>
           <div className="notice" data-testid="github-create-app-sample">
-            <strong>Example</strong>
+            <strong>What to enter</strong>
             <div>
-              App name: <code>SPECTRA Remediate Jayesh</code>. Any name up to 34 characters; spaces are fine, but it must not already exist on GitHub.
+              App name: anything up to 34 characters, for example <code>SPECTRA Remediate Jayesh</code>. It must not already exist on GitHub.
             </div>
             <div>
-              Organisation: <strong>leave it blank</strong> to create the App on your own account. Fill it only for a GitHub organisation you are an owner of,
-              with its login exactly as in its address: for <code>https://github.com/acme-corp</code> type <code>acme-corp</code>.
+              Organisation: <strong>leave it empty.</strong> The App is then created on your own GitHub account and nobody else needs access. Only fill it in
+              if you own a real GitHub organisation, using the name from its address (github.com/<em>name</em>). Do not copy any example text into it.
             </div>
           </div>
           <label className="stack-gap">
@@ -255,7 +255,7 @@ export default function GithubPage() {
               value={organization}
               onChange={(e) => setOrganization(e.target.value)}
               onBlur={() => setOrganization((v) => orgLogin(v))}
-              placeholder="e.g. acme-corp"
+              placeholder="leave empty to use your own account"
               maxLength={100}
               aria-invalid={Boolean(orgProblem)}
               data-testid="github-app-org"

@@ -207,7 +207,9 @@ describe('the manifest and its state', () => {
     assert.equal(manifest.hook_attributes.active, true);
     assert.equal(manifest.redirect_url, `${process.env.PUBLIC_WEB_URL}/github/app-created`);
     const local = buildManifest({ env: { PUBLIC_API_URL: 'http://localhost:4000', PUBLIC_WEB_URL: 'http://localhost:3000' } });
-    assert.equal(local.hook_attributes, undefined, 'GitHub refuses a webhook address it cannot reach, so a laptop creates the App without one');
+    assert.equal(local.hook_attributes.active, false, 'GitHub cannot reach a laptop, so the webhook starts switched off');
+    assert.ok(!/localhost|127\.0\.0\.1/.test(local.hook_attributes.url), 'GitHub rejects a webhook address on localhost, even a switched-off one');
+    assert.match(local.hook_attributes.url, /^https:\/\//, 'GitHub will not accept a blank hook address');
     const onRender = buildManifest({ env: { RENDER_EXTERNAL_URL: 'https://api-x.onrender.com/', CORS_ORIGIN: 'https://web-x.onrender.com' } });
     assert.equal(onRender.hook_attributes?.url, 'https://api-x.onrender.com/webhooks/github', 'Render tells the service its own address');
     assert.equal(onRender.redirect_url, 'https://web-x.onrender.com/github/app-created');
