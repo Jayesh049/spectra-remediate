@@ -194,6 +194,84 @@ describe('T-P2-ADV the advisory store', () => {
   });
 });
 
+describe('T-P2-ADV-04 and T-P2-ADV-05 the mined rows in the store', () => {
+  test('a wheel refresh replaces the metadata names of the packages it read, and nothing else', async () => {
+    const pkg = `wheel-${run}-${++counter}`;
+    const unread = `wheel-${run}-${++counter}`;
+    await inTransaction(async (client) => {
+      await client.query(
+        `INSERT INTO spectra.package_import_name (ecosystem, package, import_name, source) VALUES
+           ('PyPI', $1, 'old_name', 'metadata'), ('PyPI', $1, 'reviewed_name', 'curated'), ('PyPI', $2, 'kept_name', 'metadata')`,
+        [pkg, unread]
+      );
+      const written = await m.store.replaceMetadataImportNames(client, [pkg], [{ ecosystem: 'PyPI', package: pkg, importName: 'new_name' }]);
+      assert.equal(written, 1);
+      const { rows } = await client.query<{ package: string; import_name: string; source: string }>(
+        `SELECT package, import_name, source FROM spectra.package_import_name WHERE package = ANY($1)`,
+        [[pkg, unread]]
+      );
+      const got = rows.map((r) => `${r.package === pkg ? 'read' : 'unread'} ${r.import_name} ${r.source}`).sort();
+      assert.deepEqual(
+        got,
+        ['read new_name metadata', 'read reviewed_name curated', 'unread kept_name metadata'],
+        'the reviewed name survives, a package not read keeps its rows'
+      );
+    }, false);
+  });
+
+  test('a fix-diff symbol is stored at medium confidence, and never replaces a reviewed symbol for the same name', async () => {
+    const id = ghsa();
+    const pkg = `Fix_Pkg.${run}.${++counter}`;
+    await importRecords('PyPI', [osvRecord(id, { ecosystems: ['PyPI'], pkg })]);
+    await inTransaction(async (client) => {
+      const row = (symbol: string) => ({ advisoryId: id, ecosystem: 'PyPI' as const, package: pkg, symbol, evidenceUrl: 'https://github.com/o/r/commit/abcdef1' });
+      assert.equal(await m.store.upsertFixDiffSymbols(client, [row('pkg.mod.load'), row('pkg.mod.dump')]), 2);
+      assert.equal(await m.store.upsertFixDiffSymbols(client, [row('pkg.mod.load')]), 0, 'the same symbol is not stored twice');
+      const { rows } = await client.query<{ symbol: string; source: string; confidence: string }>(
+        `SELECT symbol, source, confidence FROM spectra.vulnerable_symbol WHERE advisory_id = $1 ORDER BY symbol`,
+        [id]
+      );
+      assert.deepEqual(rows, [
+        { symbol: 'pkg.mod.dump', source: 'fix_diff', confidence: 'medium' },
+        { symbol: 'pkg.mod.load', source: 'fix_diff', confidence: 'medium' },
+      ]);
+      await client.query(`INSERT INTO spectra.vulnerable_symbol (advisory_id, ecosystem, package, symbol, source, confidence) VALUES ($1, 'PyPI', $2, 'pkg.mod.keep', 'curated', 'high')`, [id, pkg]);
+      assert.equal(await m.store.upsertFixDiffSymbols(client, [row('pkg.mod.keep')]), 0, 'a reviewed row is kept as it was');
+      const kept = await client.query<{ source: string }>(`SELECT source FROM spectra.vulnerable_symbol WHERE advisory_id = $1 AND symbol = 'pkg.mod.keep'`, [id]);
+      assert.equal(kept.rows[0].source, 'curated');
+    }, false);
+  });
+});
+
+describe('T-P2-ADV-04 which advisories PATCHLENS mines', () => {
+  test('only PyPI advisories with a GitHub fix commit, one package, not withdrawn', async () => {
+    const fix = [{ type: 'FIX', url: 'https://github.com/o/r/commit/abcdef1' }];
+    const good = ghsa();
+    const twoPackages = ghsa();
+    const noFix = ghsa();
+    const withdrawn = ghsa();
+    const pkg = `cand-${run}-${++counter}`;
+    await importRecords('PyPI', [{ ...osvRecord(good, { ecosystems: ['PyPI'], pkg }), references: fix }]);
+    await importRecords('PyPI', [{ ...osvRecord(twoPackages, { ecosystems: ['PyPI'], pkg }), references: fix }]);
+    await admin((c) => c.query(`INSERT INTO spectra.advisory_affected (advisory_id, ecosystem, package, entry_index, ranges) VALUES ($1, 'PyPI', $2, 1, '[]'::jsonb)`, [twoPackages, `${pkg}-other`]));
+    await importRecords('PyPI', [{ ...osvRecord(noFix, { ecosystems: ['PyPI'], pkg }), references: [{ type: 'WEB', url: 'https://github.com/o/r/pull/3' }] }]);
+    await importRecords('PyPI', [{ ...osvRecord(withdrawn, { ecosystems: ['PyPI'], pkg, withdrawn: '2026-02-01T00:00:00Z' }), references: fix }]);
+
+    const found = await inTransaction(async (client) => m.store.pyPiFixCandidates(client, 100000), false);
+    const ours = found.filter((c) => [good, twoPackages, noFix, withdrawn].includes(c.id));
+    assert.deepEqual(ours.map((c) => c.id), [good], 'only the single-package, un-withdrawn advisory with a commit is a candidate');
+    assert.equal(ours[0].package, pkg);
+
+    await inTransaction(async (client) => {
+      await m.store.upsertFixDiffSymbols(client, [
+        { advisoryId: good, ecosystem: 'PyPI', package: pkg, symbol: `${pkg}.load`, evidenceUrl: fix[0].url },
+      ]);
+      const after = await m.store.pyPiFixCandidates(client, 100000);
+      assert.equal(after.some((c) => c.id === good), false, 'advisories that already have fix_diff symbols are not mined again');
+    }, false);
+  });
+});
+
 describe('T-P2-FED the exploit feeds in the store', () => {
   test('EPSS keeps a row only when a score is new or has moved', async () => {
     const id = cve();
@@ -248,6 +326,40 @@ describe('T-P2-FED the exploit feeds in the store', () => {
       assert.deepEqual(result.unmatched, ['symbols/PyPI/x.yaml: CVE-2099-0000001 test-pkg-' + run]);
       const { rows } = await client.query('SELECT advisory_id, package, symbol, source FROM spectra.vulnerable_symbol WHERE advisory_id = $1', [advisory]);
       assert.deepEqual(rows, [{ advisory_id: advisory, package: `Test_Pkg.${run}`, symbol: 'test_pkg.load', source: 'curated' }]);
+    }, false);
+  });
+
+  test('PATCHLENS fixes import records feed = fixes and preserves curated symbols', async () => {
+    const advisory = ghsa();
+    await importRecords('PyPI', [osvRecord(advisory, { ecosystems: ['PyPI'], pkg: `FixPkg.${run}` })]);
+    await inTransaction(async (client) => {
+      await client.query(
+        `INSERT INTO spectra.vulnerable_symbol (advisory_id, ecosystem, package, symbol, source, confidence)
+         VALUES ($1, 'PyPI', $2, 'fixpkg.curated_fn', 'curated', 'high')`,
+        [advisory, `FixPkg.${run}`]
+      );
+      const written = await m.store.upsertFixDiffSymbols(client, [
+        { advisoryId: advisory, ecosystem: 'PyPI', package: `FixPkg.${run}`, symbol: 'fixpkg.curated_fn', evidenceUrl: 'https://github.com/org/repo/commit/abcdef1' },
+        { advisoryId: advisory, ecosystem: 'PyPI', package: `FixPkg.${run}`, symbol: 'fixpkg.mined_fn', evidenceUrl: 'https://github.com/org/repo/commit/abcdef1' },
+      ]);
+      assert.equal(written, 1, 'curated symbol was not overwritten while new fix_diff symbol inserted');
+      await m.store.recordImport(client, {
+        id: `imp-${run}`,
+        feed: 'fixes',
+        source: 'GitHub fix commits named by OSV advisories (PATCHLENS)',
+        sha256: null,
+        startedAt: new Date().toISOString(),
+        records: 1,
+        inserted: written,
+        updated: 0,
+        unchanged: 0,
+        detail: { examined: 1 },
+      });
+      const { rows } = await client.query<{ feed: string }>(
+        `SELECT feed FROM spectra.feed_import WHERE id = $1`,
+        [`imp-${run}`]
+      );
+      assert.equal(rows[0]?.feed, 'fixes');
     }, false);
   });
 });

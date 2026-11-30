@@ -65,6 +65,7 @@ function SecurityInner() {
 
   const [projects, setProjects] = useState<Project[]>([]);
   const [findings, setFindings] = useState<Finding[]>([]);
+  const [reachEnabled, setReachEnabled] = useState<boolean | undefined>(undefined);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(true);
   const [severity, setSeverity] = useState<string[]>([]);
@@ -98,9 +99,10 @@ function SecurityInner() {
     params.set('sort', 'risk');
 
     setBusy(true);
-    api<{ findings: Finding[] }>(`/security/findings?${params.toString()}`)
+    api<{ findings: Finding[]; reachEnabled?: boolean }>(`/security/findings?${params.toString()}`)
       .then((r) => {
         setFindings(r.findings);
+        if (typeof r.reachEnabled === 'boolean') setReachEnabled(r.reachEnabled);
         setError('');
       })
       .catch((e) => setError(e.message))
@@ -437,6 +439,7 @@ function SecurityInner() {
       {selected && (
         <FindingDrawer
           finding={selected}
+          reachEnabled={reachEnabled}
           onClose={() => setSelected(null)}
           onChanged={(finding) => {
             setSelected(finding);

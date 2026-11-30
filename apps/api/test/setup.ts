@@ -41,3 +41,4 @@ if (testHost !== '127.0.0.1' && testHost !== 'localhost' && testHost !== '::1' &
 process.env.ALG_QUARANTINE_GATE_ENABLED ??= 'false';
 process.env.ALG_CLEANSE_INFER_ENABLED ??= 'false';
 process.env.ALG_VERDICT_MEMORY_ENABLED ??= 'false';
+process.env.ALG_REACH_ENABLED ??= 'false';

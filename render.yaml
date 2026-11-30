@@ -102,6 +102,14 @@ services:
         value: https://spectra-remediate-web-fxmi.onrender.com,https://spectra-remediate-site.onrender.com
       - key: JWT_SECRET
         generateValue: true
+      # Seals the GitHub App keys stored by "Create GitHub App". Changing it makes the stored App unreadable.
+      - key: AISE_SECRET_KEY
+        generateValue: true
+      # The App's webhook and setup URLs are built from these, so they must be the public addresses.
+      - key: PUBLIC_API_URL
+        value: https://spectra-api-ip1n.onrender.com
+      - key: PUBLIC_WEB_URL
+        value: https://spectra-remediate-web-fxmi.onrender.com
       - key: AISE_SCAN_RUNNER
         value: "1"
       - key: AISE_PG_HOST
@@ -121,4 +129,16 @@ services:
       - key: AISE_PG_APP_USER
         value: aise_app
       - key: AISE_PG_APP_PASSWORD
+        sync: false
+      # GitHub App: optional. Leave these empty and use "Create GitHub App" on /github instead; set here,
+      # they take precedence over the stored App. Paste the PEM on one line with \n between lines.
+      - key: GITHUB_APP_ID
+        sync: false
+      - key: GITHUB_APP_CLIENT_ID
+        sync: false
+      - key: GITHUB_APP_SLUG
+        sync: false
+      - key: GITHUB_APP_PRIVATE_KEY
+        sync: false
+      - key: GITHUB_WEBHOOK_SECRET
         sync: false

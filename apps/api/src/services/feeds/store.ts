@@ -211,6 +211,77 @@ export async function replaceImportNames(client: PoolClient, rows: ReadonlyArray
   return rows.length;
 }
 
+/**
+ * Refresh the import names read from wheels (T-P2-ADV-05). Only the packages that were read this time
+ * lose their metadata rows, so a package whose wheel could not be read keeps what it had. A reviewed
+ * (curated) name for the same package and import name is never replaced.
+ */
+export async function replaceMetadataImportNames(
+  client: PoolClient,
+  readPackages: readonly string[],
+  rows: ReadonlyArray<{ ecosystem: Ecosystem; package: string; importName: string }>
+): Promise<number> {
+  if (readPackages.length) {
+    await client.query(`DELETE FROM spectra.package_import_name WHERE source = 'metadata' AND ecosystem = 'PyPI' AND package = ANY($1::text[])`, [readPackages]);
+  }
+  if (!rows.length) return 0;
+  await client.query(
+    `INSERT INTO spectra.package_import_name (ecosystem, package, import_name, source)
+     SELECT unnest($1::text[]), unnest($2::text[]), unnest($3::text[]), 'metadata'
+     ON CONFLICT DO NOTHING`,
+    [rows.map((r) => r.ecosystem), rows.map((r) => r.package), rows.map((r) => r.importName)]
+  );
+  return rows.length;
+}
+
+/**
+ * Store the functions a fix commit changed (PATCHLENS, T-P2-ADV-04). Medium confidence, with the
+ * commit as evidence. Never overwrites a reviewed (curated) or metadata row for the same symbol.
+ */
+export async function upsertFixDiffSymbols(
+  client: PoolClient,
+  rows: ReadonlyArray<{ advisoryId: string; ecosystem: Ecosystem; package: string; symbol: string; evidenceUrl: string }>
+): Promise<number> {
+  if (!rows.length) return 0;
+  const result = await client.query(
+    `INSERT INTO spectra.vulnerable_symbol (advisory_id, ecosystem, package, symbol, source, confidence, evidence_url)
+     SELECT r.advisory_id, r.ecosystem, r.package, r.symbol, 'fix_diff', 'medium', r.evidence_url
+       FROM jsonb_to_recordset($1::jsonb) AS r(advisory_id text, ecosystem text, package text, symbol text, evidence_url text)
+     ON CONFLICT DO NOTHING`,
+    [JSON.stringify(rows.map((r) => ({ advisory_id: r.advisoryId, ecosystem: r.ecosystem, package: r.package, symbol: r.symbol, evidence_url: r.evidenceUrl })))]
+  );
+  return result.rowCount ?? 0;
+}
+
+/**
+ * The PyPI advisories PATCHLENS may mine: the stored record names a GitHub commit as its fix, and the
+ * advisory affects exactly one PyPI package. Withdrawn advisories are left out. In id order, so a run
+ * capped with a limit does the same work each time it is run with the same limit.
+ */
+export async function pyPiFixCandidates(
+  client: PoolClient,
+  limit: number,
+  offset = 0
+): Promise<Array<{ id: string; raw: { references?: Array<{ type?: string; url?: string }> }; package: string }>> {
+  const { rows } = await client.query<{ id: string; raw: { references?: Array<{ type?: string; url?: string }> }; package: string }>(
+    `SELECT a.id, a.raw, min(af.package) AS package
+       FROM spectra.advisory a JOIN spectra.advisory_affected af ON af.advisory_id = a.id
+      WHERE af.ecosystem = 'PyPI' AND a.raw IS NOT NULL AND a.withdrawn IS NULL
+        AND EXISTS (SELECT 1 FROM jsonb_array_elements(a.raw -> 'references') r
+                     WHERE r ->> 'type' = 'FIX' AND r ->> 'url' LIKE 'https://github.com/%/commit/%')
+        AND NOT EXISTS (
+          SELECT 1 FROM spectra.vulnerable_symbol vs
+           WHERE vs.advisory_id = a.id AND vs.ecosystem = 'PyPI' AND vs.source = 'fix_diff'
+        )
+      GROUP BY a.id
+     HAVING count(DISTINCT af.package) = 1
+      ORDER BY a.id
+      LIMIT $1 OFFSET $2`,
+    [limit, offset]
+  );
+  return rows;
+}
+
 /** CVE ids the store or the scanner's snapshot knows, which is what EPSS rows are kept for. */
 export async function knownCves(client: PoolClient, snapshot: AdvisorySnapshot | null): Promise<Set<string>> {
   const { rows } = await client.query<{ cve: string }>(
@@ -312,7 +383,7 @@ export async function upsertKev(client: PoolClient, file: KevFile, options: { ma
 
 export interface ImportRecord {
   id: string;
-  feed: 'osv' | 'epss' | 'kev' | 'symbols' | 'import_names';
+  feed: 'osv' | 'epss' | 'kev' | 'symbols' | 'import_names' | 'fixes';
   source: string;
   sha256: string | null;
   startedAt: string;

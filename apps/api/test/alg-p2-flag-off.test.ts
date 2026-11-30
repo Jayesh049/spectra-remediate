@@ -25,6 +25,8 @@ process.env.AI_EXPLAIN_ENABLED = 'false';
 process.env.AI_PYTHON_ENABLED = 'false';
 process.env.AI_PROVIDER = 'null';
 process.env.ALG_QUARANTINE_GATE_ENABLED = 'false';
+// Reachability is default off; pin it so a shell that exports it cannot change the golden scans.
+process.env.ALG_REACH_ENABLED = 'false';
 
 const REPO = path.resolve(process.cwd(), '../..');
 const GOLDEN = path.join(process.cwd(), 'test', 'fixtures', 'golden', 'alg-p2-flag-off.json');

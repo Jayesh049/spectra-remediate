@@ -29,6 +29,28 @@ export class DbFindingSink implements FindingSink {
     const status = statusFor(finding.state);
     const now = NOW();
     const confidenceBand = finding.confidence.band;
+    let endpointId: string | null = null;
+    for (const ev of finding.evidence) {
+      const candidate = ev.detail?.endpointId;
+      if (typeof candidate === 'string' && candidate) {
+        endpointId = candidate;
+        break;
+      }
+    }
+    if (!endpointId && finding.where?.endpoint) {
+      const matched = await q1<{ id: string }>(
+        `SELECT id FROM endpoints
+          WHERE tenant_id = $1 AND project_id = $2 AND method = $3 AND route_template = $4
+          ORDER BY last_seen_at DESC LIMIT 1`,
+        [finding.tenantId, finding.projectId, finding.where.endpoint.method, finding.where.endpoint.routeTemplate]
+      );
+      endpointId = matched?.id ?? null;
+    }
+    const extra = JSON.stringify({
+      weakness: finding.weakness,
+      ...(finding.where?.endpoint ? { endpoint: finding.where.endpoint } : {}),
+      ...(finding.where?.parameter ? { parameter: finding.where.parameter } : {}),
+    });
 
     if (!existing) {
       await exec(
@@ -38,9 +60,9 @@ export class DbFindingSink implements FindingSink {
            lifecycle_state, origin, where_facts, root_cause, impact, detection_sources, evidence, confidence_detail, verification,
            remediation_class, compat_risk, remediation_proposal, endpoint_id)
          VALUES ($1,$2,$3,$4,'runtime',$5,$6,$7,'',$8,'{}',$9,$10,
-                 $11,'runtime','runtime',$12,$12,$13::jsonb,'{}'::jsonb,
-                 $14,$15,$16::jsonb,$17::jsonb,$18::jsonb,$19::text[],$20::jsonb,$21::jsonb,$22::jsonb,
-                 $23,$24,$25::jsonb,$26)`,
+                 $11,'runtime','runtime',$12,$12,$13::jsonb,$14::jsonb,
+                 $15,$16,$17::jsonb,$18::jsonb,$19::jsonb,$20::text[],$21::jsonb,$22::jsonb,$23::jsonb,
+                 $24,$25,$26::jsonb,$27)`,
         [
           finding.id,
           finding.tenantId,
@@ -55,6 +77,7 @@ export class DbFindingSink implements FindingSink {
           status,
           finding.createdAt || now,
           JSON.stringify(finding.risk ?? {}),
+          extra,
           finding.state,
           finding.origin,
           JSON.stringify(finding.where),
@@ -67,7 +90,7 @@ export class DbFindingSink implements FindingSink {
           finding.remediation?.classification ?? null,
           finding.remediation?.compatibilityRisk ?? null,
           JSON.stringify(finding.remediation ?? {}),
-          null,
+          endpointId,
         ]
       );
       return { ...finding, fingerprint };
@@ -76,10 +99,12 @@ export class DbFindingSink implements FindingSink {
     await exec(
       `UPDATE scan_findings
           SET title = $1, severity = $2, confidence = $3, status = $4, last_seen_at = $5, risk = $6::jsonb,
-              lifecycle_state = $7, origin = $8, where_facts = $9::jsonb, root_cause = $10::jsonb, impact = $11::jsonb,
-              detection_sources = $12::text[], evidence = $13::jsonb, confidence_detail = $14::jsonb, verification = $15::jsonb,
-              remediation_class = $16, compat_risk = $17, remediation_proposal = $18::jsonb
-        WHERE id = $19 AND tenant_id = $20`,
+              extra = CASE WHEN extra = '{}'::jsonb THEN $7::jsonb ELSE extra END,
+              lifecycle_state = $8, origin = $9, where_facts = $10::jsonb, root_cause = $11::jsonb, impact = $12::jsonb,
+              detection_sources = $13::text[], evidence = $14::jsonb, confidence_detail = $15::jsonb, verification = $16::jsonb,
+              remediation_class = $17, compat_risk = $18, remediation_proposal = $19::jsonb,
+              endpoint_id = COALESCE($20, endpoint_id)
+        WHERE id = $21 AND tenant_id = $22`,
       [
         finding.title,
         finding.severity,
@@ -87,6 +112,7 @@ export class DbFindingSink implements FindingSink {
         status,
         now,
         JSON.stringify(finding.risk ?? {}),
+        extra,
         finding.state,
         finding.origin,
         JSON.stringify(finding.where),
@@ -99,6 +125,7 @@ export class DbFindingSink implements FindingSink {
         finding.remediation?.classification ?? null,
         finding.remediation?.compatibilityRisk ?? null,
         JSON.stringify(finding.remediation ?? {}),
+        endpointId,
         existing.id,
         finding.tenantId,
       ]

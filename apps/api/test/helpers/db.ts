@@ -72,6 +72,7 @@ export async function createTenant(prefix: string): Promise<TestTenant> {
 export async function dropTenant(tenantId: string): Promise<void> {
   const { withAdmin } = await import('../../src/db/pg');
   await withAdmin(async (client) => {
+    await client.query('DELETE FROM spectra.jobs WHERE tenant_id = $1', [tenantId]);
     await client.query('DELETE FROM spectra.audit_log WHERE tenant_id = $1', [tenantId]);
     await client.query('DELETE FROM spectra.tenants WHERE id = $1', [tenantId]);
   });

@@ -1,0 +1,583 @@
+{
+  "cases": 56,
+  "correct": 56,
+  "accuracy": 1.0,
+  "false_not_reachable": 0,
+  "gates": {
+    "false_not_reachable_zero": true,
+    "accuracy_at_least_0_95": true
+  },
+  "by_kind": {
+    "direct_route": {
+      "total": 14,
+      "correct": 14
+    },
+    "helper_chain_1": {
+      "total": 1,
+      "correct": 1
+    },
+    "helper_chain_2": {
+      "total": 1,
+      "correct": 1
+    },
+    "helper_chain_3": {
+      "total": 2,
+      "correct": 2
+    },
+    "helper_chain_4": {
+      "total": 2,
+      "correct": 2
+    },
+    "helper_chain_5": {
+      "total": 1,
+      "correct": 1
+    },
+    "helper_chain_6": {
+      "total": 1,
+      "correct": 1
+    },
+    "from_import_alias": {
+      "total": 5,
+      "correct": 5
+    },
+    "module_alias": {
+      "total": 4,
+      "correct": 4
+    },
+    "class_method": {
+      "total": 4,
+      "correct": 4
+    },
+    "background_task": {
+      "total": 3,
+      "correct": 3
+    },
+    "unused_helper": {
+      "total": 8,
+      "correct": 8
+    },
+    "test_only_call": {
+      "total": 4,
+      "correct": 4
+    },
+    "import_only": {
+      "total": 3,
+      "correct": 3
+    },
+    "dynamic_lookup": {
+      "total": 3,
+      "correct": 3
+    }
+  },
+  "confusion": {
+    "not_reachable->not_reachable": 15,
+    "reachable->reachable": 38,
+    "unknown->unknown": 3
+  },
+  "rows": [
+    {
+      "id": "REA-01",
+      "kind": "direct_route",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-02",
+      "kind": "direct_route",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-03",
+      "kind": "direct_route",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-04",
+      "kind": "direct_route",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-05",
+      "kind": "direct_route",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-06",
+      "kind": "direct_route",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-07",
+      "kind": "direct_route",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-08",
+      "kind": "direct_route",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-09",
+      "kind": "direct_route",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-10",
+      "kind": "direct_route",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-11",
+      "kind": "direct_route",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-12",
+      "kind": "direct_route",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-13",
+      "kind": "direct_route",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-14",
+      "kind": "direct_route",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-15",
+      "kind": "helper_chain_1",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-16",
+      "kind": "helper_chain_2",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-17",
+      "kind": "helper_chain_3",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-18",
+      "kind": "helper_chain_3",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-19",
+      "kind": "helper_chain_4",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-20",
+      "kind": "helper_chain_4",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-21",
+      "kind": "helper_chain_5",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-22",
+      "kind": "helper_chain_6",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-23",
+      "kind": "from_import_alias",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-24",
+      "kind": "from_import_alias",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-25",
+      "kind": "from_import_alias",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-26",
+      "kind": "from_import_alias",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-27",
+      "kind": "from_import_alias",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-28",
+      "kind": "module_alias",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-29",
+      "kind": "module_alias",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-30",
+      "kind": "module_alias",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-31",
+      "kind": "module_alias",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-32",
+      "kind": "class_method",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-33",
+      "kind": "class_method",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-34",
+      "kind": "class_method",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-35",
+      "kind": "class_method",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-36",
+      "kind": "background_task",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-37",
+      "kind": "background_task",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-38",
+      "kind": "background_task",
+      "expected": "reachable",
+      "predicted": "reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": ""
+    },
+    {
+      "id": "REA-39",
+      "kind": "unused_helper",
+      "expected": "not_reachable",
+      "predicted": "not_reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": "searched 2 functions from 2 entry points"
+    },
+    {
+      "id": "REA-40",
+      "kind": "unused_helper",
+      "expected": "not_reachable",
+      "predicted": "not_reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": "searched 2 functions from 2 entry points"
+    },
+    {
+      "id": "REA-41",
+      "kind": "unused_helper",
+      "expected": "not_reachable",
+      "predicted": "not_reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": "searched 2 functions from 2 entry points"
+    },
+    {
+      "id": "REA-42",
+      "kind": "unused_helper",
+      "expected": "not_reachable",
+      "predicted": "not_reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": "searched 2 functions from 2 entry points"
+    },
+    {
+      "id": "REA-43",
+      "kind": "unused_helper",
+      "expected": "not_reachable",
+      "predicted": "not_reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": "searched 2 functions from 2 entry points"
+    },
+    {
+      "id": "REA-44",
+      "kind": "unused_helper",
+      "expected": "not_reachable",
+      "predicted": "not_reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": "searched 2 functions from 2 entry points"
+    },
+    {
+      "id": "REA-45",
+      "kind": "unused_helper",
+      "expected": "not_reachable",
+      "predicted": "not_reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": "searched 2 functions from 2 entry points"
+    },
+    {
+      "id": "REA-46",
+      "kind": "unused_helper",
+      "expected": "not_reachable",
+      "predicted": "not_reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": "searched 2 functions from 2 entry points"
+    },
+    {
+      "id": "REA-47",
+      "kind": "test_only_call",
+      "expected": "not_reachable",
+      "predicted": "not_reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": "searched 2 functions from 2 entry points"
+    },
+    {
+      "id": "REA-48",
+      "kind": "test_only_call",
+      "expected": "not_reachable",
+      "predicted": "not_reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": "searched 2 functions from 2 entry points"
+    },
+    {
+      "id": "REA-49",
+      "kind": "test_only_call",
+      "expected": "not_reachable",
+      "predicted": "not_reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": "searched 2 functions from 2 entry points"
+    },
+    {
+      "id": "REA-50",
+      "kind": "test_only_call",
+      "expected": "not_reachable",
+      "predicted": "not_reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": "searched 2 functions from 2 entry points"
+    },
+    {
+      "id": "REA-51",
+      "kind": "import_only",
+      "expected": "not_reachable",
+      "predicted": "not_reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": "searched 2 functions from 2 entry points"
+    },
+    {
+      "id": "REA-52",
+      "kind": "import_only",
+      "expected": "not_reachable",
+      "predicted": "not_reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": "searched 2 functions from 2 entry points"
+    },
+    {
+      "id": "REA-53",
+      "kind": "import_only",
+      "expected": "not_reachable",
+      "predicted": "not_reachable",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": "searched 2 functions from 2 entry points"
+    },
+    {
+      "id": "REA-54",
+      "kind": "dynamic_lookup",
+      "expected": "unknown",
+      "predicted": "unknown",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": "dynamic code near the package: a path may be hidden"
+    },
+    {
+      "id": "REA-55",
+      "kind": "dynamic_lookup",
+      "expected": "unknown",
+      "predicted": "unknown",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": "dynamic code near the package: a path may be hidden"
+    },
+    {
+      "id": "REA-56",
+      "kind": "dynamic_lookup",
+      "expected": "unknown",
+      "predicted": "unknown",
+      "correct": true,
+      "false_not_reachable": false,
+      "note": "dynamic code near the package: a path may be hidden"
+    }
+  ]
+}

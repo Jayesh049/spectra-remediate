@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { analysisSummary } from '@/components/remediation/AnalysisProgress';
 import { AnalyzePanel } from '@/components/remediation/AnalyzePanel';
 import { ApprovalGate } from '@/components/remediation/ApprovalGate';
@@ -12,6 +12,7 @@ import { ReportOnlyPanel } from '@/components/remediation/ReportOnlyPanel';
 import { StepIndicator } from '@/components/remediation/StepIndicator';
 import { VulnerabilitySearch } from '@/components/remediation/VulnerabilitySearch';
 import { FixAllPanel } from '@/components/remediation/FixAllPanel';
+import { MergeRateCard } from '@/components/remediation/FixPullRequest';
 import { BUSY, useRemediationWorkflow } from '@/hooks/useRemediationWorkflow';
 import type { FindingView, Severity } from '@/lib/remediationApi';
 
@@ -21,6 +22,7 @@ const SEVERITIES: Severity[] = ['critical', 'high', 'medium', 'low'];
 export default function RemediatePage() {
   const wf = useRemediationWorkflow();
   const { session, changeSet } = wf;
+  const [prVersion, setPrVersion] = useState(0);
   const busy = wf.busy !== null;
 
   const findingsById = useMemo(
@@ -167,10 +169,13 @@ export default function RemediatePage() {
               onDownloadArchive={wf.downloadArchive}
               onDownloadFile={wf.downloadFile}
               onDownloadChangelog={wf.downloadChangelog}
+              onPullRequestChanged={() => setPrVersion((v) => v + 1)}
             />
           )}
         </>
       )}
+
+      <MergeRateCard projectId={session?.isGithubProject ? session.projectId : null} version={prVersion} />
     </div>
   );
 }

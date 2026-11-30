@@ -214,7 +214,13 @@ describe('T-P2-RSK-PIPE a scan scores every finding', () => {
     const lib = byRule.get('aise.dependency.known-vulnerability');
     assert.equal(lib?.riskV2?.bucket, 'track');
     assert.equal(lib?.riskV2?.score, 22.5);
-    assert.ok(lib?.riskV2?.notes.includes('Reach unknown: no symbol data for this advisory yet.'));
+    // This library is an npm package. With ALG_REACH_ENABLED on, the analysis records that npm is not analysed
+    // in this release; with it off, the engine's own wording applies.
+    const expected =
+      process.env.ALG_REACH_ENABLED === 'true'
+        ? 'Reach unknown: reachability covers Python (PyPI) packages in this release; this package is not analysed.'
+        : 'Reach unknown: no symbol data for this advisory yet.';
+    assert.ok(lib?.riskV2?.notes.includes(expected), `expected note: ${expected}`);
   });
 
   test('risk v1 is exactly what it was without v2', async () => {

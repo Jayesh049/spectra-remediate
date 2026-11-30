@@ -11,9 +11,11 @@ import { decorateAuth, registerAuth } from './plugins/auth';
 import { registerTenantScope } from './plugins/tenantScope';
 import { loggerOptions, requestLogFields } from './plugins/logging';
 import { registerRoutes } from './routes';
+import { registerGithubRoutes } from './routes/github';
 import { registerSecurityRoutes } from './routes/security';
+import { registerRawWebhookRoutes } from './routes/rawWebhooks';
 import { registerRemediationRoutes } from './routes/remediation';
-import { registerTrafficRoutes } from './routes/traffic';
+import { registerTrafficRoutes, stopAllProxies } from './routes/traffic';
 import { registerApiClientRoutes } from './routes/apiClient';
 import { registerAlgorithmRoutes } from './routes/algorithms';
 import { stopAllAppRuns } from './services/apiClient/runSessions';
@@ -57,15 +59,18 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
   registerTenantScope(app);
   await registerAuth(app);
   await registerRoutes(app);
+  await registerGithubRoutes(app);
   await registerRemediationRoutes(app);
   await registerSecurityRoutes(app);
+  await app.register(registerRawWebhookRoutes);
   await registerTrafficRoutes(app);
   await registerApiClientRoutes(app);
   await registerAlgorithmRoutes(app);
 
-  // Copies of uploads this process is running stop with it: nothing of SPECTRA's outlives the API.
+  // Copies of uploads and proxies this process is running stop with it: nothing of SPECTRA's outlives the API.
   app.addHook('onClose', async () => {
     await stopAllAppRuns('api_shutdown').catch(() => undefined);
+    await stopAllProxies().catch(() => undefined);
   });
 
   return app;

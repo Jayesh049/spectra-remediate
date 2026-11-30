@@ -17,6 +17,7 @@ import { languageOfPath } from './tokenize';
 import { coverageOf, describeCoverage, inventoryOf, type Coverage, type InventoryEntry } from './inventory';
 import { exec, withSavepoint } from '../../db/client';
 import { enrichFindings } from '../../analyzers/enrich';
+import { assessReachability, reachEnabled, type ReachStats } from '../reach/assess';
 import { scoreAfterScan, type RiskV2Stats } from '../risk/service';
 import { runPostEnrichAlgorithms } from '../algorithms/postEnrich';
 import type { ConfirmedSanitizer } from '../algorithms/ledger';
@@ -302,6 +303,17 @@ export async function runScan(request: ScanRequest): Promise<ScanSummary> {
     report({ step: 'risk' });
     await saveRiskScores(request.tenantId, request.projectId, findings);
 
+    // Reachability (Phase 2, WP-2.2): whether each dependency's vulnerable functions can be reached. Behind
+    // ALG_REACH_ENABLED (off by default, so nothing changes until it is on); behind a savepoint, so a failure
+    // is recorded and never fails the scan. Runs before risk v2, which reads its answers.
+    let reachStats: ReachStats | { error: string } | null = null;
+    if (reachEnabled()) {
+      const reached = await withSavepoint('reachability', () =>
+        assessReachability({ tenantId: request.tenantId, projectId: request.projectId, scanId: scan.id, findings, files: readableFiles })
+      );
+      reachStats = reached.ok ? reached.value : { error: reached.error.message };
+    }
+
     // Risk v2 (Phase 2): a bucket, a score and the reasons, for every finding of the project,
     // analyzer-only ones included. Optional work, behind a savepoint: a failure is recorded in the
     // scan's stats and never fails the scan.
@@ -336,6 +348,7 @@ export async function runScan(request: ScanRequest): Promise<ScanSummary> {
       new: ingest.created,
       newOnThisBranch: newFingerprints.length,
       ...(riskV2 ? { riskV2 } : {}),
+      ...(reachStats ? { reachability: reachStats } : {}),
     };
     await updateScan(request.tenantId, scan.id, {
       status: 'completed',

@@ -33,6 +33,14 @@ const DIST_DIR = '.next-e2e';
 // The developer's .env is read for the database server's address and admin login, never written.
 dotenv.config({ path: path.join(repo, '.env') });
 
+// This run drops and recreates its database, so it always goes to the local PostgreSQL server (npm run db:pg),
+// whatever the developer's .env points at. A hosted database in .env is never touched by the browser run.
+process.env.AISE_PG_HOST = '127.0.0.1';
+process.env.AISE_PG_PORT = process.env.AISE_PG_E2E_PORT ?? '5433';
+process.env.AISE_PG_SSL = 'disable';
+process.env.AISE_PG_ADMIN_USER = process.env.AISE_PG_E2E_ADMIN_USER ?? 'postgres';
+process.env.AISE_PG_ADMIN_PASSWORD = process.env.AISE_PG_E2E_ADMIN_PASSWORD ?? 'postgres';
+
 const env = {
   ...process.env,
   PORT: String(API_PORT),

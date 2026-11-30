@@ -244,6 +244,7 @@ export function normaliseDependencies(findings: readonly DependencyFinding[]): N
     extra: {
       advisoryId: f.advisoryId,
       aliases: f.aliases,
+      ecosystem: f.ecosystem,
       package: f.package,
       version: f.version,
       fixedVersion: f.fixedVersion,

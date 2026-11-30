@@ -43,6 +43,8 @@ export interface SessionView {
   id: string;
   projectId: string;
   projectName: string;
+  /** Connected from GitHub, so a delivery can be opened as a pull request. */
+  isGithubProject?: boolean;
   stage: Stage;
   createdAt: string;
   approvedAt: string | null;

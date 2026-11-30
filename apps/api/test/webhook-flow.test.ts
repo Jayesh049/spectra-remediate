@@ -145,7 +145,7 @@ describe('a push, from webhook to findings', () => {
   });
 
   test('the queued scan runs, and its findings belong to that tenant', async () => {
-    const done = await m.runner.drainScanJobs(5);
+    const done = (await m.runner.drainScanJobs(10)).filter((r) => r.tenantId === tenant.tenantId);
     assert.equal(done.length, 1);
     assert.equal(done[0].handled, true, done[0].reason ?? '');
     assert.ok(done[0].scanId);
@@ -198,7 +198,7 @@ describe('a push, from webhook to findings', () => {
     );
     assert.equal(res.statusCode, 200, res.body);
 
-    const done = await m.runner.drainScanJobs(5);
+    const done = (await m.runner.drainScanJobs(10)).filter((r) => r.tenantId === tenant.tenantId);
     assert.equal(done.length, 1);
     assert.equal(done[0].handled, true, done[0].reason ?? '');
 
@@ -229,7 +229,7 @@ describe('a push, from webhook to findings', () => {
       );
     });
 
-    const done = await m.runner.drainScanJobs(5);
+    const done = (await m.runner.drainScanJobs(10)).filter((r) => r.tenantId === tenant.tenantId);
     const failed = done.find((r) => !r.handled);
     assert.ok(failed, 'the job was taken and reported');
     assert.match(failed!.reason ?? '', /installation token|no source/);
@@ -239,5 +239,32 @@ describe('a push, from webhook to findings', () => {
     );
     assert.equal(job!.status, 'failed');
     assert.ok(job!.error.length > 10, 'and the reason is on the job');
+  });
+
+  test('pretty-printed GitHub webhook payload verifies over raw bytes', async () => {
+    const raw = JSON.stringify(
+      {
+        after: COMMIT,
+        ref: 'refs/heads/main',
+        repository: { full_name: REPO, default_branch: 'main' },
+        installation: { id: `inst-${tenant.slug}` },
+      },
+      null,
+      2
+    );
+    const res = await app.inject({
+      method: 'POST',
+      url: '/webhooks/github',
+      headers: {
+        'content-type': 'application/json',
+        'x-github-event': 'push',
+        'x-github-delivery': delivery('formatted-json'),
+        'x-hub-signature-256': m.webhook.signPayload(raw, SECRET),
+      },
+      payload: raw,
+    });
+    assert.equal(res.statusCode, 200, res.body);
+    assert.equal(JSON.parse(res.body).queued, true);
+    await m.runner.drainScanJobs(10);
   });
 });

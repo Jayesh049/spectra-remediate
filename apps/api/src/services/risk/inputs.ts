@@ -47,6 +47,8 @@ export interface FindingFacts {
   evidenceCves: string[];
   /** A SPECTRA safe probe confirmed it against the running application. */
   probed: boolean;
+  /** The reachability answer from the finding's latest scan, when one was recorded. */
+  reach?: ReachFact | null;
   criticality: number;
 }
 
@@ -90,6 +92,26 @@ export interface ProjectExposure {
 
 export interface Settings {
   readilyExploitableCwes: ReadonlySet<number>;
+  /** ALG_REACH_ENABLED: whether the stored reachability answers count toward a finding's risk. Default off. */
+  reachEnabled?: boolean;
+}
+
+/** What the reachability analysis said about a dependency finding, from the latest scan that asked. */
+export interface ReachFact {
+  status: Reach;
+  path: string[];
+  locations: Array<{ qualname: string; path: string | null; line: number | null }>;
+  approximate: boolean;
+  note: string;
+}
+
+/** The reason line for a stored answer. Each one says only what the analysis showed. */
+export function reachNote(answer: ReachFact): string {
+  if (answer.status === 'reachable') {
+    return `Reachable: ${answer.path.join(' -> ')}${answer.approximate ? ' (approximate: a method was matched by its name)' : ''}.`;
+  }
+  if (answer.status === 'not_reachable') return 'Not reachable: no entry point found by the analysis calls the vulnerable functions.';
+  return `Reach unknown: ${answer.note || 'the analysis could not decide'}.`;
 }
 
 /** Where each input came from, kept with the score so a person can check it. */
@@ -240,13 +262,25 @@ export function assessFinding(facts: FindingFacts, intel: ThreatIntel, project: 
         if (cvss !== null) sources.cvssFrom = 'finding';
       }
 
-      // No vulnerable-function data means "unknown", never "not reachable" (the Phase 2 rule).
-      reach = 'unknown';
-      notes.push(
-        advisory?.hasSymbols
-          ? 'Reach unknown: the vulnerable functions are known, but reachability analysis is not built yet.'
-          : 'Reach unknown: no symbol data for this advisory yet.'
-      );
+      // The stored answer counts only when ALG_REACH_ENABLED is on (settings.reachEnabled) and a scan recorded
+      // one. Otherwise it is "unknown", never "not reachable" (the Phase 2 rule): no vulnerable-function data,
+      // a failed analysis, and an analysis that has not run all leave the question open.
+      const answer = settings.reachEnabled ? (facts.reach ?? null) : null;
+      if (answer) {
+        reach = answer.status;
+        notes.push(reachNote(answer));
+      } else {
+        reach = 'unknown';
+        if (settings.reachEnabled) {
+          notes.push(advisory?.hasSymbols ? 'Reach unknown: the reachability analysis has not run for this finding yet.' : 'Reach unknown: no symbol data for this advisory yet.');
+        } else {
+          notes.push(
+            advisory?.hasSymbols
+              ? 'Reach unknown: the vulnerable functions are known, but reachability analysis is not built yet.'
+              : 'Reach unknown: no symbol data for this advisory yet.'
+          );
+        }
+      }
 
       sources.cves = cvesOf(facts, advisory);
       for (const cve of sources.cves) {

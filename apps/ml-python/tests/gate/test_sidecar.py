@@ -20,6 +20,8 @@ V1_CALLS = [
     ("/v1/train", {"findings": [{"id": "f1"}, {"id": "f2"}], "labels": [1, 0]}),
     ("/v1/gate/prepare", {"spans": [{"text": "const a = 1;", "provenance": "code"}], "settings": {}}),
     ("/v1/gate/validate", {"reply": "{}", "canaries": {"instruction": "CANARY-I-1", "data": "CANARY-D-1"}}),
+    ("/v1/reach", {"files": [{"path": "svc.py", "content": "x = 1\n"}], "queries": [{"id": "q1", "symbols": ["yaml.load"]}]}),
+    ("/v1/reach/diff-symbols", {"source": "x = 1\n", "lines": [1]}),
 ]
 
 

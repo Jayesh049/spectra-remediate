@@ -11,6 +11,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { BUCKET_LABEL, BUCKET_MEANING, CRITICALITY_LABEL, bucketPill, scoreText, when, type BucketName, type Criticality, type RiskDetail, type RiskV2Summary } from '@/lib/security';
+import { ReachabilityPath } from './ReachabilityPath';
 
 export function BucketPill({ bucket, testId = 'bucket-pill' }: { bucket: BucketName; testId?: string }) {
   return (
@@ -66,17 +67,25 @@ export function RiskSummary({ risk }: { risk: RiskV2Summary }) {
 }
 
 /** The whole story, for the finding page: inputs, where they came from, and every change of bucket. */
-export function RiskDetailSection({ findingId }: { findingId: string }) {
+export function RiskDetailSection({ findingId, projectId }: { findingId: string; projectId: string }) {
   const [detail, setDetail] = useState<RiskDetail | null>(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    api<RiskDetail>(`/security/findings/${encodeURIComponent(findingId)}/risk`)
+    const controller = new AbortController();
+    setDetail(null);
+    setError('');
+    api<RiskDetail>(`/security/findings/${encodeURIComponent(findingId)}/risk`, { signal: controller.signal })
       .then((d) => {
+        if (controller.signal.aborted) return;
         setDetail(d);
         setError('');
       })
-      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load the priority.'));
+      .catch((e) => {
+        if (controller.signal.aborted || (e instanceof Error && e.name === 'AbortError')) return;
+        setError(e instanceof Error ? e.message : 'Could not load the priority.');
+      });
+    return () => controller.abort();
   }, [findingId]);
 
   if (error) return <div className="error">{error}</div>;
@@ -133,6 +142,8 @@ export function RiskDetailSection({ findingId }: { findingId: string }) {
           </div>
         ))}
       </div>
+
+      {inputs.reach !== 'n/a' && <ReachabilityPath findingId={findingId} projectId={projectId} label="Reachability path" />}
 
       {risk.notes.length > 0 && (
         <ul className="muted" style={{ margin: 0, paddingLeft: 18 }} data-testid="risk-notes">

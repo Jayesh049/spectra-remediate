@@ -1,0 +1,27 @@
+# Vulnerable functions in cryptography (Phase 2, WP-2.1). See curated.ts for the format.
+#
+# Drafted from the advisories and the fix commits, checked against the public functions the fix's
+# own tests call. No reviewer has signed these off yet: reviewed_by is empty on purpose.
+- cve: CVE-2023-49083
+  package: cryptography
+  import_names: [cryptography]
+  affected: ">= 3.1, < 41.0.6"
+  symbols:
+    - cryptography.hazmat.primitives.serialization.pkcs7.load_der_pkcs7_certificates
+    - cryptography.hazmat.primitives.serialization.pkcs7.load_pem_pkcs7_certificates
+  note: >-
+    NULL pointer dereference when a PKCS7 blob has no certificates. The fix's test calls
+    load_der_pkcs7_certificates; the PEM loader calls the same backend code.
+  confidence: medium
+  evidence: https://github.com/pyca/cryptography/commit/f09c261ca10a31fe41b1262306db7f8f1da0e48a
+- cve: CVE-2024-26130
+  package: cryptography
+  import_names: [cryptography]
+  affected: ">= 38.0.0, < 42.0.4"
+  symbols:
+    - cryptography.hazmat.primitives.serialization.pkcs12.serialize_key_and_certificates
+  note: >-
+    A key that does not match the certificate crashes PKCS12 serialization. The fix's test calls
+    serialize_key_and_certificates directly.
+  confidence: high
+  evidence: https://github.com/pyca/cryptography/commit/97d231672763cdb5959a3b191e692a362f1b9e55

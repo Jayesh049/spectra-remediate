@@ -112,10 +112,12 @@ export async function countTraffic(tenantId: string, projectId?: string): Promis
   return Number(rows[0]?.n ?? 0);
 }
 
-export async function listTraffic(tenantId: string, projectId: string, limit = 100): Promise<TrafficEvent[]> {
+export async function listTraffic(tenantId: string, projectId: string, limit = 100, applicationId?: string): Promise<TrafficEvent[]> {
   const rows = await q<any>(
-    `SELECT * FROM traffic_events WHERE tenant_id = $1 AND project_id = $2 ORDER BY observed_at DESC LIMIT $3`,
-    [tenantId, projectId, Math.min(limit, 1000)]
+    `SELECT * FROM traffic_events
+      WHERE tenant_id = $1 AND project_id = $2 AND ($3::text IS NULL OR application_id = $3)
+      ORDER BY observed_at DESC LIMIT $4`,
+    [tenantId, projectId, applicationId ?? null, Math.min(limit, 1000)]
   );
   return rows.map((r) => ({
     id: r.id,
@@ -159,8 +161,9 @@ export async function saveEndpoints(tenantId: string, projectId: string, endpoin
     );
     // The row that won the conflict may carry an older id; parameters attach to whichever id is stored.
     const stored = await q<{ id: string }>(
-      `SELECT id FROM endpoints WHERE tenant_id = $1 AND project_id = $2 AND host = $3 AND method = $4 AND route_template = $5`,
-      [tenantId, projectId, e.host, e.method, e.routeTemplate]
+      `SELECT id FROM endpoints
+        WHERE tenant_id = $1 AND project_id = $2 AND application_id = $3 AND host = $4 AND method = $5 AND route_template = $6`,
+      [tenantId, projectId, e.applicationId, e.host, e.method, e.routeTemplate]
     );
     const endpointId = stored[0]?.id ?? e.id;
     for (const p of e.parameters) {
