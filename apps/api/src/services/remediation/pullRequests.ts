@@ -90,6 +90,11 @@ export async function pullRequestForDelivery(tenantId: string, deliveryId: strin
   return row ? view(row) : null;
 }
 
+export async function pullRequestByUrl(tenantId: string, url: string): Promise<FixPullRequestView | null> {
+  const row = await q1<Row>(`SELECT ${COLUMNS} FROM fix_pull_requests WHERE tenant_id = $1 AND url = $2`, [tenantId, url]);
+  return row ? view(row) : null;
+}
+
 export async function listPullRequests(tenantId: string, projectId?: string | null): Promise<FixPullRequestView[]> {
   const rows = projectId
     ? await q<Row>(`SELECT ${COLUMNS} FROM fix_pull_requests WHERE tenant_id = $1 AND project_id = $2 ORDER BY opened_at DESC LIMIT 200`, [tenantId, projectId])

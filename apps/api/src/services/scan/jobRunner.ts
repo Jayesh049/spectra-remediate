@@ -12,6 +12,7 @@
 import path from 'node:path';
 import { getArtifactsDir, exec, q1, withTenant, withoutTenant } from '../../db/client';
 import { writeAudit } from '../audit';
+import { openAutomaticPullRequests } from '../remediate';
 import { runScan } from './pipeline';
 import { readRepository, type InventoryEntry } from './inventory';
 import { isGitRepository, readHistory } from './gitHistory';
@@ -115,9 +116,10 @@ export async function runJob(job: ClaimedJob): Promise<RunJobResult> {
     const credentials = job.payload.repoFullName && job.payload.installationId ? await resolveAppCredentials() : null;
     const synced = credentials
       ? await withTenant(job.tenantId, null, () =>
-          q1<{ github_synced_commit: string | null }>('SELECT github_synced_commit FROM projects WHERE id = $1', [job.payload.projectId])
+          q1<{ github_synced_commit: string | null; default_branch: string | null }>('SELECT github_synced_commit, default_branch FROM projects WHERE id = $1', [job.payload.projectId])
         )
       : undefined;
+    let syncedCommit = synced?.github_synced_commit ?? null;
     const stale =
       !Object.keys(files).length ||
       (job.payload.isDefaultBranch === true && /^[0-9a-f]{40}$/.test(job.payload.commitSha) && synced?.github_synced_commit !== job.payload.commitSha);
@@ -137,6 +139,7 @@ export async function runJob(job: ClaimedJob): Promise<RunJobResult> {
         await withTenant(job.tenantId, null, () =>
           exec('UPDATE projects SET github_synced_commit = $1, updated_at = $2 WHERE id = $3', [fetched.commitSha, new Date().toISOString(), job.payload.projectId])
         );
+        syncedCommit = fetched.commitSha;
       } catch (error) {
         const reason = `fetching ${job.payload.repoFullName} from GitHub failed: ${error instanceof Error ? error.message : String(error)}`;
         await finishJob(job, { status: 'failed', error: reason });
@@ -199,7 +202,28 @@ export async function runJob(job: ClaimedJob): Promise<RunJobResult> {
       })
     );
 
-    await finishJob(job, { status: 'completed', result: { scanId: summary.scan.id, counts: summary.counts } });
+    // A push to the default branch of a connected repository: its vulnerabilities become findings, and the fixable
+    // ones are opened as pull requests for review. A failure here is recorded with the scan, never fails it.
+    let automatic: unknown = undefined;
+    if (credentials && job.payload.isDefaultBranch === true && job.payload.repoFullName && job.payload.installationId && syncedCommit) {
+      try {
+        automatic = await withTenant(job.tenantId, null, () =>
+          openAutomaticPullRequests({
+            tenantId: job.tenantId,
+            projectId: job.payload.projectId,
+            files,
+            repoFullName: job.payload.repoFullName!,
+            installationId: job.payload.installationId!,
+            baseSha: syncedCommit!,
+            baseBranch: synced?.default_branch ?? null,
+          })
+        );
+      } catch (error) {
+        automatic = { error: error instanceof Error ? error.message : String(error) };
+      }
+    }
+
+    await finishJob(job, { status: 'completed', result: { scanId: summary.scan.id, counts: summary.counts, automatic } });
     return { jobId: job.id, tenantId: job.tenantId, handled: true, scanId: summary.scan.id, counts: summary.counts };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

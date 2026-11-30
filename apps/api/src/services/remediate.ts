@@ -1,17 +1,20 @@
 import fs from 'fs';
 import path from 'path';
+import { createHash } from 'node:crypto';
 import AdmZip from 'adm-zip';
 import { nanoid } from 'nanoid';
-import { applyFixes } from '@aisecurity/fix-adapters';
+import { applyFixes, type FixResult } from '@aisecurity/fix-adapters';
 import type { Finding, SecurityChangeEntry } from '@aisecurity/finding-schema';
 import { maybeExplainChanges } from '@aisecurity/ai-triage';
 import { gatedAi } from './ai/gateway';
 import { exec, q, q1, getArtifactsDir } from '../db/client';
-import { walkFiles } from './stack';
+import { detectStack, walkFiles } from './stack';
 import { writeAudit } from './audit';
 import type { Fetcher } from './github/fetch';
 import { WorkflowError } from './remediation/errors';
-import { asWorkflowError, client, pullRequestForDelivery, type FixPullRequestView } from './remediation/pullRequests';
+import { detectVulnerabilities, type DetectedFinding } from './remediation/detector';
+import { asWorkflowError, client, pullRequestByUrl, pullRequestForDelivery, type FixPullRequestView } from './remediation/pullRequests';
+import { toFindingRow } from './scanner';
 
 function mapFinding(row: any): Pick<Finding, 'id' | 'type' | 'file' | 'stackProfile' | 'description' | 'title' | 'severity' | 'cweId'> {
   return {
@@ -287,6 +290,12 @@ export async function openFindingPullRequest(tenantId: string, userId: string, f
     throw new WorkflowError(409, 'NOT_SYNCED', 'Download the repository from GitHub (GitHub page) first, so the fix is made against a known commit.');
   }
 
+  // A finding a scan already opened a pull request for (see openAutomaticPullRequests) is not opened again.
+  if (row.pr_url) {
+    const linked = await pullRequestByUrl(tenantId, row.pr_url);
+    if (linked) return { mode: 'pull_request', descriptor, pullRequest: linked, reused: true };
+  }
+
   const deliveryKey = `finding:${findingId}`;
   const existing = await pullRequestForDelivery(tenantId, deliveryKey);
   if (existing) return { mode: 'pull_request', descriptor, pullRequest: existing, reused: true };
@@ -342,4 +351,175 @@ export async function openFindingPullRequest(tenantId: string, userId: string, f
     metadata: { repo: project.github_repo_full_name, number: opened!.number, branch: opened!.branch, reused: opened!.reused },
   });
   return { mode: 'pull_request', descriptor, pullRequest: (await pullRequestForDelivery(tenantId, deliveryKey))!, reused: opened!.reused };
+}
+
+export interface AutomaticPullRequest {
+  file: string;
+  branch: string;
+  url: string | null;
+  number: number | null;
+  findingIds: string[];
+  reused: boolean;
+  /** Why this file's pull request was not opened; the findings stay open for a person. */
+  error?: string;
+}
+
+export interface AutomaticRemediation {
+  findingsAdded: number;
+  /** New findings no fixer could change; they stay open on the Findings page. */
+  unfixable: number;
+  pullRequests: AutomaticPullRequest[];
+}
+
+/** Findings from a manual scan and from this one word their titles differently, so they match on file and type. */
+const findingKey = (file: string, type: string): string => `${file}\n${type}`;
+
+/**
+ * What a scan of the default branch does by itself. Every vulnerability in this commit that no finding tracks
+ * yet becomes a finding, and the ones that can be fixed are opened as one pull request per file: all of that
+ * file's fixes in one commit on an aise/fix/ branch made on this commit. Nothing is merged.
+ *
+ * A vulnerability already tracked (open, with a pull request, or dismissed) is not added again. One whose
+ * pull request was merged is no longer tracked, so if it comes back it gets a new finding.
+ */
+export async function openAutomaticPullRequests(opts: {
+  tenantId: string;
+  projectId: string;
+  files: Readonly<Record<string, string>>;
+  repoFullName: string;
+  installationId: string;
+  /** The commit the files were read at; the fixes are made on it. */
+  baseSha: string;
+  baseBranch: string | null;
+  fetcher?: Fetcher;
+}): Promise<AutomaticRemediation> {
+  const { tenantId, projectId } = opts;
+  const detected = detectVulnerabilities(opts.files);
+
+  const existing = await q<{ file: string | null; type: string; status: string; pr_url: string | null }>(
+    'SELECT file, type, status, pr_url FROM findings WHERE tenant_id = $1 AND project_id = $2',
+    [tenantId, projectId]
+  );
+  const merged = new Set(
+    (await q<{ url: string }>(`SELECT url FROM fix_pull_requests WHERE tenant_id = $1 AND project_id = $2 AND state = 'merged'`, [tenantId, projectId])).map((r) => r.url)
+  );
+  const tracked = new Map<string, number>();
+  for (const f of existing) {
+    if (f.status === 'verified_fixed' || (f.pr_url && merged.has(f.pr_url))) continue;
+    const key = findingKey(f.file ?? '', f.type);
+    tracked.set(key, (tracked.get(key) ?? 0) + 1);
+  }
+
+  const seen = new Map<string, number>();
+  const fresh: DetectedFinding[] = [];
+  for (const d of detected) {
+    const key = findingKey(d.file, d.findingType);
+    const n = (seen.get(key) ?? 0) + 1;
+    seen.set(key, n);
+    if (n > (tracked.get(key) ?? 0)) fresh.push(d);
+  }
+
+  const project = await q1<{ delivery_mode: 'git_pr' | 'folder_bundle' }>('SELECT delivery_mode FROM projects WHERE id = $1 AND tenant_id = $2', [projectId, tenantId]);
+  const stack = detectStack(opts.files as Record<string, string>);
+  const rows: any[] = [];
+  for (const d of fresh) {
+    const row = toFindingRow(
+      {
+        type: d.findingType,
+        severity: d.severity,
+        title: d.name,
+        description: d.explanation,
+        file: d.file,
+        line: d.scope.startLine,
+        source: 'sast',
+        needsExtraReview: /auth|password|payment|checkout/i.test(d.file),
+      },
+      { tenantId, projectId, deliveryMode: project?.delivery_mode ?? 'git_pr', stack }
+    );
+    await exec(
+      `INSERT INTO findings (
+        id, tenant_id, project_id, delivery_mode, type, severity, cwe_id, title, description,
+        file, line, endpoint, payload_used, stack_backend, stack_frontend, source, status,
+        pr_url, bundle_id, evidence_urls, needs_extra_review, ai_meta_json, created_at, updated_at
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24)`,
+      [
+        row.id, row.tenant_id, row.project_id, row.delivery_mode, row.type, row.severity, row.cwe_id,
+        row.title, row.description, row.file, row.line, row.endpoint, row.payload_used, row.stack_backend,
+        row.stack_frontend, row.source, row.status, row.pr_url, row.bundle_id, row.evidence_urls,
+        row.needs_extra_review, row.ai_meta_json, row.created_at, row.updated_at,
+      ]
+    );
+    rows.push(row);
+  }
+  if (!rows.length) return { findingsAdded: 0, unfixable: 0, pullRequests: [] };
+
+  const { results, files: fixed } = applyFixes(rows.map(mapFinding), opts.files as Record<string, string>);
+  const byFile = new Map<string, Array<{ fix: FixResult; row: any }>>();
+  for (const fix of results) {
+    if (!fix.applied) continue;
+    const row = rows.find((r) => r.id === fix.findingId);
+    if (!row) continue;
+    byFile.set(fix.filePath, [...(byFile.get(fix.filePath) ?? []), { fix, row }]);
+  }
+  const unfixable = results.filter((r) => !r.applied).length;
+
+  const github = await client(opts.fetcher);
+  const pullRequests: AutomaticPullRequest[] = [];
+  for (const [file, items] of byFile) {
+    const ids = items.map((i) => i.row.id as string);
+    // The random part keeps a later regression from landing on the branch (and pull request) of an earlier one.
+    const branch = `aise/fix/${createHash('sha1').update(`${projectId}:${file}`).digest('hex').slice(0, 12)}-${opts.baseSha.slice(0, 8)}-${nanoid(6)}`;
+    const deliveryId = `auto:${branch}`;
+    const title = `SPECTRA: fix ${ids.length} security finding${ids.length === 1 ? '' : 's'} in ${file}`;
+    const body = [
+      'Opened by SPECTRA Remediate after a scan of the default branch. Review it like any other change; SPECTRA never merges.',
+      '',
+      ...items.map(({ fix, row }) => `- **${row.title}** (${row.type}, ${row.severity}, ${row.cwe_id})${row.line ? ` line ${row.line}` : ''}: ${fix.whatWasWrong} Changed: ${fix.whatWeChanged}`),
+    ].join('\n');
+
+    let opened;
+    try {
+      opened = await github.open({
+        repoFullName: opts.repoFullName,
+        installationId: opts.installationId,
+        baseSha: opts.baseSha,
+        baseBranch: opts.baseBranch,
+        branch,
+        title,
+        body,
+        commitMessage: `${title}\n\nFindings ${ids.join(', ')}.`,
+        files: [{ path: file, content: fixed[file] ?? items[0].fix.fixedContent }],
+      });
+    } catch (error) {
+      pullRequests.push({ file, branch, url: null, number: null, findingIds: ids, reused: false, error: error instanceof Error ? error.message : String(error) });
+      continue;
+    }
+
+    if (!(await pullRequestForDelivery(tenantId, deliveryId))) {
+      const id = nanoid();
+      const now = new Date().toISOString();
+      await exec(
+        `INSERT INTO fix_pull_requests (id, tenant_id, project_id, session_id, delivery_id, finding_id, repo_full_name, number, url, branch, head_sha, base_sha, state, opened_by, opened_at, merged_at, closed_at)
+         VALUES ($1, $2, $3, NULL, $4, NULL, $5, $6, $7, $8, $9, $10, $11, NULL, $12, $13, $14)`,
+        [id, tenantId, projectId, deliveryId, opts.repoFullName, opened.number, opened.url, opened.branch, opened.headSha, opts.baseSha, opened.state, now, opened.mergedAt, opened.closedAt]
+      );
+      await writeAudit({
+        tenantId,
+        actorType: 'system',
+        action: 'remediate.auto_pr_opened',
+        resourceType: 'fix_pull_request',
+        resourceId: id,
+        metadata: { projectId, repo: opts.repoFullName, number: opened.number, file, branch: opened.branch, findingIds: ids },
+      });
+    }
+    await exec(`UPDATE findings SET status = 'pr_opened', pr_url = $1, updated_at = $2 WHERE tenant_id = $3 AND id = ANY($4::text[])`, [
+      opened.url,
+      new Date().toISOString(),
+      tenantId,
+      ids,
+    ]);
+    pullRequests.push({ file, branch: opened.branch, url: opened.url, number: opened.number, findingIds: ids, reused: opened.reused });
+  }
+
+  return { findingsAdded: rows.length, unfixable, pullRequests };
 }
