@@ -21,6 +21,9 @@ type Onboarding = {
 };
 type Installation = { installationId: string; accountLogin: string | null; createdAt: string; suspended: boolean };
 type Repo = { fullName: string; private: boolean; defaultBranch: string; htmlUrl: string; projectId: string | null };
+type Connection = { configured: boolean; connected: boolean; login: string | null };
+type ProjectOption = { id: string; name: string };
+type CreatedRepo = { fullName: string; htmlUrl: string; files: number; installUrl: string | null };
 
 const PENDING_CLAIM = 'aisec_github_pending_claim';
 const ORG_LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
@@ -57,15 +60,24 @@ export default function GithubPage() {
   const [busy, setBusy] = useState('');
   const [msg, setMsg] = useState('');
   const [error, setError] = useState('');
+  const [connection, setConnection] = useState<Connection | null>(null);
+  const [projects, setProjects] = useState<ProjectOption[]>([]);
+  const [newProjectId, setNewProjectId] = useState('');
+  const [newRepoName, setNewRepoName] = useState('');
+  const [created, setCreated] = useState<CreatedRepo | null>(null);
   const claimed = useRef(false);
 
   const refresh = useCallback(async () => {
-    const [onboarding, list] = await Promise.all([
+    const [onboarding, list, account, projectList] = await Promise.all([
       api<Onboarding>('/github/onboarding'),
       api<{ installations: Installation[] }>('/github/installations'),
+      api<Connection>('/github/connection'),
+      api<{ projects: ProjectOption[] }>('/projects'),
     ]);
     setInfo(onboarding);
     setInstallations(list.installations);
+    setConnection(account);
+    setProjects(projectList.projects);
     return list.installations;
   }, []);
 
@@ -86,6 +98,8 @@ export default function GithubPage() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    if (params.get('github') === 'connected') setMsg('GitHub account connected. Create a repository from a project below.');
+    if (params.get('github_error')) setError(`GitHub sign-in did not complete: ${params.get('github_error')}`);
     const code = params.get('code');
     const fromGithub = params.get('installation_id');
     if (!getToken()) {
@@ -149,6 +163,51 @@ export default function GithubPage() {
       form.submit();
     } catch (e: any) {
       setError(e.message);
+      setBusy('');
+    }
+  }
+
+  async function connectGithub() {
+    setError('');
+    setBusy('connect');
+    try {
+      const r = await api<{ url: string }>('/github/connection/start', { method: 'POST', body: JSON.stringify({}) });
+      window.location.href = r.url;
+    } catch (e: any) {
+      setError(e.message);
+      setBusy('');
+    }
+  }
+
+  async function disconnectGithub() {
+    setError('');
+    setCreated(null);
+    try {
+      await api('/github/connection/disconnect', { method: 'POST', body: JSON.stringify({}) });
+      setMsg('GitHub account disconnected.');
+      await refresh();
+    } catch (e: any) {
+      setError(e.message);
+    }
+  }
+
+  async function createRepo(e: FormEvent) {
+    e.preventDefault();
+    setError('');
+    setMsg('');
+    setCreated(null);
+    setBusy('repo');
+    try {
+      const r = await api<{ repo: { fullName: string; htmlUrl: string; files: number }; installUrl: string | null }>('/github/user/repos', {
+        method: 'POST',
+        body: JSON.stringify({ name: newRepoName.trim(), projectId: newProjectId }),
+      });
+      setCreated({ ...r.repo, installUrl: r.installUrl });
+      setMsg(`Created ${r.repo.fullName} as a private repository with ${r.repo.files} files.`);
+      setNewRepoName('');
+    } catch (err: any) {
+      setError(err.message || 'Could not create the repository');
+    } finally {
       setBusy('');
     }
   }
@@ -219,6 +278,76 @@ export default function GithubPage() {
       </div>
       {error && <div className="error" data-testid="github-error">{error}</div>}
       {msg && <div className="muted" data-testid="github-msg">{msg}</div>}
+
+      {connection && (
+        <div className="panel stack-gap" data-testid="github-user">
+          <div className="metric-label">Your GitHub account</div>
+          {!connection.configured && (
+            <p className="muted">
+              GitHub sign-in is not set up on this server yet. Whoever runs SPECTRA needs to add GITHUB_OAUTH_CLIENT_ID and GITHUB_OAUTH_CLIENT_SECRET.
+            </p>
+          )}
+          {connection.configured && !connection.connected && (
+            <>
+              <p className="muted">
+                Sign in with GitHub so SPECTRA can create a private repository on your account and fill it with a project. SPECTRA only uses this to create
+                repositories; it does not merge or push to repositories you did not create here.
+              </p>
+              <button className="btn" type="button" onClick={() => void connectGithub()} disabled={Boolean(busy)} data-testid="github-connect">
+                {busy === 'connect' ? 'Opening GitHub...' : 'Connect GitHub'}
+              </button>
+            </>
+          )}
+          {connection.connected && (
+            <>
+              <div>
+                Signed in as <strong data-testid="github-login">{connection.login}</strong>{' '}
+                <button className="btn btn-small" type="button" onClick={() => void disconnectGithub()} disabled={Boolean(busy)}>
+                  Disconnect
+                </button>
+              </div>
+              <form className="stack-gap" onSubmit={createRepo} data-testid="github-create-repo">
+                <label className="stack-gap">
+                  <span className="muted">Project to put in the new repository (upload its ZIP first if it is not listed)</span>
+                  <select className="input" value={newProjectId} onChange={(e) => setNewProjectId(e.target.value)} required>
+                    <option value="">Choose a project</option>
+                    {projects.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <input
+                  className="input"
+                  value={newRepoName}
+                  onChange={(e) => setNewRepoName(e.target.value)}
+                  placeholder="New repository name, e.g. shop-security"
+                  maxLength={100}
+                  required
+                  data-testid="github-new-repo-name"
+                />
+                <div className="muted">
+                  The repository is private, created on {connection.login}&apos;s account, and gets the project&apos;s files as its first commit.
+                </div>
+                <button className="btn" type="submit" disabled={Boolean(busy) || !newProjectId || !newRepoName.trim()} data-testid="github-create-repo-button">
+                  {busy === 'repo' ? 'Creating repository...' : 'Create repository from project'}
+                </button>
+              </form>
+              {created && (
+                <div className="notice" data-testid="github-created">
+                  Created{' '}
+                  <a href={created.htmlUrl} target="_blank" rel="noreferrer">
+                    {created.fullName}
+                  </a>
+                  . Next: {created.installUrl ? <a href={created.installUrl}>install the GitHub App on it</a> : 'install the GitHub App on it (the install link appears once the App exists)'}
+                  , then pick the repository in step 3 below to download and scan it.
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
 
       {info && !info.configured && info.canCreateApp && (
         <div className="panel stack-gap" data-testid="github-create-app">
