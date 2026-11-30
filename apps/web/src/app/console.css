@@ -390,16 +390,41 @@ body {
 /* A severity mix, as one bar rather than a list of numbers. */
 .mix {
   display: flex;
-  height: 6px;
-  border-radius: 3px;
+  height: 10px;
+  border-radius: 5px;
   overflow: hidden;
   background: rgba(232, 224, 214, 0.06);
   margin: var(--space-3) 0 var(--space-4);
 }
 
-.mix span {
+.mix span,
+.mix a {
   display: block;
   height: 100%;
+}
+
+.mix a:hover {
+  filter: brightness(1.25);
+}
+
+a.counter-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color var(--fast);
+}
+
+a.counter-link:hover {
+  border-color: var(--spectra-border-interactive);
+}
+
+a.mix-row {
+  color: inherit;
+  text-decoration: none;
+}
+
+a.mix-row:hover {
+  color: var(--spectra-amber-hot);
 }
 
 .mix-legend {

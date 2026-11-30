@@ -20,6 +20,9 @@ export function serializeFinding(row: any) {
     bundleId: row.bundle_id,
     evidenceUrls: JSON.parse(row.evidence_urls || '[]'),
     needsExtraReview: Boolean(row.needs_extra_review),
+    decision: row.decision
+      ? { decision: row.decision, reason: row.decision_reason, decidedBy: row.decided_by, decidedAt: row.decided_at }
+      : null,
     ai: parseAiMeta(row.ai_meta_json),
     createdAt: row.created_at,
     updatedAt: row.updated_at,

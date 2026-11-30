@@ -93,7 +93,7 @@ export async function registerSecurityRoutes(app: FastifyInstance) {
   );
 
   app.get('/security/findings', auth, async (req, reply) => {
-    const query = req.query as { projectId?: string; status?: string; severity?: string; kind?: string; limit?: string; bucket?: string; sort?: string };
+    const query = req.query as { projectId?: string; status?: string; severity?: string; lifecycle?: string; kind?: string; limit?: string; bucket?: string; sort?: string };
     const bucket = query.bucket ? query.bucket.split(',').map((b) => b.trim()).filter(Boolean) : undefined;
     if (bucket && !bucket.every((b) => (BUCKET_NAMES as readonly string[]).includes(b))) {
       return reply.code(400).send({ error: `bucket must be a comma-separated list of ${BUCKET_NAMES.join(', ')}` });
@@ -105,6 +105,7 @@ export async function registerSecurityRoutes(app: FastifyInstance) {
       projectId: query.projectId,
       status: query.status ? (query.status.split(',') as FindingStatus[]) : undefined,
       severity: query.severity ? query.severity.split(',') : undefined,
+      lifecycle: query.lifecycle ? query.lifecycle.split(',').map((s) => s.trim()).filter(Boolean) : undefined,
       kind: query.kind,
       limit: Number(query.limit) || 200,
       bucket: bucket as BucketName[] | undefined,

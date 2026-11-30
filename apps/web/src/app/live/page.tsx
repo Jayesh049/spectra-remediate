@@ -235,21 +235,28 @@ function LiveInner() {
   const counters = useMemo(() => {
     const s = summary;
     const sev = (k: string) => s?.bySeverity?.[k] ?? 0;
+    // Each counter opens the findings it counts, with the same states the summary sums.
+    const findingsHref = (filters: Record<string, string>) => {
+      const params = new URLSearchParams(filters);
+      if (projectId) params.set('projectId', projectId);
+      return `/security?${params}`;
+    };
+    const open = 'open,confirmed';
     return [
-      { key: 'requests', label: 'Requests analyzed', value: s?.requestsAnalyzed ?? 0, note: `${s?.testRequests ?? 0} your own test send${(s?.testRequests ?? 0) === 1 ? '' : 's'} · ${s?.proxies ?? 0} observer${(s?.proxies ?? 0) === 1 ? '' : 's'} running` },
-      { key: 'endpoints', label: 'Endpoints discovered', value: s?.endpoints ?? 0, note: `${s?.anonymousEndpoints ?? 0} anonymous` },
-      { key: 'parameters', label: 'Parameters discovered', value: s?.parameters ?? 0, note: 'names and kinds, never values' },
-      { key: 'potential', label: 'Potential findings', value: s?.potential ?? 0, note: 'observed, analyzed or with evidence' },
-      { key: 'verified', label: 'Verified findings', value: s?.verified ?? 0, note: `${s?.manualVerificationRequired ?? 0} need a person` },
-      { key: 'critical', label: 'Critical', value: sev('critical'), sev: 'critical' },
-      { key: 'high', label: 'High', value: sev('high'), sev: 'high' },
-      { key: 'medium', label: 'Medium', value: sev('medium'), sev: 'medium' },
-      { key: 'low', label: 'Low', value: sev('low'), sev: 'low' },
-      { key: 'info', label: 'Info', value: sev('info'), sev: 'info' },
-      { key: 'fixed', label: 'Fixed', value: (s?.fixed ?? 0) + (s?.resolved ?? 0), note: `${s?.resolved ?? 0} resolved, ${s?.fixed ?? 0} awaiting re-check` },
-      { key: 'reopened', label: 'Reopened', value: s?.reopened ?? 0, note: 'came back after a fix' },
+      { key: 'requests', label: 'Requests analyzed', value: s?.requestsAnalyzed ?? 0, note: `${s?.testRequests ?? 0} your own test send${(s?.testRequests ?? 0) === 1 ? '' : 's'} · ${s?.proxies ?? 0} observer${(s?.proxies ?? 0) === 1 ? '' : 's'} running`, href: '/surface' },
+      { key: 'endpoints', label: 'Endpoints discovered', value: s?.endpoints ?? 0, note: `${s?.anonymousEndpoints ?? 0} anonymous`, href: '/surface' },
+      { key: 'parameters', label: 'Parameters discovered', value: s?.parameters ?? 0, note: 'names and kinds, never values', href: '/surface' },
+      { key: 'potential', label: 'Potential findings', value: s?.potential ?? 0, note: 'observed, analyzed or with evidence', href: findingsHref({ lifecycle: 'observed,potential,analyzed,evidence_collected' }) },
+      { key: 'verified', label: 'Verified findings', value: s?.verified ?? 0, note: `${s?.manualVerificationRequired ?? 0} need a person`, href: findingsHref({ lifecycle: 'safely_confirmed,verified,risk_assessed,remediation_generated' }) },
+      { key: 'critical', label: 'Critical', value: sev('critical'), sev: 'critical', href: findingsHref({ severity: 'critical', status: open }) },
+      { key: 'high', label: 'High', value: sev('high'), sev: 'high', href: findingsHref({ severity: 'high', status: open }) },
+      { key: 'medium', label: 'Medium', value: sev('medium'), sev: 'medium', href: findingsHref({ severity: 'medium', status: open }) },
+      { key: 'low', label: 'Low', value: sev('low'), sev: 'low', href: findingsHref({ severity: 'low', status: open }) },
+      { key: 'info', label: 'Info', value: sev('info'), sev: 'info', href: findingsHref({ severity: 'info', status: open }) },
+      { key: 'fixed', label: 'Fixed', value: (s?.fixed ?? 0) + (s?.resolved ?? 0), note: `${s?.resolved ?? 0} resolved, ${s?.fixed ?? 0} awaiting re-check`, href: findingsHref({ lifecycle: 'fixed,rechecked,resolved' }) },
+      { key: 'reopened', label: 'Reopened', value: s?.reopened ?? 0, note: 'came back after a fix', href: findingsHref({ lifecycle: 'reopened' }) },
     ];
-  }, [summary]);
+  }, [summary, projectId]);
 
   return (
     <div className="stack-gap">
@@ -285,7 +292,7 @@ function LiveInner() {
 
       <div className="grid grid-4 counters" data-testid="live-counters">
         {counters.map((c) => (
-          <div className="panel counter" key={c.key} data-counter={c.key}>
+          <Link className="panel counter counter-link" key={c.key} data-counter={c.key} href={c.href} title={`Open: ${c.label.toLowerCase()}`}>
             <div className="metric-label">
               {c.sev ? <span className={`sev sev-${c.sev}`}>{c.label}</span> : c.label}
             </div>
@@ -293,7 +300,7 @@ function LiveInner() {
               {summary ? c.value : <span className="skeleton" style={{ width: 40, height: 28, display: 'inline-block' }} />}
             </div>
             {c.note && <div className="metric-note">{c.note}</div>}
-          </div>
+          </Link>
         ))}
       </div>
 
