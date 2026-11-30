@@ -668,6 +668,8 @@ export interface FindingQuery {
   projectId?: string;
   status?: FindingStatus | FindingStatus[];
   severity?: string | string[];
+  /** Lifecycle states, as the live counters group them. */
+  lifecycle?: string[];
   kind?: string;
   scanId?: string;
   limit?: number;
@@ -691,6 +693,7 @@ export async function listFindings(tenantId: string, query: FindingQuery = {}): 
   if (query.kind) add('f.kind = $?', query.kind);
   if (query.status) add('f.status = ANY($?::text[])', Array.isArray(query.status) ? query.status : [query.status]);
   if (query.severity) add('f.severity = ANY($?::text[])', Array.isArray(query.severity) ? query.severity : [query.severity]);
+  if (query.lifecycle?.length) add('f.lifecycle_state = ANY($?::text[])', query.lifecycle);
   if (query.scanId) add('f.last_seen_scan = $?', query.scanId);
   if (query.bucket?.length) add('r.bucket = ANY($?::text[])', query.bucket);
 

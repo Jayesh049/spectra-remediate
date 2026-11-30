@@ -5,12 +5,20 @@ import { ingestZipFile, removeTree, uploadStagingDir } from '../services/ingest'
 import { UnsafeArchiveError } from '../services/scan/limits';
 import { receiveUpload, uploadCapacity, UploadRefused } from '../services/uploadIntake';
 import { exec, q, q1, getArtifactsDir } from '../db/client';
-import { writeAudit, listAudit, listAuditExport } from '../services/audit';
+import { writeAudit, listAuditExport, searchAudit } from '../services/audit';
 import { detectStack, walkFiles } from '../services/stack';
 import { runSastScan, runDastHints, toFindingRow } from '../services/scanner';
 import { buildCodebaseReview } from '../services/review';
 import { createAiTriagePhaseReviewer, runFindingTriage } from '../services/ai/triagePhase';
-import { createFixBundle, createPrDescriptors } from '../services/remediate';
+import { createFixBundle, createPrDescriptors, openFindingPullRequest } from '../services/remediate';
+import { decideFinding, reopenFinding } from '../services/findingDecisions';
+import { WorkflowError } from '../services/remediation/errors';
+
+/** A refusal with its own status and words; anything else is a plain 400 as before. */
+function sendFindingError(reply: FastifyReply, e: unknown) {
+  if (e instanceof WorkflowError) return reply.code(e.status).send({ error: e.message, code: e.code });
+  return reply.code(400).send({ error: e instanceof Error ? e.message : String(e) });
+}
 import { createVariantBundles, runLocalVariantVerify } from '../services/variantBundles';
 import { runVerification } from '../services/verify';
 import { DEFAULT_PHASE_REVIEWERS } from '../services/review/phases';
@@ -413,7 +421,7 @@ export async function registerRoutes(app: FastifyInstance) {
   });
 
   app.get('/findings', { preHandler: [app.authenticate] }, async (req) => {
-    const filter = req.query as { projectId?: string; status?: string };
+    const filter = req.query as { projectId?: string; status?: string; severity?: string };
     let sql = `SELECT * FROM findings WHERE tenant_id = $1`;
     const params: any[] = [req.user.tenantId];
     if (filter.projectId) {
@@ -421,8 +429,12 @@ export async function registerRoutes(app: FastifyInstance) {
       sql += ` AND project_id = $${params.length}`;
     }
     if (filter.status) {
-      params.push(filter.status);
-      sql += ` AND status = $${params.length}`;
+      params.push(filter.status.split(',').map((s) => s.trim()).filter(Boolean));
+      sql += ` AND status = ANY($${params.length}::text[])`;
+    }
+    if (filter.severity) {
+      params.push(filter.severity.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean));
+      sql += ` AND severity = ANY($${params.length}::text[])`;
     }
     sql += ` ORDER BY created_at DESC`;
     const rows = await q(sql, params);
@@ -457,7 +469,7 @@ export async function registerRoutes(app: FastifyInstance) {
       const row = await q1(`SELECT * FROM fix_bundles WHERE id = $1`, [result.bundleId]);
       return { bundle: serializeBundle(row) };
     } catch (e: any) {
-      return reply.code(400).send({ error: e.message });
+      return sendFindingError(reply, e);
     }
   });
 
@@ -552,17 +564,40 @@ export async function registerRoutes(app: FastifyInstance) {
         projectId: id,
         findingIds: body.findingIds,
       });
-      await writeAudit({
-        tenantId: req.user.tenantId,
-        actorUserId: req.user.id,
-        action: 'prs.opened',
-        resourceType: 'project',
-        resourceId: id,
-        metadata: { count: prs.length },
-      });
       return { prs };
     } catch (e: any) {
-      return reply.code(400).send({ error: e.message });
+      return sendFindingError(reply, e);
+    }
+  });
+
+  // One finding as a pull request: a real one for a project connected from GitHub, the descriptor otherwise.
+  app.post('/findings/:id/pull-request', { preHandler: [app.authenticate, app.authorize('remediation.run')] }, async (req, reply) => {
+    const { id } = req.params as { id: string };
+    try {
+      const result = await openFindingPullRequest(req.user.tenantId, req.user.id, id);
+      return reply.code(result.mode === 'pull_request' && !result.reused ? 201 : 200).send(result);
+    } catch (e: any) {
+      return sendFindingError(reply, e);
+    }
+  });
+
+  app.post('/findings/:id/decision', { preHandler: [app.authenticate, app.authorize('finding.write')] }, async (req, reply) => {
+    const { id } = req.params as { id: string };
+    try {
+      const row = await decideFinding(req.user.tenantId, req.user.id, id, (req.body ?? {}) as { decision?: unknown; reason?: unknown });
+      return { finding: serializeFinding(row) };
+    } catch (e: any) {
+      return sendFindingError(reply, e);
+    }
+  });
+
+  app.post('/findings/:id/reopen', { preHandler: [app.authenticate, app.authorize('finding.write')] }, async (req, reply) => {
+    const { id } = req.params as { id: string };
+    try {
+      const row = await reopenFinding(req.user.tenantId, req.user.id, id, (req.body ?? {}) as { reason?: unknown });
+      return { finding: serializeFinding(row) };
+    } catch (e: any) {
+      return sendFindingError(reply, e);
     }
   });
 
@@ -794,8 +829,24 @@ export async function registerRoutes(app: FastifyInstance) {
   });
 
   // The audit log is for roles with audit.read (owner, admin, security analyst), as the roles matrix says.
-  app.get('/audit', { preHandler: [app.authenticate, app.authorize('audit.read')] }, async (req) => {
-    return { events: await listAudit(req.user.tenantId) };
+  app.get('/audit', { preHandler: [app.authenticate, app.authorize('audit.read')] }, async (req, reply) => {
+    const query = req.query as Record<string, string | undefined>;
+    for (const key of ['from', 'to'] as const) {
+      if (query[key] && Number.isNaN(Date.parse(query[key]!))) return reply.code(400).send({ error: `${key} must be a date` });
+    }
+    if (query.sort && query.sort !== 'asc' && query.sort !== 'desc') return reply.code(400).send({ error: 'sort must be asc or desc' });
+    const number = (v: string | undefined) => (v !== undefined && /^\d+$/.test(v) ? Number(v) : undefined);
+    return searchAudit(req.user.tenantId, {
+      q: query.q?.slice(0, 200),
+      action: query.action || undefined,
+      resourceType: query.resourceType || undefined,
+      actor: query.actor || undefined,
+      from: query.from || undefined,
+      to: query.to || undefined,
+      sort: query.sort as 'asc' | 'desc' | undefined,
+      limit: number(query.limit),
+      offset: number(query.offset),
+    });
   });
 
   app.get('/audit/export', { preHandler: [app.authenticate, app.authorize('audit.read')] }, async (req, reply) => {

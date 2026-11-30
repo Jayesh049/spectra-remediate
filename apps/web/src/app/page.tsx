@@ -35,23 +35,29 @@ const SEVERITY_COLOUR: Record<string, string> = {
   info: 'var(--sev-info)',
 };
 
-/** One bar for the mix, one row per severity under it. */
-function SeverityMix({ counts }: { counts: Record<string, number> }) {
+/** One bar for the mix, one row per severity under it. Each part opens the findings of that severity. */
+function SeverityMix({ counts, href }: { counts: Record<string, number>; href: (severity: string) => string }) {
   const total = SEVERITIES.reduce((sum, s) => sum + (counts[s] ?? 0), 0);
   return (
     <>
-      <div className="mix" role="img" aria-label={SEVERITIES.map((s) => `${counts[s] ?? 0} ${s}`).join(', ')}>
+      <div className="mix" aria-label={SEVERITIES.map((s) => `${counts[s] ?? 0} ${s}`).join(', ')}>
         {total > 0 &&
           SEVERITIES.filter((s) => counts[s]).map((s) => (
-            <span key={s} style={{ width: `${((counts[s] ?? 0) / total) * 100}%`, background: SEVERITY_COLOUR[s] }} />
+            <Link
+              key={s}
+              href={href(s)}
+              title={`${counts[s]} ${s}: open them`}
+              aria-label={`${counts[s]} ${s} findings`}
+              style={{ width: `${((counts[s] ?? 0) / total) * 100}%`, background: SEVERITY_COLOUR[s], display: 'block' }}
+            />
           ))}
       </div>
       <div className="mix-legend">
         {SEVERITIES.map((s) => (
-          <div className="mix-row" key={s}>
+          <Link className="mix-row" key={s} href={href(s)} data-testid={`mix-${s}`}>
             <span className={`sev sev-${s}`}>{s}</span>
             <span className="mono">{counts[s] ?? 0}</span>
-          </div>
+          </Link>
         ))}
       </div>
     </>
@@ -163,7 +169,7 @@ export default function PosturePage() {
           {security === undefined ? (
             <div className="skeleton" style={{ width: '60%', height: 20 }} aria-busy="true" />
           ) : security ? (
-            <SeverityMix counts={security.counts.bySeverity} />
+            <SeverityMix counts={security.counts.bySeverity} href={(s) => `/security?severity=${s}`} />
           ) : (
             <p className="muted">No scan results yet. Scan a project from the Security page.</p>
           )}
@@ -176,7 +182,7 @@ export default function PosturePage() {
               details
             </Link>
           </div>
-          <SeverityMix counts={workflowCounts} />
+          <SeverityMix counts={workflowCounts} href={(s) => `/findings?severity=${s}`} />
         </section>
       </div>
 

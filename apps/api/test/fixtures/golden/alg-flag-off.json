@@ -103,6 +103,7 @@
           "rationale": "Known high-value class nosqli"
         },
         "cweId": "CWE-943",
+        "decision": null,
         "deliveryMode": "folder_bundle",
         "description": "Pattern matched in server.js. Untrusted input may reach the data layer.",
         "endpoint": null,
@@ -131,6 +132,7 @@
           "rationale": "Known high-value class nosqli"
         },
         "cweId": "CWE-943",
+        "decision": null,
         "deliveryMode": "folder_bundle",
         "description": "Pattern matched in server.js. Untrusted input may reach the data layer.",
         "endpoint": null,
@@ -159,6 +161,7 @@
           "rationale": "Known high-value class nosqli"
         },
         "cweId": "CWE-943",
+        "decision": null,
         "deliveryMode": "folder_bundle",
         "description": "Pattern matched in server.js. Untrusted input may reach the data layer.",
         "endpoint": null,
@@ -187,6 +190,7 @@
           "rationale": "Known high-value class xss"
         },
         "cweId": "CWE-79",
+        "decision": null,
         "deliveryMode": "folder_bundle",
         "description": "Untrusted HTML rendering detected in src/Comment.jsx.",
         "endpoint": null,

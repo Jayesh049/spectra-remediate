@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import type { StepKey } from '@/components/remediation/StepIndicator';
 import { getToken } from '@/lib/api';
 import { downloadAuthed } from '@/lib/download';
+import { recall, remember, rememberView } from '@/lib/resume';
 import { uploadLabel } from '@/lib/uploads';
 import {
   remediationApi,
@@ -63,10 +64,18 @@ function followProgress(progressId: string, onUpdate: (progress: AnalysisProgres
   };
 }
 
-/** Keeps the session in the URL so a refresh returns to the same place. */
+/**
+ * Keeps the session in the URL so a refresh returns to the same place, and remembers it so opening
+ * Remediate from the sidebar after visiting another page does too.
+ */
 function rememberSession(sessionId: string | null) {
   window.history.replaceState(null, '', sessionId ? `/remediate?session=${encodeURIComponent(sessionId)}` : '/remediate');
+  remember(LAST_SESSION, sessionId);
+  if (!sessionId) rememberView(REVIEW_VIEW, null);
 }
+
+const LAST_SESSION = 'remediate.session';
+export const REVIEW_VIEW = 'remediate.view';
 
 /**
  * Application hook for the six-stage remediation workflow: state and HTTP.
@@ -110,11 +119,23 @@ export function useRemediationWorkflow() {
       return;
     }
     refreshProjects();
-    const sessionId = new URLSearchParams(window.location.search).get('session');
+    const fromUrl = new URLSearchParams(window.location.search).get('session');
+    const sessionId = fromUrl || recall(LAST_SESSION);
     if (!sessionId) return;
     void run(BUSY.load, async () => {
-      const loaded = await remediationApi.getSession(sessionId);
+      let loaded: SessionView;
+      try {
+        loaded = await remediationApi.getSession(sessionId);
+      } catch (err) {
+        // A remembered session that is gone (deleted, or freed) is forgotten quietly; one in the URL says why.
+        if (!fromUrl) {
+          rememberSession(null);
+          return;
+        }
+        throw err;
+      }
       setSession(loaded);
+      rememberSession(loaded.id);
       if (loaded.stage === 'proposed' || loaded.stage === 'delivered') {
         setChangeSet(await remediationApi.getChanges(loaded.id));
       }

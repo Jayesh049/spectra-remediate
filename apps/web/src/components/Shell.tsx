@@ -11,6 +11,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { api, getToken, setToken } from '@/lib/api';
 import { forgetAllSecrets } from '@/lib/apiClientApi';
+import { forgetAllPlaces } from '@/lib/resume';
 
 const NAV: Array<{ group: string; links: Array<{ href: string; label: string }> }> = [
   {
@@ -108,6 +109,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             type="button"
             className="ghost-btn btn-small"
             onClick={() => {
+              forgetAllPlaces();
               setToken(null);
               // Secret variable values typed in the API client never outlive the sign-in they were typed in.
               forgetAllSecrets();

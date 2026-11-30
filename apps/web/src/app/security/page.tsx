@@ -42,6 +42,13 @@ import { ChecksPanel } from '@/components/security/ChecksPanel';
 import { SanitizersPanel } from '@/components/security/SanitizersPanel';
 import { BucketPill } from '@/components/security/RiskPanel';
 
+const DEFAULT_STATUS = 'open,confirmed';
+const ALL_STATUSES = 'open,confirmed,false_positive,accepted_risk,fixed';
+
+function listParam(value: string | null): string[] {
+  return (value || '').split(',').map((s) => s.trim()).filter(Boolean);
+}
+
 const STATUS_FILTERS = [
   { value: 'open,confirmed', label: 'Needs a decision' },
   { value: 'open', label: 'Open' },
@@ -68,10 +75,14 @@ function SecurityInner() {
   const [reachEnabled, setReachEnabled] = useState<boolean | undefined>(undefined);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(true);
-  const [severity, setSeverity] = useState<string[]>([]);
-  const [kind, setKind] = useState('');
-  const [status, setStatus] = useState('open,confirmed');
-  const [bucket, setBucket] = useState<BucketName[]>([]);
+  // The filters start from the address, so a bar or counter elsewhere can link straight to its findings.
+  const [severity, setSeverity] = useState<string[]>(() => listParam(search.get('severity')).filter((s) => (SEVERITIES as readonly string[]).includes(s)));
+  const [kind, setKind] = useState(() => search.get('kind') || '');
+  const [lifecycle, setLifecycle] = useState(() => search.get('lifecycle') || '');
+  const [status, setStatus] = useState(() => search.get('status') || (search.get('lifecycle') ? ALL_STATUSES : DEFAULT_STATUS));
+  const [bucket, setBucket] = useState<BucketName[]>(() =>
+    listParam(search.get('bucket')).filter((b): b is BucketName => (BUCKETS as readonly string[]).includes(b))
+  );
   const [selected, setSelected] = useState<Finding | null>(null);
   const [criticalityNotice, setCriticalityNotice] = useState('');
   const [savingCriticality, setSavingCriticality] = useState(false);
@@ -80,8 +91,20 @@ function SecurityInner() {
   const [scanning, setScanning] = useState(false);
   const [scanNotice, setScanNotice] = useState('');
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const put = (key: string, value: string) => (value ? params.set(key, value) : params.delete(key));
+    put('severity', severity.join(','));
+    put('kind', kind);
+    put('status', status === DEFAULT_STATUS ? '' : status);
+    put('bucket', bucket.join(','));
+    put('lifecycle', lifecycle);
+    const next = params.toString();
+    if (next !== window.location.search.replace(/^\?/, '')) window.history.replaceState(null, '', `/security${next ? `?${next}` : ''}`);
+  }, [severity, kind, status, bucket, lifecycle]);
+
   const setProject = (id: string) => {
-    const params = new URLSearchParams(search.toString());
+    const params = new URLSearchParams(window.location.search);
     if (id) params.set('projectId', id);
     else params.delete('projectId');
     setScanNotice('');
@@ -95,6 +118,7 @@ function SecurityInner() {
     if (severity.length) params.set('severity', severity.join(','));
     if (kind) params.set('kind', kind);
     if (bucket.length) params.set('bucket', bucket.join(','));
+    if (lifecycle) params.set('lifecycle', lifecycle);
     // Phase 2: bucket first, then score; findings not scored yet come last.
     params.set('sort', 'risk');
 
@@ -107,7 +131,7 @@ function SecurityInner() {
       })
       .catch((e) => setError(e.message))
       .finally(() => setBusy(false));
-  }, [projectId, status, severity, kind, bucket]);
+  }, [projectId, status, severity, kind, bucket, lifecycle]);
 
   const loadProjects = useCallback(() => {
     api<{ projects: Project[] }>('/projects')
@@ -292,6 +316,7 @@ function SecurityInner() {
           <label className="filter-field">
             <span>Status</span>
             <select value={status} onChange={(e) => setStatus(e.target.value)}>
+              {!STATUS_FILTERS.some((s) => s.value === status) && <option value={status}>{status.split(',').map((s) => STATUS_LABEL[s as keyof typeof STATUS_LABEL] ?? s).join(', ')}</option>}
               {STATUS_FILTERS.map((s) => (
                 <option key={s.value} value={s.value}>
                   {s.label}
@@ -339,6 +364,12 @@ function SecurityInner() {
               );
             })}
           </div>
+
+          {lifecycle && (
+            <button type="button" className="chip chip-on" onClick={() => setLifecycle('')} title="Clear this filter" data-testid="lifecycle-filter">
+              Lifecycle: {listParam(lifecycle).map((s) => s.replace(/_/g, ' ')).join(', ')} ×
+            </button>
+          )}
 
           <button type="button" className="btn btn-small" onClick={load} disabled={busy} style={{ marginLeft: 'auto' }}>
             {busy ? 'Loading' : 'Refresh'}

@@ -20,8 +20,10 @@ import { ProjectWorkspace } from './workspace';
 export interface FixPullRequestView {
   id: string;
   projectId: string;
-  sessionId: string;
+  /** Null for a pull request opened from one finding rather than a delivery. */
+  sessionId: string | null;
   deliveryId: string;
+  findingId: string | null;
   repoFullName: string;
   number: number;
   url: string;
@@ -35,8 +37,9 @@ export interface FixPullRequestView {
 interface Row {
   id: string;
   project_id: string;
-  session_id: string;
+  session_id: string | null;
   delivery_id: string;
+  finding_id: string | null;
   repo_full_name: string;
   number: number;
   url: string;
@@ -47,7 +50,7 @@ interface Row {
   closed_at: string | null;
 }
 
-const COLUMNS = 'id, project_id, session_id, delivery_id, repo_full_name, number, url, branch, state, opened_at, merged_at, closed_at';
+const COLUMNS = 'id, project_id, session_id, delivery_id, finding_id, repo_full_name, number, url, branch, state, opened_at, merged_at, closed_at';
 
 function view(r: Row): FixPullRequestView {
   return {
@@ -55,6 +58,7 @@ function view(r: Row): FixPullRequestView {
     projectId: r.project_id,
     sessionId: r.session_id,
     deliveryId: r.delivery_id,
+    findingId: r.finding_id,
     repoFullName: r.repo_full_name,
     number: Number(r.number),
     url: r.url,
@@ -66,7 +70,7 @@ function view(r: Row): FixPullRequestView {
   };
 }
 
-function asWorkflowError(error: unknown): never {
+export function asWorkflowError(error: unknown): never {
   if (error instanceof WorkflowError) throw error;
   if (error instanceof GithubFetchError) {
     const status = error.status === null ? 400 : error.status === 401 || error.status === 403 ? 403 : 502;
@@ -75,7 +79,7 @@ function asWorkflowError(error: unknown): never {
   throw error;
 }
 
-async function client(fetcher?: Fetcher): Promise<GitHubPrClient> {
+export async function client(fetcher?: Fetcher): Promise<GitHubPrClient> {
   const app = await resolveAppCredentials();
   if (!app) throw new WorkflowError(400, 'GITHUB_NOT_CONFIGURED', NOT_CONFIGURED);
   return new GitHubPrClient(app, fetcher);
