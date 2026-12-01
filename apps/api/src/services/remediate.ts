@@ -41,9 +41,17 @@ const REASON_TEXT: Record<string, string> = {
  * failed verification) can be fixed again; only one that is dismissed or verified fixed cannot. Asked for
  * nothing in particular, the open ones, as before.
  */
+/**
+ * In file and line order. When several findings in one file are fixed by one change, the first one
+ * fixed is the one the change is credited to; read without an ORDER BY, that was whichever row the
+ * database returned first, so the same scan could credit a different line from one run to the next
+ * (1 Dec 2026).
+ */
+const FIX_ORDER = `ORDER BY file NULLS LAST, line NULLS LAST, type, id`;
+
 async function findingsToFix(tenantId: string, projectId: string, findingIds: string[] | undefined, openStatuses: string[]): Promise<any[]> {
   if (findingIds?.length) {
-    const rows = (await q(`SELECT * FROM findings WHERE project_id = $1 AND tenant_id = $2 AND id = ANY($3::text[])`, [projectId, tenantId, findingIds])) as any[];
+    const rows = (await q(`SELECT * FROM findings WHERE project_id = $1 AND tenant_id = $2 AND id = ANY($3::text[]) ${FIX_ORDER}`, [projectId, tenantId, findingIds])) as any[];
     if (!rows.length) throw new WorkflowError(404, 'FINDING_NOT_FOUND', 'Finding not found in this project');
     const fixable = rows.filter((f) => !NOT_FIXABLE.includes(f.status));
     if (!fixable.length) {
@@ -53,7 +61,7 @@ async function findingsToFix(tenantId: string, projectId: string, findingIds: st
     }
     return fixable;
   }
-  return (await q(`SELECT * FROM findings WHERE project_id = $1 AND tenant_id = $2 AND status = ANY($3::text[])`, [projectId, tenantId, openStatuses])) as any[];
+  return (await q(`SELECT * FROM findings WHERE project_id = $1 AND tenant_id = $2 AND status = ANY($3::text[]) ${FIX_ORDER}`, [projectId, tenantId, openStatuses])) as any[];
 }
 
 function nothingApplied(results: Array<{ applied: boolean; reason?: string; filePath: string }>): WorkflowError {
@@ -463,10 +471,71 @@ export async function openAutomaticPullRequests(opts: {
   }
   const unfixable = results.filter((r) => !r.applied).length;
 
+  const openPrs = await q<{
+    delivery_id: string;
+    number: number;
+    url: string;
+    branch: string;
+  }>(
+    `SELECT delivery_id, number, url, branch
+       FROM fix_pull_requests
+      WHERE tenant_id = $1 AND project_id = $2 AND state = 'open'
+      ORDER BY opened_at DESC`,
+    [tenantId, projectId]
+  );
+  const openPrByUrl = new Map(openPrs.map((p) => [p.url, p]));
+  const openPrByFile = new Map<string, { delivery_id: string; number: number; url: string; branch: string }>();
+  for (const f of existing) {
+    if (f.file && f.pr_url && openPrByUrl.has(f.pr_url) && !openPrByFile.has(f.file)) {
+      openPrByFile.set(f.file, openPrByUrl.get(f.pr_url)!);
+    }
+  }
+  const bundleDeliveryIds = openPrs
+    .map((p) => p.delivery_id)
+    .filter((d) => d && !d.startsWith('auto:') && !d.startsWith('finding:'));
+  if (bundleDeliveryIds.length) {
+    const bundles = await q<{ id: string; files_changed_json: string }>(
+      `SELECT id, files_changed_json FROM fix_bundles WHERE tenant_id = $1 AND project_id = $2 AND id = ANY($3::text[])`,
+      [tenantId, projectId, bundleDeliveryIds]
+    );
+    const openPrByDelivery = new Map(openPrs.map((p) => [p.delivery_id, p]));
+    for (const b of bundles) {
+      const pr = openPrByDelivery.get(b.id);
+      if (!pr) continue;
+      try {
+        const changed = JSON.parse(b.files_changed_json) as Array<{ path?: string }>;
+        for (const item of changed) {
+          if (item.path && !openPrByFile.has(item.path)) openPrByFile.set(item.path, pr);
+        }
+      } catch {
+        // ignore malformed json
+      }
+    }
+  }
+  const fileOpenPr = (file: string) => {
+    const mapped = openPrByFile.get(file);
+    if (mapped) return mapped;
+    const prefix = `aise/fix/${createHash('sha1').update(`${projectId}:${file}`).digest('hex').slice(0, 12)}-`;
+    return openPrs.find((p) => p.branch.startsWith(prefix)) ?? null;
+  };
+
   const github = await client(opts.fetcher);
   const pullRequests: AutomaticPullRequest[] = [];
   for (const [file, items] of byFile) {
     const ids = items.map((i) => i.row.id as string);
+    const existingOpen = fileOpenPr(file);
+    if (existingOpen) {
+      pullRequests.push({
+        file,
+        branch: existingOpen.branch,
+        url: existingOpen.url,
+        number: Number(existingOpen.number),
+        findingIds: ids,
+        reused: true,
+      });
+      continue;
+    }
+
     // The random part keeps a later regression from landing on the branch (and pull request) of an earlier one.
     const branch = `aise/fix/${createHash('sha1').update(`${projectId}:${file}`).digest('hex').slice(0, 12)}-${opts.baseSha.slice(0, 8)}-${nanoid(6)}`;
     const deliveryId = `auto:${branch}`;

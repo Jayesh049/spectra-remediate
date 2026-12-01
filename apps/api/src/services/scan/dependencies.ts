@@ -561,38 +561,143 @@ export function noLockfileFindings(manifests: readonly string[]) {
   }));
 }
 
+export interface SbomVulnerabilityInput {
+  id: string;
+  sourceName?: string;
+  aliases?: readonly string[];
+  severity?: 'critical' | 'high' | 'medium' | 'low' | 'info' | 'none' | 'unknown';
+  cvss?: number | null;
+  cwes?: readonly number[];
+  description?: string;
+  recommendation?: string;
+  advisoryUrls?: readonly string[];
+  packageName?: string;
+  packageVersion?: string;
+  ecosystem?: string;
+  manifest?: string;
+  purl?: string;
+  status?: 'open' | 'confirmed' | 'false_positive' | 'accepted_risk' | 'fixed';
+}
+
 export interface SbomOptions {
   projectName: string;
   projectVersion?: string;
   serialNumber?: string;
   timestamp?: string;
+  vulnerabilities?: readonly SbomVulnerabilityInput[];
 }
 
-/** A CycloneDX 1.5 bill of materials, which is the format most tools and customers accept. */
+function analysisFromStatus(status: SbomVulnerabilityInput['status']): Record<string, unknown> | undefined {
+  if (status === 'fixed') return { state: 'resolved' };
+  if (status === 'false_positive') return { state: 'false_positive' };
+  if (status === 'accepted_risk') return { state: 'not_affected', response: ['will_not_fix'] };
+  return undefined;
+}
+
+/** A CycloneDX 1.5 bill of materials with optional linked `vulnerabilities`, which is the format most tools and customers accept. */
 export function toCycloneDx(dependencies: readonly Dependency[], options: SbomOptions): Record<string, unknown> {
-  return {
+  const seenRefs = new Set<string>();
+  const componentRecords = dependencies.map((d, index) => {
+    let bomRef = d.purl || `pkg:${d.ecosystem.toLowerCase()}/${d.name}@${d.version}`;
+    if (bomRef.startsWith('urn:cdx:')) bomRef = `pkg:${d.ecosystem.toLowerCase()}/${d.name}@${d.version}`;
+    if (seenRefs.has(bomRef)) bomRef = `${bomRef}#${d.manifest}`;
+    if (seenRefs.has(bomRef)) bomRef = `${bomRef}#${index}`;
+    seenRefs.add(bomRef);
+    return {
+      dep: d,
+      bomRef,
+      component: {
+        type: 'library',
+        'bom-ref': bomRef,
+        name: d.name,
+        version: d.version,
+        purl: d.purl,
+        scope: d.direct ? 'required' : 'optional',
+        ...(d.licence ? { licenses: [{ license: { id: d.licence } }] } : {}),
+        properties: [{ name: 'aise:manifest', value: d.manifest }],
+      },
+    };
+  });
+
+  const bom: Record<string, unknown> = {
+    $schema: 'http://cyclonedx.org/schema/bom-1.5.schema.json',
     bomFormat: 'CycloneDX',
     specVersion: '1.5',
     serialNumber: options.serialNumber ?? `urn:uuid:${crypto.randomUUID()}`,
     version: 1,
     metadata: {
       timestamp: options.timestamp ?? new Date().toISOString(),
-      tools: [{ vendor: 'AI Security', name: 'spectra-scanner', version: '1.0.0' }],
+      tools: {
+        components: [{ type: 'application', name: 'spectra-scanner', version: '1.0.0', author: 'AI Security' }],
+      },
       component: {
         type: 'application',
         name: options.projectName,
         version: options.projectVersion ?? '0.0.0',
       },
     },
-    components: dependencies.map((d) => ({
-      type: 'library',
-      'bom-ref': d.purl,
-      name: d.name,
-      version: d.version,
-      purl: d.purl,
-      scope: d.direct ? 'required' : 'optional',
-      ...(d.licence ? { licenses: [{ license: { id: d.licence } }] } : {}),
-      properties: [{ name: 'aise:manifest', value: d.manifest }],
-    })),
+    components: componentRecords.map((r) => r.component),
   };
+
+  if (options.vulnerabilities !== undefined) {
+    const dedup = new Set<string>();
+    const vulnerabilities: Array<Record<string, unknown>> = [];
+
+    for (const v of options.vulnerabilities) {
+      const matched = componentRecords.filter(({ dep }) => {
+        if (v.purl && dep.purl === v.purl) {
+          return !v.manifest || dep.manifest === v.manifest;
+        }
+        if (v.packageName && v.packageVersion) {
+          const samePkg = dep.name.toLowerCase() === v.packageName.toLowerCase() && dep.version === v.packageVersion;
+          const sameEco = !v.ecosystem || dep.ecosystem.toLowerCase() === v.ecosystem.toLowerCase();
+          const sameManifest = !v.manifest || dep.manifest === v.manifest;
+          return samePkg && sameEco && sameManifest;
+        }
+        return false;
+      });
+
+      const affects = [...new Map(matched.map((m) => [m.bomRef, { ref: m.bomRef, versions: [{ version: m.dep.version, status: 'affected' }] }])).values()];
+      const key = `${v.id}|${affects.map((a) => a.ref).sort().join(',')}`;
+      if (dedup.has(key)) continue;
+      dedup.add(key);
+
+      const sourceName = v.sourceName ?? (v.id.startsWith('MAL-') ? 'OSV-Malicious' : 'OSV');
+      const ratings: Array<Record<string, unknown>> = [];
+      if (v.cvss != null || v.severity) {
+        ratings.push({
+          source: { name: sourceName },
+          ...(v.cvss != null ? { score: Number(v.cvss), method: 'CVSSv31' } : {}),
+          ...(v.severity ? { severity: v.severity } : {}),
+        });
+      }
+      const cwes = (v.cwes ?? []).filter((n) => Number.isInteger(n) && n >= 1);
+      const references = (v.aliases ?? [])
+        .filter((a) => Boolean(a) && a !== v.id)
+        .map((alias) => ({
+          id: alias,
+          source: { name: alias.startsWith('CVE-') ? 'NVD' : alias.startsWith('GHSA-') ? 'GitHub Advisories' : sourceName },
+        }));
+      const advisories = (v.advisoryUrls ?? []).filter(Boolean).map((url) => ({ url }));
+      const analysis = analysisFromStatus(v.status);
+
+      const entry: Record<string, unknown> = {
+        id: v.id,
+        source: { name: sourceName },
+        ...(references.length ? { references } : {}),
+        ...(ratings.length ? { ratings } : {}),
+        ...(cwes.length ? { cwes } : {}),
+        ...(v.description ? { description: v.description } : {}),
+        ...(v.recommendation ? { recommendation: v.recommendation } : {}),
+        ...(advisories.length ? { advisories } : {}),
+        ...(analysis ? { analysis } : {}),
+        ...(affects.length ? { affects } : {}),
+      };
+      vulnerabilities.push(entry);
+    }
+
+    bom.vulnerabilities = vulnerabilities;
+  }
+
+  return bom;
 }

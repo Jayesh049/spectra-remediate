@@ -145,7 +145,9 @@ describe('finding the container engine', () => {
   test('installed but not on PATH: found where it installs itself, so an older API session still sees it', async () => {
     const installed = `${process.env.ProgramFiles ?? 'C:\\Program Files'}\\RedHat\\Podman\\podman.exe`;
     const { exec, calls } = fakeEngine((args) => ok(args[0] === '--version' ? 'podman version 5.8.3' : 'ok'));
-    const onlyByPath: typeof exec = async (cli, args, options) => (cli === 'podman' ? missing : exec(cli, args, options));
+    // Neither engine is on PATH, so only where each installs itself counts. Before 1 Dec 2026 a bare
+    // `docker` still answered here, and on a computer without Podman (CI, Linux) the test found Docker.
+    const onlyByPath: typeof exec = async (cli, args, options) => (cli === 'podman' || cli === 'docker' ? missing : exec(cli, args, options));
     const engine = await detectEngine(onlyByPath);
     if (fs.existsSync(installed)) {
       assert.equal(engine?.name, 'podman');

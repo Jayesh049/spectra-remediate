@@ -275,16 +275,21 @@ describe('T-P0-AUD-02 the chain proves the trail was not edited', () => {
     assert.deepEqual(theirs, { ok: true, problems: [] });
   });
 
+  // Until 1 Dec 2026 this passed or failed by timing: an entry's id was drawn before the chain lock,
+  // so writers could take ids in one order and links in the other. Three rounds of 24 writers made it
+  // fail every time then; one round of 8 failed now and again, in CI and under load.
   test('entries written at the same moment still form one chain', async () => {
-    const writes = Array.from({ length: 8 }, (_, i) =>
-      m.pg.withTenant(tenant.tenantId, tenant.userId, () =>
-        m.audit.writeAudit({ action: 'test.concurrent', actorUserId: tenant.userId, metadata: { i } })
-      )
-    );
-    await Promise.all(writes);
+    for (let round = 0; round < 3; round++) {
+      const writes = Array.from({ length: 24 }, (_, i) =>
+        m.pg.withTenant(tenant.tenantId, tenant.userId, () =>
+          m.audit.writeAudit({ action: 'test.concurrent', actorUserId: tenant.userId, metadata: { round, i } })
+        )
+      );
+      await Promise.all(writes);
 
-    const result = await m.pg.withTenant(tenant.tenantId, tenant.userId, () => m.audit.verifyAudit(tenant.tenantId));
-    assert.deepEqual(result, { ok: true, problems: [] }, 'no two entries claimed the same predecessor');
+      const result = await m.pg.withTenant(tenant.tenantId, tenant.userId, () => m.audit.verifyAudit(tenant.tenantId));
+      assert.deepEqual(result, { ok: true, problems: [] }, `no two entries claimed the same predecessor (round ${round + 1})`);
+    }
 
     const rows = await m.pg.withTenant(tenant.tenantId, tenant.userId, () =>
       m.pg.q<{ c: string }>('SELECT COUNT(*)::int AS c FROM audit_log WHERE action = $1 AND tenant_id = $2', [
@@ -292,6 +297,6 @@ describe('T-P0-AUD-02 the chain proves the trail was not edited', () => {
         tenant.tenantId,
       ])
     );
-    assert.equal(Number(rows[0].c), 8, 'every entry was written');
+    assert.equal(Number(rows[0].c), 72, 'every entry was written');
   });
 });

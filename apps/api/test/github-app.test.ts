@@ -427,7 +427,24 @@ describe('the merge rate', () => {
       { state: 'closed', openedAt: t(0), mergedAt: null },
       { state: 'open', openedAt: t(0), mergedAt: null },
     ]);
-    assert.deepEqual(m, { opened: 5, open: 1, merged: 3, closedUnmerged: 1, mergeRate: 0.75, medianHoursToMerge: 4 });
+    assert.deepEqual(m, {
+      opened: 5,
+      open: 1,
+      merged: 3,
+      closedUnmerged: 1,
+      mergeRate: 0.75,
+      medianHoursToMerge: 4,
+      medianMinutesDetectToPr: null,
+      mergedWithoutEdits: 0,
+      mergedWithEdits: 0,
+      uneditedMergeRate: null,
+    });
+    const withDetect = computeMetrics([
+      { state: 'open', detectedAt: '2026-11-30T10:00:00Z', openedAt: '2026-11-30T10:01:30Z', mergedAt: null },
+      { state: 'merged', detectedAt: '2026-11-30T10:00:00Z', openedAt: '2026-11-30T10:03:00Z', mergedAt: '2026-11-30T11:00:00Z' },
+      { state: 'open', detectedAt: '2026-11-30T10:00:00Z', openedAt: '2026-11-30T10:09:00Z', mergedAt: null },
+    ]);
+    assert.equal(withDetect.medianMinutesDetectToPr, 3);
     assert.equal(computeMetrics([]).mergeRate, null, 'no number until one is resolved');
   });
 });

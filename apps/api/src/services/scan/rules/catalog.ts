@@ -17,6 +17,7 @@ import { SCRIPT_FRAMEWORK_RULES } from './script-frameworks';
 import { CRYPTO_RULES } from './crypto';
 import { WEB_CONFIG_RULES } from './web-config';
 import { INJECTION_MORE_RULES } from './injection-more';
+import { AI_SECURITY_RULES } from './aiSecurity';
 
 const INJECTION = 'A05:2025 - Injection';
 const ACCESS = 'A01:2025 - Broken Access Control';
@@ -560,7 +561,7 @@ export const SCRIPT_REDIRECT_RULE: ScanRule = {
   ],
 };
 
-export const ALL_RULES: readonly ScanRule[] = [...PYTHON_RULES, ...SCRIPT_RULES, SCRIPT_REDIRECT_RULE, ...SCRIPT_FRAMEWORK_RULES, ...JAVA_RULES, ...CSHARP_RULES, ...PHP_RULES, ...GO_RULES, ...RUBY_RULES, ...GENERIC_RULES, ...CRYPTO_RULES, ...WEB_CONFIG_RULES, ...INJECTION_MORE_RULES];
+export const ALL_RULES: readonly ScanRule[] = [...PYTHON_RULES, ...SCRIPT_RULES, SCRIPT_REDIRECT_RULE, ...SCRIPT_FRAMEWORK_RULES, ...JAVA_RULES, ...CSHARP_RULES, ...PHP_RULES, ...GO_RULES, ...RUBY_RULES, ...GENERIC_RULES, ...CRYPTO_RULES, ...WEB_CONFIG_RULES, ...INJECTION_MORE_RULES, ...AI_SECURITY_RULES];
 
 export function rulesFor(language: string): readonly ScanRule[] {
   return ALL_RULES.filter((rule) => (rule.languages as readonly string[]).includes(language));

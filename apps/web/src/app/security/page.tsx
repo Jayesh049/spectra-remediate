@@ -13,7 +13,7 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { api, getToken } from '@/lib/api';
+import { API_URL, api, getToken } from '@/lib/api';
 import {
   BUCKET_LABEL,
   BUCKET_MEANING,
@@ -89,6 +89,7 @@ function SecurityInner() {
 
   const [lastScan, setLastScan] = useState<ScanRecord | null>(null);
   const [scanning, setScanning] = useState(false);
+  const [downloadingSbom, setDownloadingSbom] = useState(false);
   const [scanNotice, setScanNotice] = useState('');
 
   useEffect(() => {
@@ -181,6 +182,32 @@ function SecurityInner() {
       setScanNotice(e instanceof Error ? e.message : 'The scan did not run.');
     } finally {
       setScanning(false);
+    }
+  }
+
+  async function downloadSbom() {
+    if (!projectId) return;
+    setDownloadingSbom(true);
+    setError('');
+    try {
+      const path = lastScan ? `/security/scans/${encodeURIComponent(lastScan.id)}/sbom` : `/security/projects/${encodeURIComponent(projectId)}/sbom`;
+      const res = await fetch(`${API_URL}${path}`, { headers: { Authorization: `Bearer ${getToken()}` } });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(body?.error || 'Could not download CycloneDX SBOM');
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const slug = (projectName || 'project').toLowerCase().replace(/[^a-z0-9._-]+/g, '-');
+      a.download = `${slug}-sbom.cdx.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not download CycloneDX SBOM');
+    } finally {
+      setDownloadingSbom(false);
     }
   }
 
@@ -278,6 +305,16 @@ function SecurityInner() {
             data-testid="scan-button"
           >
             {scanning ? 'Scanning…' : 'Scan project'}
+          </button>
+          <button
+            type="button"
+            className="ghost-btn"
+            onClick={downloadSbom}
+            disabled={!projectId || downloadingSbom}
+            title={projectId ? 'Download CycloneDX 1.5 JSON SBOM with linked dependency vulnerabilities' : 'Choose a project first'}
+            data-testid="download-sbom-button"
+          >
+            {downloadingSbom ? 'Exporting SBOM…' : 'Download CycloneDX SBOM'}
           </button>
         </div>
       </header>

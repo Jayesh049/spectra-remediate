@@ -201,6 +201,46 @@ describe('T-P1-SCA dependencies', () => {
     assert.ok(JSON.parse(JSON.stringify(sbom)), 'it serialises');
   });
 
+  test('CycloneDX 1.5 links vulnerabilities to unique bom-ref entries across multiple manifests', () => {
+    const deps = [
+      ...m.deps.parsePackageLock('api/package-lock.json', PACKAGE_LOCK_V3),
+      ...m.deps.parsePackageLock('web/package-lock.json', PACKAGE_LOCK_V3),
+    ];
+    const snapshot = m.osv.loadSnapshot(SNAPSHOT)!;
+    const { findings } = m.osv.matchAdvisories(deps, snapshot);
+    const sbom = m.deps.toCycloneDx(deps, {
+      projectName: 'monorepo',
+      projectVersion: '1.0.0',
+      vulnerabilities: findings.map((f) => ({
+        id: f.advisoryId,
+        aliases: f.aliases,
+        severity: f.severity,
+        cvss: f.cvss,
+        cwes: [1395],
+        description: f.message,
+        recommendation: f.remediation,
+        packageName: f.package,
+        packageVersion: f.version,
+        ecosystem: f.ecosystem,
+        manifest: f.manifest,
+      })),
+    }) as {
+      bomFormat: string;
+      specVersion: string;
+      components: Array<{ 'bom-ref': string; purl: string; name: string }>;
+      vulnerabilities: Array<{ id: string; cwes?: number[]; affects?: Array<{ ref: string }> }>;
+    };
+
+    const bomRefs = sbom.components.map((c) => c['bom-ref']);
+    assert.equal(new Set(bomRefs).size, bomRefs.length, 'every component bom-ref is unique across manifests');
+    const bomRefSet = new Set(bomRefs);
+    assert.ok(sbom.vulnerabilities.length > 0);
+    for (const v of sbom.vulnerabilities) {
+      for (const cwe of v.cwes ?? []) assert.ok(Number.isInteger(cwe) && cwe >= 1);
+      for (const a of v.affects ?? []) assert.ok(bomRefSet.has(a.ref), `affects.ref ${a.ref} exists in components`);
+    }
+  });
+
   test('with no snapshot at all, nothing is guessed', () => {
     const { findings, snapshotAge } = m.osv.matchAdvisories(
       m.deps.parsePackageLock('package-lock.json', PACKAGE_LOCK_V3),
