@@ -59,6 +59,7 @@ Upload a sample from `samples/zips/`, or open **Remediate** and analyze a folder
 | `labs/*` | DotNetSecurityLab, AngularSecurityLab |
 | `samples/*` | Deliberately vulnerable demos |
 | `docs/architecture/` | Engine and upload architecture |
+| `docs/security/agent-threat-model.md` | Agent, LLM gate, fix-proof, PR, RLS, and sandbox threat model |
 
 ## Delivery modes
 
