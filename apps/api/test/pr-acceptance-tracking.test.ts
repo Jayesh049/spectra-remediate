@@ -170,6 +170,8 @@ describe('PR acceptance tracking via closed pull_request webhooks', () => {
     assert.equal(metrics.mergedWithoutEdits, 1);
     assert.equal(metrics.mergedWithEdits, 1);
     assert.equal(metrics.uneditedMergeRate, 0.5);
+    assert.equal(typeof metrics.medianMinutesDetectToPr, 'number');
+    assert.ok((metrics.medianMinutesDetectToPr ?? -1) >= 0);
 
     const byNumber = new Map<number, { acceptedWithoutEdits: boolean | null }>(
       metrics.pullRequests.map((p: { number: number; acceptedWithoutEdits: boolean | null }) => [p.number, p])
