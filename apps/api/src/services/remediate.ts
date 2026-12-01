@@ -41,9 +41,17 @@ const REASON_TEXT: Record<string, string> = {
  * failed verification) can be fixed again; only one that is dismissed or verified fixed cannot. Asked for
  * nothing in particular, the open ones, as before.
  */
+/**
+ * In file and line order. When several findings in one file are fixed by one change, the first one
+ * fixed is the one the change is credited to; read without an ORDER BY, that was whichever row the
+ * database returned first, so the same scan could credit a different line from one run to the next
+ * (1 Dec 2026).
+ */
+const FIX_ORDER = `ORDER BY file NULLS LAST, line NULLS LAST, type, id`;
+
 async function findingsToFix(tenantId: string, projectId: string, findingIds: string[] | undefined, openStatuses: string[]): Promise<any[]> {
   if (findingIds?.length) {
-    const rows = (await q(`SELECT * FROM findings WHERE project_id = $1 AND tenant_id = $2 AND id = ANY($3::text[])`, [projectId, tenantId, findingIds])) as any[];
+    const rows = (await q(`SELECT * FROM findings WHERE project_id = $1 AND tenant_id = $2 AND id = ANY($3::text[]) ${FIX_ORDER}`, [projectId, tenantId, findingIds])) as any[];
     if (!rows.length) throw new WorkflowError(404, 'FINDING_NOT_FOUND', 'Finding not found in this project');
     const fixable = rows.filter((f) => !NOT_FIXABLE.includes(f.status));
     if (!fixable.length) {
@@ -53,7 +61,7 @@ async function findingsToFix(tenantId: string, projectId: string, findingIds: st
     }
     return fixable;
   }
-  return (await q(`SELECT * FROM findings WHERE project_id = $1 AND tenant_id = $2 AND status = ANY($3::text[])`, [projectId, tenantId, openStatuses])) as any[];
+  return (await q(`SELECT * FROM findings WHERE project_id = $1 AND tenant_id = $2 AND status = ANY($3::text[]) ${FIX_ORDER}`, [projectId, tenantId, openStatuses])) as any[];
 }
 
 function nothingApplied(results: Array<{ applied: boolean; reason?: string; filePath: string }>): WorkflowError {
