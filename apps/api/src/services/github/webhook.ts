@@ -113,6 +113,7 @@ export interface PullRequestClosedIntent {
   repoFullName: string;
   number: number;
   merged: boolean;
+  headSha: string | null;
   mergedAt: string | null;
   closedAt: string | null;
 }
@@ -195,6 +196,7 @@ export function interpret(event: WebhookEvent, payload: unknown): WebhookIntent 
         repoFullName: body.repository.full_name,
         number: body.number,
         merged,
+        headSha: body.pull_request?.head?.sha ?? null,
         mergedAt: merged ? body.pull_request?.merged_at ?? new Date().toISOString() : null,
         closedAt: body.pull_request?.closed_at ?? new Date().toISOString(),
       };
