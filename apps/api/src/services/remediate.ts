@@ -463,10 +463,71 @@ export async function openAutomaticPullRequests(opts: {
   }
   const unfixable = results.filter((r) => !r.applied).length;
 
+  const openPrs = await q<{
+    delivery_id: string;
+    number: number;
+    url: string;
+    branch: string;
+  }>(
+    `SELECT delivery_id, number, url, branch
+       FROM fix_pull_requests
+      WHERE tenant_id = $1 AND project_id = $2 AND state = 'open'
+      ORDER BY opened_at DESC`,
+    [tenantId, projectId]
+  );
+  const openPrByUrl = new Map(openPrs.map((p) => [p.url, p]));
+  const openPrByFile = new Map<string, { delivery_id: string; number: number; url: string; branch: string }>();
+  for (const f of existing) {
+    if (f.file && f.pr_url && openPrByUrl.has(f.pr_url) && !openPrByFile.has(f.file)) {
+      openPrByFile.set(f.file, openPrByUrl.get(f.pr_url)!);
+    }
+  }
+  const bundleDeliveryIds = openPrs
+    .map((p) => p.delivery_id)
+    .filter((d) => d && !d.startsWith('auto:') && !d.startsWith('finding:'));
+  if (bundleDeliveryIds.length) {
+    const bundles = await q<{ id: string; files_changed_json: string }>(
+      `SELECT id, files_changed_json FROM fix_bundles WHERE tenant_id = $1 AND project_id = $2 AND id = ANY($3::text[])`,
+      [tenantId, projectId, bundleDeliveryIds]
+    );
+    const openPrByDelivery = new Map(openPrs.map((p) => [p.delivery_id, p]));
+    for (const b of bundles) {
+      const pr = openPrByDelivery.get(b.id);
+      if (!pr) continue;
+      try {
+        const changed = JSON.parse(b.files_changed_json) as Array<{ path?: string }>;
+        for (const item of changed) {
+          if (item.path && !openPrByFile.has(item.path)) openPrByFile.set(item.path, pr);
+        }
+      } catch {
+        // ignore malformed json
+      }
+    }
+  }
+  const fileOpenPr = (file: string) => {
+    const mapped = openPrByFile.get(file);
+    if (mapped) return mapped;
+    const prefix = `aise/fix/${createHash('sha1').update(`${projectId}:${file}`).digest('hex').slice(0, 12)}-`;
+    return openPrs.find((p) => p.branch.startsWith(prefix)) ?? null;
+  };
+
   const github = await client(opts.fetcher);
   const pullRequests: AutomaticPullRequest[] = [];
   for (const [file, items] of byFile) {
     const ids = items.map((i) => i.row.id as string);
+    const existingOpen = fileOpenPr(file);
+    if (existingOpen) {
+      pullRequests.push({
+        file,
+        branch: existingOpen.branch,
+        url: existingOpen.url,
+        number: Number(existingOpen.number),
+        findingIds: ids,
+        reused: true,
+      });
+      continue;
+    }
+
     // The random part keeps a later regression from landing on the branch (and pull request) of an earlier one.
     const branch = `aise/fix/${createHash('sha1').update(`${projectId}:${file}`).digest('hex').slice(0, 12)}-${opts.baseSha.slice(0, 8)}-${nanoid(6)}`;
     const deliveryId = `auto:${branch}`;
