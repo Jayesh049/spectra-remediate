@@ -35,6 +35,12 @@ export async function writeAudit(input: AuditInput): Promise<void> {
   const tenantId = input.tenantId ?? currentTenantId();
   if (!tenantId) throw new Error('writeAudit needs a tenant in scope');
   const actorType: AuditActorType = input.actorType ?? (input.actorUserId ? 'user' : 'system');
+  // audit_verify follows the chain in id order, and the insert trigger links each entry to the newest
+  // one under the tenant's chain lock. But the id is drawn when the INSERT starts, before the trigger
+  // takes that lock, so two writers could draw ids in one order and link in the other, and an intact
+  // chain would read as broken. Taking the same lock first means every id is drawn while it is held,
+  // so the id order and the link order are one (1 Dec 2026). The trigger takes it again; that is free.
+  await exec(`SELECT pg_advisory_xact_lock(hashtextextended('audit:' || $1::text, 0))`, [tenantId]);
   await exec(
     `INSERT INTO audit_log (tenant_id, actor_type, actor_id, action, target_type, target_id, details)
      VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)`,
