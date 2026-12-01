@@ -1,0 +1,69 @@
+{
+  "generatedAt": "2026-12-01T02:29:50.948Z",
+  "reproduce": "npm run bench:fix-accuracy",
+  "funnel": {
+    "searchWords": {
+      "matched": 43,
+      "total": 43,
+      "rate": "100.0%",
+      "misses": [],
+      "ambiguous": [
+        "\"client side\" means CWE-79 and CWE-942 and CWE-1021, and the search shows both",
+        "\"rce\" means CWE-78 and CWE-94, and the search shows both"
+      ]
+    },
+    "detection": {
+      "found": 21,
+      "labelled": 21,
+      "rate": "100.0%",
+      "misses": [],
+      "falsePositivesInFullyLabelled": []
+    },
+    "remediation": {
+      "applicable": 14,
+      "noPatternOrUnsupported": 7,
+      "noPatternReasons": [
+        "corpus-vulnerable app.py:18 CWE-89 (detected by SAST rules only; no deterministic remediation adapter)",
+        "corpus-vulnerable app.py:27 CWE-89 (detected by SAST rules only; no deterministic remediation adapter)",
+        "corpus-vulnerable app.py:35 CWE-78 (detected by SAST rules only; no deterministic remediation adapter)",
+        "corpus-vulnerable app.py:43 CWE-78 (detected by SAST rules only; no deterministic remediation adapter)",
+        "corpus-vulnerable app.py:51 CWE-22 (detected by SAST rules only; no deterministic remediation adapter)",
+        "corpus-vulnerable app.py:58 CWE-918 (detected by SAST rules only; no deterministic remediation adapter)",
+        "corpus-vulnerable app.py:65 CWE-502 (detected by SAST rules only; no deterministic remediation adapter)"
+      ],
+      "staticProofPassed": 12,
+      "staticProofPassRate": "85.7%",
+      "refused": [
+        "corpus-vulnerable queries.js:28 CWE-89: Could not tell whether this project talks to Postgres (pg) or MySQL (mysql / mysql2), and the placeholder syntax differs, so rewriting the query would be a guess.",
+        "corpus-vulnerable queries.js:34 CWE-89: Could not tell whether this project talks to Postgres (pg) or MySQL (mysql / mysql2), and the placeholder syntax differs, so rewriting the query would be a guess."
+      ]
+    },
+    "realExecution": {
+      "jsSyntaxCheck": {
+        "passed": 5,
+        "checked": 5,
+        "failed": []
+      },
+      "vulnerableMernHttpSuite": {
+        "status": "passed",
+        "passed": 5,
+        "total": 5,
+        "detail": "3 functional + 2 NoSQL attack checks passed on fixed server.js"
+      },
+      "dotNetSecurityLabXunit": {
+        "status": "passed",
+        "passed": 36,
+        "failed": 0,
+        "total": 36,
+        "durationMs": 8617,
+        "detail": "36/36 xUnit security & functional tests passed"
+      }
+    },
+    "honestyShamRejection": {
+      "tried": 14,
+      "wronglyAccepted": 0,
+      "rejectionRate": "100.0%",
+      "accepted": []
+    }
+  }
+}
