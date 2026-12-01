@@ -128,6 +128,8 @@ export interface ScanRule {
   sanitisers?: readonly RegExp[];
   /** Extra sources on top of the shared ones for that language. */
   sources?: readonly RegExp[];
+  /** When true, trace taint exclusively from `sources` instead of mixing in HTTP request sources. */
+  exclusiveSources?: boolean;
 }
 
 export interface RuleMetadataProblem {

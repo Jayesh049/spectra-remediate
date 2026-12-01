@@ -77,8 +77,8 @@ node --import tsx scripts/cwe-coverage.mjs
 
 | Rank | CWE | Weakness | Status | Evidence / Notes |
 |---:|---|---|---|---|
-| 1 | CWE-79 | Cross-site scripting | Covered | 15 code/template/SQL rule(s); stacks: C# / .NET, Go, Java / Kotlin, JavaScript / TypeScript, PHP, Python, Ruby |
-| 2 | CWE-89 | SQL injection | Covered | 8 code/template/SQL rule(s); stacks: C# / .NET, Go, Java / Kotlin, JavaScript / TypeScript, PHP, Python, Ruby, SQL |
+| 1 | CWE-79 | Cross-site scripting | Covered | 16 code/template/SQL rule(s); stacks: C# / .NET, Go, Java / Kotlin, JavaScript / TypeScript, PHP, Python, Ruby |
+| 2 | CWE-89 | SQL injection | Covered | 9 code/template/SQL rule(s); stacks: C# / .NET, Go, Java / Kotlin, JavaScript / TypeScript, PHP, Python, Ruby, SQL |
 | 3 | CWE-352 | Cross-site request forgery | Partly covered | 1 code/template/SQL rule(s); stacks: C# / .NET, Java / Kotlin, Python; planned gaps: JavaScript / TypeScript (wave 5), PHP (wave 3), Go (wave 3), Ruby (wave 3) |
 | 4 | CWE-862 | Missing authorization | Handled elsewhere | Who may do what is decided at run time: Phase 2 maps which routes reach which data, Phase 3 watches real requests. |
 | 5 | CWE-787 | Out-of-bounds write | N/A (managed memory) | A memory-safety bug: JavaScript, Python, Java, Kotlin, C#, PHP, Go and Ruby manage memory themselves. |
@@ -86,7 +86,7 @@ node --import tsx scripts/cwe-coverage.mjs
 | 7 | CWE-416 | Use after free | N/A (managed memory) | A memory-safety bug: JavaScript, Python, Java, Kotlin, C#, PHP, Go and Ruby manage memory themselves. |
 | 8 | CWE-125 | Out-of-bounds read | N/A (managed memory) | A memory-safety bug: JavaScript, Python, Java, Kotlin, C#, PHP, Go and Ruby manage memory themselves. |
 | 9 | CWE-78 | OS command injection | Covered | 7 code/template/SQL rule(s); stacks: C# / .NET, Go, Java / Kotlin, JavaScript / TypeScript, PHP, Python, Ruby |
-| 10 | CWE-94 | Code injection | Partly covered | 10 code/template/SQL rule(s); stacks: C# / .NET, Java / Kotlin, JavaScript / TypeScript, PHP, Python, Ruby; planned gaps: PHP (wave 3), Go (wave 3), Ruby (wave 3) |
+| 10 | CWE-94 | Code injection | Partly covered | 11 code/template/SQL rule(s); stacks: C# / .NET, Java / Kotlin, JavaScript / TypeScript, PHP, Python, Ruby; planned gaps: PHP (wave 3), Go (wave 3), Ruby (wave 3) |
 | 11 | CWE-120 | Classic buffer overflow | N/A (managed memory) | A memory-safety bug: JavaScript, Python, Java, Kotlin, C#, PHP, Go and Ruby manage memory themselves. |
 | 12 | CWE-434 | Unrestricted file upload | Partly covered | 1 code/template/SQL rule(s); stacks: C# / .NET, Java / Kotlin, JavaScript / TypeScript, Python; planned gaps: PHP (wave 3), Go (wave 3), Ruby (wave 3) |
 | 13 | CWE-476 | NULL pointer dereference | Handled elsewhere | In these languages it is a crash (NullReferenceException, TypeError), found by tests rather than a security rule. |
