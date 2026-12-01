@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T02:29:50.948Z",
+  "generatedAt": "2026-12-01T02:43:37.345Z",
   "reproduce": "npm run bench:fix-accuracy",
   "funnel": {
     "searchWords": {
@@ -55,7 +55,7 @@
         "passed": 36,
         "failed": 0,
         "total": 36,
-        "durationMs": 8617,
+        "durationMs": 14993,
         "detail": "36/36 xUnit security & functional tests passed"
       }
     },
