@@ -6,6 +6,7 @@ import { UnsafeArchiveError } from '../services/scan/limits';
 import { receiveUpload, uploadCapacity, UploadRefused } from '../services/uploadIntake';
 import { exec, q, q1, getArtifactsDir } from '../db/client';
 import { writeAudit, listAuditExport, searchAudit } from '../services/audit';
+import { buildComplianceSummary } from '../services/complianceSummary';
 import { detectStack, walkFiles } from '../services/stack';
 import { runSastScan, runDastHints, toFindingRow } from '../services/scanner';
 import { buildCodebaseReview } from '../services/review';
@@ -880,6 +881,10 @@ export async function registerRoutes(app: FastifyInstance) {
     }
     return { events, nextCursor };
   });
+
+  app.get('/audit/compliance-summary', { preHandler: [app.authenticate, app.authorize('audit.read')] }, async (req) =>
+    buildComplianceSummary(req.user.tenantId)
+  );
 
   app.get('/members', { preHandler: [app.authenticate] }, async (req) => {
     const rows = await q(`SELECT id, email, name, role, created_at FROM users WHERE tenant_id = $1`, [req.user.tenantId]) as any[];
