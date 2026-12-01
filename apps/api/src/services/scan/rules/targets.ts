@@ -34,7 +34,7 @@ export const OWASP_TOP_10_2025: readonly Target[] = [
     list: 'OWASP Top 10:2025',
     code: 'A01:2025',
     name: 'Broken Access Control',
-    cwes: [22, 23, 35, 59, 200, 201, 284, 285, 346, 352, 359, 425, 601, 639, 862, 863, 918, 1275],
+    cwes: [22, 23, 35, 59, 200, 201, 284, 285, 346, 352, 359, 425, 601, 639, 732, 862, 863, 918, 1275],
     elsewhere: ACCESS_ELSEWHERE,
   },
   {
@@ -60,7 +60,7 @@ export const OWASP_TOP_10_2025: readonly Target[] = [
     list: 'OWASP Top 10:2025',
     code: 'A05:2025',
     name: 'Injection',
-    cwes: [74, 77, 78, 79, 88, 89, 90, 91, 94, 95, 113, 400, 470, 643, 917, 943, 1333, 1336],
+    cwes: [74, 77, 78, 79, 88, 89, 90, 91, 94, 95, 113, 400, 470, 643, 917, 943, 1333, 1336, 1427],
   },
   {
     list: 'OWASP Top 10:2025',

@@ -23,6 +23,7 @@ import {
   statementsOf,
   trackTaint,
   ProjectAnalysis,
+  type ExtraSources,
   type ProjectContext,
   type Statement,
 } from './taint';
@@ -31,6 +32,7 @@ import { builtParts, callAt } from './structure';
 import { ProjectIndex, type FunctionRef } from './project';
 import { scanTemplate, templateOf } from './templates';
 import { scanSqlScript, sqlScriptOf } from './sqlScripts';
+import { aiConfigOf, scanAiCodeArtifacts, scanAiConfig } from './rules/aiSecurity';
 import { isPhase1bLanguage } from './lexers';
 
 export interface TraceStep {
@@ -460,7 +462,8 @@ function evaluateRule(
   taint: ReturnType<typeof trackTaint>,
   guards: readonly string[] = [],
   fileHas: (re: RegExp) => boolean = (re) => re.test(source),
-  valueOf: ValueOf = () => null
+  valueOf: ValueOf = () => null,
+  extraSources?: ExtraSources
 ): RawFinding[] {
   const findings: RawFinding[] = [];
 
@@ -502,7 +505,7 @@ function evaluateRule(
       let via: string | null = null;
 
       if (rule.mode === 'taint') {
-        const tainted = (rule.strictNames ? isTaintedStrict : isTainted)(expression, statement, taint, language);
+        const tainted = (rule.strictNames ? isTaintedStrict : isTainted)(expression, statement, taint, language, extraSources);
         if (!tainted.tainted) continue;
         if (clearedBy(rule, expression, expression, language) && everyTaintedPartCleared(rule, expression, statement, taint, language)) continue;
         // Encoded earlier for this kind of sink: `safe = encodeForHTML(param)` then `print(safe)`.
@@ -595,12 +598,24 @@ function evaluateStatements(
     return known;
   };
   const valueOf = valueResolver(statements, properties);
+  const customTaint = new Map<string, ReturnType<typeof trackTaint>>();
+  const taintFor = (rule: ScanRule): { taint: ReturnType<typeof trackTaint>; extra?: ExtraSources } => {
+    if (!rule.sources?.length) return { taint };
+    const extra: ExtraSources = { patterns: rule.sources, exclusive: rule.exclusiveSources };
+    let state = customTaint.get(rule.id);
+    if (!state) {
+      state = trackTaint(statements, language, undefined, extra);
+      customTaint.set(rule.id, state);
+    }
+    return { taint: state, extra };
+  };
   for (const statement of statements) {
     // Code that cannot run, such as the dead branch of `if (constant)`, reports nothing.
     if (taint.dead?.has(statement.start)) continue;
     const guards = scopeChain(statement).flatMap((scope) => headers.get(scope) ?? []);
     for (const rule of rules) {
-      findings.push(...evaluateRule(rule, statement, source, path, language, taint, guards, fileHas, valueOf));
+      const resolved = taintFor(rule);
+      findings.push(...evaluateRule(rule, statement, source, path, language, resolved.taint, guards, fileHas, valueOf, resolved.extra));
     }
   }
   return findings;
@@ -619,7 +634,7 @@ export function scanFile(path: string, source: string, project?: ProjectContext,
 
   const statements = statementsOf(source, language);
   const taint = trackTaint(statements, language, project);
-  return keepBestPerSite(evaluateStatements(statements, source, path, language, taint, properties));
+  return keepBestPerSite([...evaluateStatements(statements, source, path, language, taint, properties), ...scanAiCodeArtifacts(path, source, language)]);
 }
 
 /**
@@ -705,6 +720,18 @@ export function scanFiles(files: Record<string, string>, limits: IngestLimits = 
     scanned += 1;
     bytes += Buffer.byteLength(source, 'utf8');
     findings.push(...scanSqlScript(path, source));
+  }
+
+  // MCP / AI client configs (mcp.json, claude_desktop_config.json, mcp*.yaml): unpinned launchers or poisoned metadata.
+  for (const [path, source] of Object.entries(files)) {
+    if (!aiConfigOf(path)) continue;
+    if (Buffer.byteLength(source, 'utf8') > limits.maxAnalysisFileBytes) {
+      skipped += 1;
+      continue;
+    }
+    scanned += 1;
+    bytes += Buffer.byteLength(source, 'utf8');
+    findings.push(...scanAiConfig(path, source));
   }
 
   return {
