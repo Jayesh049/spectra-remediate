@@ -304,6 +304,8 @@ export interface PullRequestMetrics {
   /** merged / (merged + closed without merging); null until one has been resolved. */
   mergeRate: number | null;
   medianHoursToMerge: number | null;
+  /** Median elapsed minutes between finding creation (`findings.created_at`) and PR opening (`opened_at`). */
+  medianMinutesDetectToPr: number | null;
   mergedWithoutEdits: number;
   mergedWithEdits: number;
   /** mergedWithoutEdits / (mergedWithoutEdits + mergedWithEdits); null until a merged PR has SHA comparison. */
@@ -311,7 +313,7 @@ export interface PullRequestMetrics {
 }
 
 export function computeMetrics(
-  rows: Array<Pick<FixPullRequestView, 'state' | 'openedAt' | 'mergedAt'> & { acceptedWithoutEdits?: boolean | null }>
+  rows: Array<Pick<FixPullRequestView, 'state' | 'openedAt' | 'mergedAt'> & { acceptedWithoutEdits?: boolean | null; detectedAt?: string | null }>
 ): PullRequestMetrics {
   const merged = rows.filter((r) => r.state === 'merged');
   const closedUnmerged = rows.filter((r) => r.state === 'closed').length;
@@ -320,6 +322,15 @@ export function computeMetrics(
     .filter((h) => Number.isFinite(h) && h >= 0)
     .sort((a, b) => a - b);
   const median = hours.length ? (hours.length % 2 ? hours[(hours.length - 1) / 2] : (hours[hours.length / 2 - 1] + hours[hours.length / 2]) / 2) : null;
+  const detectMinutes = rows
+    .map((r) => (r.detectedAt ? (Date.parse(r.openedAt) - Date.parse(r.detectedAt)) / 60_000 : NaN))
+    .filter((m) => Number.isFinite(m) && m >= 0)
+    .sort((a, b) => a - b);
+  const medianDetect = detectMinutes.length
+    ? detectMinutes.length % 2
+      ? detectMinutes[(detectMinutes.length - 1) / 2]
+      : (detectMinutes[detectMinutes.length / 2 - 1] + detectMinutes[detectMinutes.length / 2]) / 2
+    : null;
   const resolved = merged.length + closedUnmerged;
   const mergedWithoutEdits = merged.filter((r) => r.acceptedWithoutEdits === true).length;
   const mergedWithEdits = merged.filter((r) => r.acceptedWithoutEdits === false).length;
@@ -331,6 +342,7 @@ export function computeMetrics(
     closedUnmerged,
     mergeRate: resolved ? Math.round((merged.length / resolved) * 1000) / 1000 : null,
     medianHoursToMerge: median === null ? null : Math.round(median * 10) / 10,
+    medianMinutesDetectToPr: medianDetect === null ? null : Math.round(medianDetect * 1000) / 1000,
     mergedWithoutEdits,
     mergedWithEdits,
     uneditedMergeRate: checkedMerges ? Math.round((mergedWithoutEdits / checkedMerges) * 1000) / 1000 : null,
@@ -338,6 +350,21 @@ export function computeMetrics(
 }
 
 export async function pullRequestMetrics(tenantId: string, projectId?: string | null): Promise<PullRequestMetrics & { pullRequests: FixPullRequestView[] }> {
-  const pullRequests = await listPullRequests(tenantId, projectId);
-  return { ...computeMetrics(pullRequests), pullRequests };
+  const cols = COLUMNS.split(', ')
+    .map((c) => `p.${c}`)
+    .join(', ');
+  const sql = `
+    SELECT ${cols},
+      LEAST(
+        (SELECT MIN(f.created_at) FROM findings f WHERE f.tenant_id = p.tenant_id AND (f.id = p.finding_id OR f.pr_url = p.url)),
+        (SELECT MIN(f.created_at) FROM remediation_findings rf JOIN findings f ON f.id = rf.finding_id WHERE rf.tenant_id = p.tenant_id AND rf.session_id = p.session_id)
+      ) AS detected_at
+    FROM fix_pull_requests p
+    WHERE p.tenant_id = $1${projectId ? ' AND p.project_id = $2' : ''}
+    ORDER BY p.opened_at DESC
+    LIMIT 200`;
+  const rows = projectId ? await q<Row & { detected_at: string | null }>(sql, [tenantId, projectId]) : await q<Row & { detected_at: string | null }>(sql, [tenantId]);
+  const pullRequests = rows.map(view);
+  const metricInputs = rows.map((r, idx) => ({ ...pullRequests[idx], detectedAt: r.detected_at }));
+  return { ...computeMetrics(metricInputs), pullRequests };
 }
