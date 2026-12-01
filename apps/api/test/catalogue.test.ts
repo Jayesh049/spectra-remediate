@@ -56,7 +56,18 @@ describe('the catalogue of checks', () => {
   test('both lists are complete: ten OWASP categories and twenty-five CWEs', () => {
     const { targets } = m.catalogue.buildCatalogue();
     assert.equal(targets.filter((t) => t.list === 'OWASP Top 10:2025').length, 10);
-    assert.equal(targets.filter((t) => t.list === 'CWE Top 25 (2024)').length, 25);
+    const cwe2025 = targets.filter((t) => t.list === 'CWE Top 25 (2025)');
+    assert.equal(cwe2025.length, 25);
+    assert.deepEqual(
+      cwe2025.map((t) => t.code),
+      [
+        'CWE-79', 'CWE-89', 'CWE-352', 'CWE-862', 'CWE-787',
+        'CWE-22', 'CWE-416', 'CWE-125', 'CWE-78', 'CWE-94',
+        'CWE-120', 'CWE-434', 'CWE-476', 'CWE-121', 'CWE-502',
+        'CWE-122', 'CWE-863', 'CWE-20', 'CWE-284', 'CWE-200',
+        'CWE-306', 'CWE-918', 'CWE-77', 'CWE-639', 'CWE-770',
+      ]
+    );
   });
 
   test('waves 1 and 2: JavaScript/TypeScript, C#, Java/Kotlin and Python have every group of new checks', () => {

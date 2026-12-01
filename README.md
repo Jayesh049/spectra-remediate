@@ -65,6 +65,48 @@ Upload a sample from `samples/zips/`, or open **Remediate** and analyze a folder
 1. **Folder / ZIP upload** → download fixed project + changelog + diffs (originals untouched)  
 2. **GitHub App** → one PR per finding (no auto-merge)
 
+## CWE Top 25 (2025) coverage
+
+Source: [MITRE 2025 CWE Top 25](https://cwe.mitre.org/top25/archive/2025/2025_cwe_top25.html) (checked `2026-12-01`).  
+Reproduce this table directly from `buildCatalogue()` via:
+
+```bash
+node --import tsx scripts/cwe-coverage.mjs
+```
+
+| Rank | CWE | Weakness | Status | Evidence / Notes |
+|---:|---|---|---|---|
+| 1 | CWE-79 | Cross-site scripting | Covered | 15 code/template/SQL rule(s); stacks: C# / .NET, Go, Java / Kotlin, JavaScript / TypeScript, PHP, Python, Ruby |
+| 2 | CWE-89 | SQL injection | Covered | 8 code/template/SQL rule(s); stacks: C# / .NET, Go, Java / Kotlin, JavaScript / TypeScript, PHP, Python, Ruby, SQL |
+| 3 | CWE-352 | Cross-site request forgery | Partly covered | 1 code/template/SQL rule(s); stacks: C# / .NET, Java / Kotlin, Python; planned gaps: JavaScript / TypeScript (wave 5), PHP (wave 3), Go (wave 3), Ruby (wave 3) |
+| 4 | CWE-862 | Missing authorization | Handled elsewhere | Who may do what is decided at run time: Phase 2 maps which routes reach which data, Phase 3 watches real requests. |
+| 5 | CWE-787 | Out-of-bounds write | N/A (managed memory) | A memory-safety bug: JavaScript, Python, Java, Kotlin, C#, PHP, Go and Ruby manage memory themselves. |
+| 6 | CWE-22 | Path traversal | Covered | 10 code/template/SQL rule(s); stacks: C# / .NET, Go, Java / Kotlin, JavaScript / TypeScript, PHP, Python, Ruby |
+| 7 | CWE-416 | Use after free | N/A (managed memory) | A memory-safety bug: JavaScript, Python, Java, Kotlin, C#, PHP, Go and Ruby manage memory themselves. |
+| 8 | CWE-125 | Out-of-bounds read | N/A (managed memory) | A memory-safety bug: JavaScript, Python, Java, Kotlin, C#, PHP, Go and Ruby manage memory themselves. |
+| 9 | CWE-78 | OS command injection | Covered | 7 code/template/SQL rule(s); stacks: C# / .NET, Go, Java / Kotlin, JavaScript / TypeScript, PHP, Python, Ruby |
+| 10 | CWE-94 | Code injection | Partly covered | 10 code/template/SQL rule(s); stacks: C# / .NET, Java / Kotlin, JavaScript / TypeScript, PHP, Python, Ruby; planned gaps: PHP (wave 3), Go (wave 3), Ruby (wave 3) |
+| 11 | CWE-120 | Classic buffer overflow | N/A (managed memory) | A memory-safety bug: JavaScript, Python, Java, Kotlin, C#, PHP, Go and Ruby manage memory themselves. |
+| 12 | CWE-434 | Unrestricted file upload | Partly covered | 1 code/template/SQL rule(s); stacks: C# / .NET, Java / Kotlin, JavaScript / TypeScript, Python; planned gaps: PHP (wave 3), Go (wave 3), Ruby (wave 3) |
+| 13 | CWE-476 | NULL pointer dereference | Handled elsewhere | In these languages it is a crash (NullReferenceException, TypeError), found by tests rather than a security rule. |
+| 14 | CWE-121 | Stack-based buffer overflow | N/A (managed memory) | A memory-safety bug: JavaScript, Python, Java, Kotlin, C#, PHP, Go and Ruby manage memory themselves. |
+| 15 | CWE-502 | Deserialization of untrusted data | Partly covered | 7 code/template/SQL rule(s); stacks: C# / .NET, Java / Kotlin, JavaScript / TypeScript, PHP, Python, Ruby; planned gaps: Go (wave 3) |
+| 16 | CWE-122 | Heap-based buffer overflow | N/A (managed memory) | A memory-safety bug: JavaScript, Python, Java, Kotlin, C#, PHP, Go and Ruby manage memory themselves. |
+| 17 | CWE-863 | Incorrect authorization | Handled elsewhere | Who may do what is decided at run time: Phase 2 maps which routes reach which data, Phase 3 watches real requests. |
+| 18 | CWE-20 | Improper input validation | Handled elsewhere | Too general to report on its own: each injection rule reports the specific place missing validation leads to. |
+| 19 | CWE-284 | Improper access control | Handled elsewhere | Who may do what is decided at run time: Phase 2 maps which routes reach which data, Phase 3 watches real requests. |
+| 20 | CWE-200 | Exposure of sensitive information | Partly covered | 2 code/template/SQL rule(s); stacks: C# / .NET, Java / Kotlin, JavaScript / TypeScript, Python; planned gaps: PHP (wave 3), Go (wave 3), Ruby (wave 3) |
+| 21 | CWE-306 | Missing authentication for critical function | Handled elsewhere | Who may do what is decided at run time: Phase 2 maps which routes reach which data, Phase 3 watches real requests. |
+| 22 | CWE-918 | Server-side request forgery | Covered | 7 code/template/SQL rule(s); stacks: C# / .NET, Go, Java / Kotlin, JavaScript / TypeScript, PHP, Python, Ruby |
+| 23 | CWE-77 | Command injection | Covered | 7 code/template/SQL rule(s); stacks: C# / .NET, Go, Java / Kotlin, JavaScript / TypeScript, PHP, Python, Ruby |
+| 24 | CWE-639 | Authorization bypass through user-controlled key | Handled elsewhere | Who may do what is decided at run time: Phase 2 maps which routes reach which data, Phase 3 watches real requests. |
+| 25 | CWE-770 | Allocation of resources without limits or throttling | Handled elsewhere | Rate limiting and quota throttling depend on runtime gateway policy; algorithmic ReDoS consumption is covered under CWE-1333/400 and uploads enforce byte/member limits. |
+
+### NoSQL and `$where` mapping
+
+- **NoSQL operator injection (`CWE-943`):** Class-level weakness *Improper Neutralization of Special Elements in Data Query Logic* ([MITRE CWE-943](https://cwe.mitre.org/data/definitions/943.html), checked `2026-12-01`). `CWE-943` is **not** in the CWE Top 25 (2025) — its SQL-specific child `CWE-89` holds Rank #2 — so SPECTRA keeps NoSQL findings mapped to `CWE-943` rather than inflating `CWE-89` coverage.
+- **MongoDB `$where` JavaScript execution (`CWE-94` / `CWE-943`):** Passing request data into MongoDB `$where` evaluates JavaScript on the database server, which relates directly to **CWE-94** (*Code Injection*, Rank #10 in CWE Top 25 (2025); [MITRE CWE-94](https://cwe.mitre.org/data/definitions/94.html), checked `2026-12-01`).
+
 ## Auth
 
 Local JWT auth works out of the box. Set `OIDC_*` in `.env` for enterprise IdP; `/auth/sso/config` reports readiness.
