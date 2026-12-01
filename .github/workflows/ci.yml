@@ -89,6 +89,11 @@ jobs:
       - name: Check the marketing site is untouched and unimported
         run: npm run site:check
 
+      # Tests upload samples/zips/*.zip, which are built from the sample folders and not committed
+      # (zips/ is in .gitignore): build them before npm test (1 Dec 2026).
+      - name: Pack the sample projects the tests upload
+        run: npm run pack:samples
+
       - name: Migrate the database
         run: npm run db:migrate
 
