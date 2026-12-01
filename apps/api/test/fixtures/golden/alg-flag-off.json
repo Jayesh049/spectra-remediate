@@ -215,14 +215,14 @@
       "package.json": "2f38a6447d3c1219f44e34573744234699bbb6df2c20b8ad76c0bd8eef9b17f8",
       "SECURITY_CHANGES.md": [
         "# SECURITY_CHANGES\n\nGenerated: <time>\n\nThis package contains automated security remediations. Review every change before deploying.\n",
-        "NOSQLI (critical) — CWE-943\n\n- **File:** `server.js`:17\n- **Finding ID:** `<id>`\n- **What was wrong:** User-controlled input reached a MongoDB query without sanitization (operator / $where injection).\n- **What we changed:** removed $where; use parameterized filter object; replaced string concatenation with direct value binding; wrapped req.query with sanitizeMongoQuery\n",
+        "NOSQLI (critical) — CWE-943\n\n- **File:** `server.js`:9\n- **Finding ID:** `<id>`\n- **What was wrong:** User-controlled input reached a MongoDB query without sanitization (operator / $where injection).\n- **What we changed:** removed $where; use parameterized filter object; replaced string concatenation with direct value binding; wrapped req.query with sanitizeMongoQuery\n",
         "XSS (high) — CWE-79\n\n- **File:** `src/Comment.jsx`:3\n- **Finding ID:** `<id>`\n- **What was wrong:** Untrusted HTML was rendered without sanitization (XSS).\n- **What we changed:** removed dangerouslySetInnerHTML; render as text; removed dangerouslySetInnerHTML; render as text\n"
       ],
       "security-changes.json": [
         {
           "cweId": "CWE-943",
           "file": "server.js",
-          "line": 17,
+          "line": 9,
           "severity": "critical",
           "type": "nosqli",
           "whatWasWrong": "User-controlled input reached a MongoDB query without sanitization (operator / $where injection).",

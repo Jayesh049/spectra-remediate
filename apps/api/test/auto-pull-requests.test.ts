@@ -230,6 +230,43 @@ describe('a scan of the default branch opens its fixes', () => {
     assert.equal(prs.length, before + back.pullRequests.length);
   });
 
+  test('if an open SPECTRA PR already exists for the same file, a new push to main reuses/skips it without opening a duplicate', async () => {
+    const openRows = await pg.withAdmin(async (c) =>
+      (await c.query(
+        `SELECT pr.url, pr.number, pr.branch
+           FROM spectra.fix_pull_requests pr
+          WHERE pr.tenant_id = $1 AND pr.project_id = $2 AND pr.state = 'open'
+            AND EXISTS (SELECT 1 FROM spectra.findings f WHERE f.pr_url = pr.url AND f.file = 'server.js')
+          ORDER BY pr.opened_at DESC`,
+        [owner.tenantId, projectId]
+      )).rows
+    );
+    const target = openRows[0];
+    assert.ok(target, 'an open PR exists for server.js');
+    const before = prs.length;
+    const callsBefore = calls.length;
+    // Simulate a new commit on main that introduces another fixable vulnerability in the exact same file
+    const updatedFiles = {
+      ...files,
+      'server.js': files['server.js'].replace(
+        "app.get('/api/health', (_req, res) => res.json({ ok: true }));",
+        "app.get('/api/extra', async (req, res) => { const extra = await mongoose.connection.db.collection('users').find(req.query).toArray(); res.json(extra); });\napp.get('/api/health', (_req, res) => res.json({ ok: true }));"
+      ),
+    };
+    const pushed = await autoScan(updatedFiles);
+    const entry = pushed.pullRequests.find((p) => p.file === 'server.js');
+    assert.ok(entry, 'existing open PR entry should be returned');
+    assert.equal(entry!.reused, true, 'should reuse/skip instead of opening a duplicate PR');
+    assert.equal(entry!.url, target.url);
+    assert.equal(entry!.number, Number(target.number));
+    assert.equal(prs.length, before, 'must not open a duplicate pull request on GitHub');
+    assert.equal(
+      calls.slice(callsBefore).some((c) => c.method === 'POST' && c.path.endsWith('/pulls')),
+      false,
+      'must not call GitHub POST /pulls when an open PR already exists for the file'
+    );
+  });
+
   test('a scan of a project with no fixable finding opens nothing and says so', async () => {
     const clean = await autoScan({ 'src/readme.md': '# nothing to see here\n' });
     assert.deepEqual(clean, { findingsAdded: 0, unfixable: 0, pullRequests: [] });

@@ -25,6 +25,8 @@ type Metrics = {
   closedUnmerged: number;
   mergeRate: number | null;
   medianHoursToMerge: number | null;
+  medianMinutesDetectToPr?: number | null;
+  uneditedMergeRate?: number | null;
   pullRequests: FixPullRequestView[];
 };
 
@@ -149,7 +151,9 @@ export function MergeRateCard({ projectId, version = 0 }: { projectId?: string |
           </div>
           <div className="muted">
             {m.opened} opened · {m.open} open · {m.merged} merged · {m.closedUnmerged} closed without merging
+            {m.medianMinutesDetectToPr !== null && m.medianMinutesDetectToPr !== undefined ? ` · median ${m.medianMinutesDetectToPr} min detect-to-PR` : ''}
             {m.medianHoursToMerge !== null ? ` · median ${m.medianHoursToMerge} h to merge` : ''}
+            {m.uneditedMergeRate !== null && m.uneditedMergeRate !== undefined ? ` · ${Math.round(m.uneditedMergeRate * 100)}% merged unedited` : ''}
           </div>
         </div>
         <div className="session-banner-actions">

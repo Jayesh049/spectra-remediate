@@ -72,7 +72,7 @@ export async function registerRawWebhookRoutes(app: FastifyInstance) {
           installation.tenantId,
           intent.repoFullName,
           intent.number,
-          { state: intent.merged ? 'merged' : 'closed', mergedAt: intent.mergedAt, closedAt: intent.closedAt },
+          { state: intent.merged ? 'merged' : 'closed', headSha: intent.headSha, mergedAt: intent.mergedAt, closedAt: intent.closedAt },
           { integration: true }
         );
         return recorded ? { ok: true, handled: `fix pull request ${recorded.state}` } : { ok: true, note: 'not a SPECTRA fix pull request' };

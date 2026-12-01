@@ -54,6 +54,17 @@ function tree(root: string): string[] {
   return out.sort();
 }
 
+/** Whether names that differ only in case are the same file in this folder (Windows, macOS) or not (Linux). */
+function ignoresCase(dir: string): boolean {
+  const probe = path.join(dir, `case-probe-${process.pid}`);
+  fs.writeFileSync(probe, '');
+  try {
+    return fs.existsSync(path.join(dir, `CASE-PROBE-${process.pid}`));
+  } finally {
+    fs.rmSync(probe, { force: true });
+  }
+}
+
 const refusedWith = (code: string) => (error: Error & { code?: string }) => {
   assert.equal(error.name, 'UnsafeArchiveError', error.message);
   assert.equal(error.code, code, error.message);
@@ -363,7 +374,10 @@ describe('the upload routes stream to disk', () => {
     const files = tree(path.join(projectDir, 'src'));
     assert.ok(files.includes('site/server.js') || files.includes('server.js'), files.join(', '));
     assert.ok(!files.some((f) => f.includes('node_modules')), 'node_modules was not written');
-    assert.equal(files.filter((f) => /server\.js$/i.test(f)).length, 1, 'one server.js, not two');
+    // Server.js and server.js are one file only where the file system ignores case (Windows, macOS):
+    // there the first is kept. On Linux, where the hosted API runs, they are two files and both stay.
+    const oneFile = ignoresCase(path.join(projectDir, 'src'));
+    assert.equal(files.filter((f) => /server\.js$/i.test(f)).length, oneFile ? 1 : 2, oneFile ? 'one server.js, not two' : 'server.js and Server.js are two files here');
   });
 
   // 29 Sep 2026: a folder of 2,025 files was refused with 413 "reach parts limit" (the multipart

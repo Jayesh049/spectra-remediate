@@ -1,0 +1,182 @@
+{
+  "generatedAt": "2026-12-01T02:43:47.462Z",
+  "sample": "samples/vulnerable-mern (samples/zips/vulnerable-mern.zip)",
+  "iterations": 5,
+  "reproduce": "npm run bench:time-to-fix",
+  "machine": {
+    "platform": "win32 10.0.26200 (x64)",
+    "nodeVersion": "v26.13.0",
+    "cpuModel": "Intel(R) Core(TM) 5 120U",
+    "cpuCount": 12,
+    "totalMemoryGb": 15.7,
+    "database": "Local PostgreSQL on 127.0.0.1:5433",
+    "githubClient": "Local in-process fake GitHub HTTP handler (zero network latency)"
+  },
+  "findingsPerRun": 4,
+  "fixesPerRun": 4,
+  "apiDetectToPrMinutesMetric": 0.003,
+  "stages": {
+    "upload": {
+      "medianMs": 21.05,
+      "p90Ms": 54.7,
+      "medianSec": 0.021,
+      "p90Sec": 0.055,
+      "minMs": 17.23,
+      "maxMs": 54.7
+    },
+    "scanAnalyze": {
+      "medianMs": 47.68,
+      "p90Ms": 144.85,
+      "medianSec": 0.048,
+      "p90Sec": 0.145,
+      "minMs": 43.33,
+      "maxMs": 144.85
+    },
+    "approve": {
+      "medianMs": 14.7,
+      "p90Ms": 16.16,
+      "medianSec": 0.015,
+      "p90Sec": 0.016,
+      "minMs": 14.23,
+      "maxMs": 16.16
+    },
+    "generate": {
+      "medianMs": 47.78,
+      "p90Ms": 484.57,
+      "medianSec": 0.048,
+      "p90Sec": 0.485,
+      "minMs": 40.58,
+      "maxMs": 484.57
+    },
+    "staticProof": {
+      "medianMs": 10.22,
+      "p90Ms": 20.3,
+      "medianSec": 0.01,
+      "p90Sec": 0.02,
+      "minMs": 9.25,
+      "maxMs": 20.3
+    },
+    "deliver": {
+      "medianMs": 40.62,
+      "p90Ms": 53.92,
+      "medianSec": 0.041,
+      "p90Sec": 0.054,
+      "minMs": 34.9,
+      "maxMs": 53.92
+    },
+    "openPr": {
+      "medianMs": 12.61,
+      "p90Ms": 40.5,
+      "medianSec": 0.013,
+      "p90Sec": 0.041,
+      "minMs": 11.06,
+      "maxMs": 40.5
+    },
+    "endToEnd": {
+      "medianMs": 193.35,
+      "p90Ms": 815,
+      "medianSec": 0.193,
+      "p90Sec": 0.815,
+      "minMs": 185.42,
+      "maxMs": 815
+    }
+  },
+  "runs": [
+    {
+      "iteration": 1,
+      "findingsDetected": 4,
+      "fixesGenerated": 4,
+      "filesChanged": 2,
+      "staticProofFilesPassed": 2,
+      "uploadMs": 54.7,
+      "scanAnalyzeMs": 144.85,
+      "approveMs": 16.16,
+      "generateMs": 484.57,
+      "staticProofMs": 20.3,
+      "deliverMs": 53.92,
+      "openPrMs": 40.5,
+      "totalMs": 815
+    },
+    {
+      "iteration": 2,
+      "findingsDetected": 4,
+      "fixesGenerated": 4,
+      "filesChanged": 2,
+      "staticProofFilesPassed": 2,
+      "uploadMs": 20.2,
+      "scanAnalyzeMs": 47.68,
+      "approveMs": 14.7,
+      "generateMs": 53.68,
+      "staticProofMs": 13.6,
+      "deliverMs": 40.62,
+      "openPrMs": 12.61,
+      "totalMs": 203.09
+    },
+    {
+      "iteration": 3,
+      "findingsDetected": 4,
+      "fixesGenerated": 4,
+      "filesChanged": 2,
+      "staticProofFilesPassed": 2,
+      "uploadMs": 21.05,
+      "scanAnalyzeMs": 47.4,
+      "approveMs": 14.32,
+      "generateMs": 47.04,
+      "staticProofMs": 9.77,
+      "deliverMs": 41.75,
+      "openPrMs": 12.02,
+      "totalMs": 193.35
+    },
+    {
+      "iteration": 4,
+      "findingsDetected": 4,
+      "fixesGenerated": 4,
+      "filesChanged": 2,
+      "staticProofFilesPassed": 2,
+      "uploadMs": 23.18,
+      "scanAnalyzeMs": 53.02,
+      "approveMs": 14.93,
+      "generateMs": 40.58,
+      "staticProofMs": 9.25,
+      "deliverMs": 34.9,
+      "openPrMs": 11.06,
+      "totalMs": 186.93
+    },
+    {
+      "iteration": 5,
+      "findingsDetected": 4,
+      "fixesGenerated": 4,
+      "filesChanged": 2,
+      "staticProofFilesPassed": 2,
+      "uploadMs": 17.23,
+      "scanAnalyzeMs": 43.33,
+      "approveMs": 14.23,
+      "generateMs": 47.78,
+      "staticProofMs": 10.22,
+      "deliverMs": 39.64,
+      "openPrMs": 13,
+      "totalMs": 185.42
+    }
+  ],
+  "industryBaselines": [
+    {
+      "scope": "Inline PR-time alerts (warm context)",
+      "source": "GitHub Copilot Autofix GA Telemetry (Aug 2024 / Jan 2025, checked 2026-12-01)",
+      "url": "https://github.blog/news-insights/product-news/secure-code-more-than-three-times-faster-with-copilot-autofix/",
+      "manualMedian": "90 minutes overall (nearly 3 hours XSS; 3.7 hours SQLi)",
+      "autofixMedian": "28 minutes overall (22 min XSS; 18 min SQLi)"
+    },
+    {
+      "scope": "Repository-wide critical backlog alerts",
+      "source": "GitHub Octoverse 2025 (updated Feb 2026, checked 2026-12-01)",
+      "url": "https://github.blog/news-insights/octoverse/octoverse-a-new-developer-joins-github-every-second-as-ai-leads-typescript-to-1/",
+      "manualAverage": "26 days in 2025 (down from 37 days in 2024)"
+    },
+    {
+      "scope": "Enterprise multi-scanner backlog survival half-life",
+      "source": "Veracode State of Software Security 2026 (checked 2026-12-01)",
+      "url": "https://www.veracode.com/wp-content/uploads/2026-State-of-Software-Security-Report.pdf",
+      "halfLife": "243 days across all scan types (358 days for third-party SCA)"
+    }
+  ]
+}

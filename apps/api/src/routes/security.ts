@@ -5,8 +5,8 @@
  * tenant finds nothing rather than someone else's data. The webhook is the exception, and says so:
  * it arrives before any tenant is known, is verified by its signature, and opens its own scope.
  */
-import type { FastifyInstance } from 'fastify';
-import { withSavepoint } from '../db/client';
+import type { FastifyInstance, FastifyReply } from 'fastify';
+import { q1, withSavepoint } from '../db/client';
 import { analyseFiles } from '../services/scan/pipeline';
 import { scanUploadedProject } from '../services/scan/projectScan';
 import { buildPullRequestFeedback } from '../services/github/checks';
@@ -14,13 +14,16 @@ import {
   changeFindingStatus,
   getFinding,
   getScan,
+  listDependencies,
   listFindings,
   listScans,
   StatusChangeError,
   baselineFingerprints,
   expireAcceptedRisks,
   type FindingStatus,
+  type ScanRecord,
 } from '../services/scan/store';
+import { toCycloneDx, type SbomVulnerabilityInput } from '../services/scan/dependencies';
 import { buildCatalogue } from '../services/scan/catalogue';
 import { findingDetail } from '../services/scan/findingDetail';
 import { BUCKET_NAMES, type BucketName } from '../services/risk/engine';
@@ -51,6 +54,30 @@ export async function registerSecurityRoutes(app: FastifyInstance) {
     if (!scan) return reply.code(404).send({ error: 'Not found' });
     const findings = await listFindings(req.user.tenantId, { scanId: id, limit: 500 });
     return { scan, findings };
+  });
+
+  app.get('/security/scans/:id/sbom', auth, async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const scan = await getScan(req.user.tenantId, id);
+    if (!scan) return reply.code(404).send({ error: 'Not found' });
+    const project = await q1<{ name: string }>('SELECT name FROM projects WHERE id = $1 AND tenant_id = $2', [
+      scan.projectId,
+      req.user.tenantId,
+    ]);
+    return sendScanSbom(reply, req.user.tenantId, scan, project?.name ?? scan.projectId);
+  });
+
+  app.get('/security/projects/:id/sbom', auth, async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const project = await q1<{ id: string; name: string }>('SELECT id, name FROM projects WHERE id = $1 AND tenant_id = $2', [
+      id,
+      req.user.tenantId,
+    ]);
+    if (!project) return reply.code(404).send({ error: 'Not found' });
+    const scans = await listScans(req.user.tenantId, project.id, 10);
+    const latest = scans.find((s) => s.status === 'completed') ?? scans[0];
+    if (!latest) return reply.code(404).send({ error: 'No scan found for this project yet.' });
+    return sendScanSbom(reply, req.user.tenantId, latest, project.name);
   });
 
   /** Scan the source already uploaded for a project. The console calls this; so does a test. */
@@ -245,4 +272,45 @@ function countBy(findings: ReadonlyArray<{ severity: string; status: string; kin
     byBucket[bucket] = (byBucket[bucket] ?? 0) + 1;
   }
   return { total: findings.length, bySeverity, byStatus, byKind, byBucket };
+}
+
+async function sendScanSbom(reply: FastifyReply, tenantId: string, scan: ScanRecord, projectName: string) {
+  const [dependencies, depFindings] = await Promise.all([
+    listDependencies(tenantId, scan.id),
+    listFindings(tenantId, { scanId: scan.id, kind: 'dependency', limit: 1000 }),
+  ]);
+
+  const severities = new Set(['critical', 'high', 'medium', 'low', 'info']);
+  const vulnerabilities: SbomVulnerabilityInput[] = depFindings.map((f) => {
+    const extra = f.extra ?? {};
+    const sev = severities.has(f.severity) ? (f.severity as SbomVulnerabilityInput['severity']) : 'unknown';
+    return {
+      id: typeof extra.advisoryId === 'string' && extra.advisoryId ? extra.advisoryId : f.ruleId,
+      aliases: Array.isArray(extra.aliases) ? extra.aliases.filter((x): x is string => typeof x === 'string') : [],
+      severity: sev,
+      cvss: typeof extra.cvss === 'number' ? extra.cvss : null,
+      cwes: f.cwe,
+      description: f.message,
+      recommendation: f.remediation,
+      packageName: typeof extra.package === 'string' ? extra.package : undefined,
+      packageVersion: typeof extra.version === 'string' ? extra.version : undefined,
+      ecosystem: typeof extra.ecosystem === 'string' ? extra.ecosystem : undefined,
+      manifest: f.occurrence?.path,
+      status: f.status,
+    };
+  });
+
+  const bom = toCycloneDx(dependencies, {
+    projectName,
+    projectVersion: scan.commitSha.slice(0, 12),
+    timestamp: scan.finishedAt ?? scan.createdAt,
+    vulnerabilities,
+  });
+
+  const safeSlug = projectName.toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '') || 'project';
+  const shortSha = scan.commitSha.slice(0, 7);
+  reply.header('Content-Type', 'application/vnd.cyclonedx+json; charset=utf-8');
+  reply.header('Content-Disposition', `attachment; filename="${safeSlug}-${shortSha}-sbom.cdx.json"`);
+  reply.header('X-Content-Type-Options', 'nosniff');
+  return reply.send(JSON.stringify(bom, null, 2));
 }

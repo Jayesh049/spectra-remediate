@@ -591,9 +591,19 @@ function assignedNames(statement: string, language: ScanLanguage): string[] {
  * Assignments from a sanitiser clear the taint; assignments from a source or from a tainted value
  * set it.
  */
-export function trackTaint(statements: readonly Statement[], language: ScanLanguage, project?: ProjectContext): TaintState {
-  if (!isPhase1Language(language)) return trackTaintInScopes(statements, language, project);
-  const sources = sourceSet(language);
+export interface ExtraSources {
+  patterns: readonly RegExp[];
+  exclusive?: boolean;
+}
+
+function resolveSources(language: ScanLanguage, extra?: ExtraSources): readonly RegExp[] {
+  if (!extra) return sourceSet(language);
+  return extra.exclusive ? extra.patterns : [...sourceSet(language), ...extra.patterns];
+}
+
+export function trackTaint(statements: readonly Statement[], language: ScanLanguage, project?: ProjectContext, extraSources?: ExtraSources): TaintState {
+  if (!isPhase1Language(language)) return trackTaintInScopes(statements, language, project, extraSources);
+  const sources = resolveSources(language, extraSources);
   const sanitisers = sanitiserSet(language);
   const coercions = isPython(language) ? COERCIONS.python : COERCIONS.script;
   const state: TaintState = { tainted: new Map(), origin: new Map(), primitive: new Set(), safe: new Map() };
@@ -608,14 +618,16 @@ export function trackTaint(statements: readonly Statement[], language: ScanLangu
   };
 
   // Handler parameters a framework fills from the request: they are tainted in the body below.
-  statements.forEach((statement, index) => {
-    const body = statements[index + 1];
-    if (!body || body.scope === statement.scope) return;
-    for (const { name, label } of handlerParameters(statements, index, language)) {
-      setFor(body.scope).add(name);
-      if (!state.origin.has(name)) state.origin.set(name, { line: statement.line, label });
-    }
-  });
+  if (!extraSources?.exclusive) {
+    statements.forEach((statement, index) => {
+      const body = statements[index + 1];
+      if (!body || body.scope === statement.scope) return;
+      for (const { name, label } of handlerParameters(statements, index, language)) {
+        setFor(body.scope).add(name);
+        if (!state.origin.has(name)) state.origin.set(name, { line: statement.line, label });
+      }
+    });
+  }
 
   // JavaScript and TypeScript: where each variable was declared, so `x = req.query.q` inside an `if`
   // updates the `let x` of the function around it.
@@ -808,8 +820,8 @@ const EMPTY_COLLECTION =
  * arrive: branches whose condition is a constant are pruned, lists and maps are followed element by
  * element, and a call to a function in the same file is judged by what that function returns.
  */
-function trackTaintInScopes(statements: readonly Statement[], language: ScanLanguage, project?: ProjectContext): TaintState {
-  return analyseScopes(statements, language, { summaries: methodSummaries(statements, language), project });
+function trackTaintInScopes(statements: readonly Statement[], language: ScanLanguage, project?: ProjectContext, extraSources?: ExtraSources): TaintState {
+  return analyseScopes(statements, language, { summaries: methodSummaries(statements, language), project, extraSources });
 }
 
 /** What the engine may ask about the rest of the project while it analyses one file. */
@@ -926,9 +938,10 @@ function analyseScopes(
     /** Each `return`: whether it carries taint, and the text the value went through to get there. */
     onReturn?: (statement: Statement, tainted: boolean, through: string) => void;
     project?: ProjectContext;
+    extraSources?: ExtraSources;
   }
 ): TaintState {
-  const sources = sourceSet(language);
+  const sources = resolveSources(language, options.extraSources);
   const sanitisers = sanitiserSet(language);
   const coercions = COERCIONS[familyOf(language)];
   const constructed = new Set<string>();
@@ -1319,8 +1332,8 @@ function firstMatch(text: string, patterns: readonly RegExp[]): string {
 }
 
 /** Is this expression carrying untrusted data, directly or through a variable? */
-export function isTainted(expression: string, statement: Statement, state: TaintState, language: ScanLanguage): { tainted: boolean; via: string | null } {
-  const sources = sourceSet(language);
+export function isTainted(expression: string, statement: Statement, state: TaintState, language: ScanLanguage, extraSources?: ExtraSources): { tainted: boolean; via: string | null } {
+  const sources = resolveSources(language, extraSources);
   if (matchesAny(expression, sources)) return { tainted: true, via: firstMatch(expression, sources) };
   if (!isPhase1Language(language)) {
     const via = referencedNames(expression, language).find((name) => taintedIn(name, statement, state));
@@ -1386,9 +1399,9 @@ function visibleScopes(statement: Statement): number[] {
  * Python: a variable counts when it appears as code or inside `${...}` / f-string `{...}`, not when
  * its name merely appears in string text.
  */
-export function isTaintedStrict(expression: string, statement: Statement, state: TaintState, language: ScanLanguage): { tainted: boolean; via: string | null } {
-  if (!isPhase1Language(language)) return isTainted(expression, statement, state, language);
-  const sources = sourceSet(language);
+export function isTaintedStrict(expression: string, statement: Statement, state: TaintState, language: ScanLanguage, extraSources?: ExtraSources): { tainted: boolean; via: string | null } {
+  if (!isPhase1Language(language)) return isTainted(expression, statement, state, language, extraSources);
+  const sources = resolveSources(language, extraSources);
   if (matchesAny(expression, sources)) return { tainted: true, via: firstMatch(expression, sources) };
 
   const names = new Set<string>();

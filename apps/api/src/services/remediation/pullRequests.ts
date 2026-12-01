@@ -28,10 +28,12 @@ export interface FixPullRequestView {
   number: number;
   url: string;
   branch: string;
+  headSha: string;
   state: 'open' | 'merged' | 'closed';
   openedAt: string;
   mergedAt: string | null;
   closedAt: string | null;
+  acceptedWithoutEdits: boolean | null;
 }
 
 interface Row {
@@ -44,13 +46,15 @@ interface Row {
   number: number;
   url: string;
   branch: string;
+  head_sha: string;
   state: 'open' | 'merged' | 'closed';
   opened_at: string;
   merged_at: string | null;
   closed_at: string | null;
+  accepted_without_edits: boolean | null;
 }
 
-const COLUMNS = 'id, project_id, session_id, delivery_id, finding_id, repo_full_name, number, url, branch, state, opened_at, merged_at, closed_at';
+const COLUMNS = 'id, project_id, session_id, delivery_id, finding_id, repo_full_name, number, url, branch, head_sha, state, opened_at, merged_at, closed_at, accepted_without_edits';
 
 function view(r: Row): FixPullRequestView {
   return {
@@ -63,10 +67,12 @@ function view(r: Row): FixPullRequestView {
     number: Number(r.number),
     url: r.url,
     branch: r.branch,
+    headSha: r.head_sha,
     state: r.state,
     openedAt: r.opened_at,
     mergedAt: r.merged_at,
     closedAt: r.closed_at,
+    acceptedWithoutEdits: r.accepted_without_edits ?? null,
   };
 }
 
@@ -227,13 +233,29 @@ export async function recordPullRequestState(
   tenantId: string,
   repoFullName: string,
   number: number,
-  state: Pick<PullRequestState, 'state' | 'mergedAt' | 'closedAt'>,
+  state: Pick<PullRequestState, 'state' | 'mergedAt' | 'closedAt'> & { headSha?: string | null },
   actor: { userId?: string | null; integration?: boolean } = {}
 ): Promise<FixPullRequestView | null> {
   const row = await q1<Row>(`SELECT ${COLUMNS} FROM fix_pull_requests WHERE tenant_id = $1 AND repo_full_name = $2 AND number = $3`, [tenantId, repoFullName, number]);
   if (!row) return null;
-  if (row.state === state.state && row.merged_at === state.mergedAt && row.closed_at === state.closedAt) return view(row);
-  await exec('UPDATE fix_pull_requests SET state = $1, merged_at = $2, closed_at = $3 WHERE id = $4', [state.state, state.mergedAt, state.closedAt, row.id]);
+  const acceptedWithoutEdits =
+    state.state === 'merged'
+      ? state.headSha
+        ? state.headSha === row.head_sha
+        : row.accepted_without_edits
+      : null;
+  if (
+    row.state === state.state &&
+    row.merged_at === state.mergedAt &&
+    row.closed_at === state.closedAt &&
+    row.accepted_without_edits === acceptedWithoutEdits
+  ) {
+    return view(row);
+  }
+  await exec(
+    'UPDATE fix_pull_requests SET state = $1, merged_at = $2, closed_at = $3, accepted_without_edits = $4 WHERE id = $5',
+    [state.state, state.mergedAt, state.closedAt, acceptedWithoutEdits, row.id]
+  );
   if (state.state !== 'open') {
     await writeAudit({
       tenantId,
@@ -242,10 +264,16 @@ export async function recordPullRequestState(
       action: state.state === 'merged' ? 'remediation.pr_merged' : 'remediation.pr_closed',
       resourceType: 'fix_pull_request',
       resourceId: row.id,
-      metadata: { repo: repoFullName, number, deliveryId: row.delivery_id },
+      metadata: { repo: repoFullName, number, deliveryId: row.delivery_id, acceptedWithoutEdits },
     });
   }
-  return view({ ...row, state: state.state, merged_at: state.mergedAt, closed_at: state.closedAt });
+  return view({
+    ...row,
+    state: state.state,
+    merged_at: state.mergedAt,
+    closed_at: state.closedAt,
+    accepted_without_edits: acceptedWithoutEdits,
+  });
 }
 
 /** Ask GitHub for the pull request's state, for when its webhooks cannot reach this server. */
@@ -276,9 +304,17 @@ export interface PullRequestMetrics {
   /** merged / (merged + closed without merging); null until one has been resolved. */
   mergeRate: number | null;
   medianHoursToMerge: number | null;
+  /** Median elapsed minutes between finding creation (`findings.created_at`) and PR opening (`opened_at`). */
+  medianMinutesDetectToPr: number | null;
+  mergedWithoutEdits: number;
+  mergedWithEdits: number;
+  /** mergedWithoutEdits / (mergedWithoutEdits + mergedWithEdits); null until a merged PR has SHA comparison. */
+  uneditedMergeRate: number | null;
 }
 
-export function computeMetrics(rows: Array<Pick<FixPullRequestView, 'state' | 'openedAt' | 'mergedAt'>>): PullRequestMetrics {
+export function computeMetrics(
+  rows: Array<Pick<FixPullRequestView, 'state' | 'openedAt' | 'mergedAt'> & { acceptedWithoutEdits?: boolean | null; detectedAt?: string | null }>
+): PullRequestMetrics {
   const merged = rows.filter((r) => r.state === 'merged');
   const closedUnmerged = rows.filter((r) => r.state === 'closed').length;
   const hours = merged
@@ -286,7 +322,19 @@ export function computeMetrics(rows: Array<Pick<FixPullRequestView, 'state' | 'o
     .filter((h) => Number.isFinite(h) && h >= 0)
     .sort((a, b) => a - b);
   const median = hours.length ? (hours.length % 2 ? hours[(hours.length - 1) / 2] : (hours[hours.length / 2 - 1] + hours[hours.length / 2]) / 2) : null;
+  const detectMinutes = rows
+    .map((r) => (r.detectedAt ? (Date.parse(r.openedAt) - Date.parse(r.detectedAt)) / 60_000 : NaN))
+    .filter((m) => Number.isFinite(m) && m >= 0)
+    .sort((a, b) => a - b);
+  const medianDetect = detectMinutes.length
+    ? detectMinutes.length % 2
+      ? detectMinutes[(detectMinutes.length - 1) / 2]
+      : (detectMinutes[detectMinutes.length / 2 - 1] + detectMinutes[detectMinutes.length / 2]) / 2
+    : null;
   const resolved = merged.length + closedUnmerged;
+  const mergedWithoutEdits = merged.filter((r) => r.acceptedWithoutEdits === true).length;
+  const mergedWithEdits = merged.filter((r) => r.acceptedWithoutEdits === false).length;
+  const checkedMerges = mergedWithoutEdits + mergedWithEdits;
   return {
     opened: rows.length,
     open: rows.filter((r) => r.state === 'open').length,
@@ -294,10 +342,29 @@ export function computeMetrics(rows: Array<Pick<FixPullRequestView, 'state' | 'o
     closedUnmerged,
     mergeRate: resolved ? Math.round((merged.length / resolved) * 1000) / 1000 : null,
     medianHoursToMerge: median === null ? null : Math.round(median * 10) / 10,
+    medianMinutesDetectToPr: medianDetect === null ? null : Math.round(medianDetect * 1000) / 1000,
+    mergedWithoutEdits,
+    mergedWithEdits,
+    uneditedMergeRate: checkedMerges ? Math.round((mergedWithoutEdits / checkedMerges) * 1000) / 1000 : null,
   };
 }
 
 export async function pullRequestMetrics(tenantId: string, projectId?: string | null): Promise<PullRequestMetrics & { pullRequests: FixPullRequestView[] }> {
-  const pullRequests = await listPullRequests(tenantId, projectId);
-  return { ...computeMetrics(pullRequests), pullRequests };
+  const cols = COLUMNS.split(', ')
+    .map((c) => `p.${c}`)
+    .join(', ');
+  const sql = `
+    SELECT ${cols},
+      LEAST(
+        (SELECT MIN(f.created_at) FROM findings f WHERE f.tenant_id = p.tenant_id AND (f.id = p.finding_id OR f.pr_url = p.url)),
+        (SELECT MIN(f.created_at) FROM remediation_findings rf JOIN findings f ON f.id = rf.finding_id WHERE rf.tenant_id = p.tenant_id AND rf.session_id = p.session_id)
+      ) AS detected_at
+    FROM fix_pull_requests p
+    WHERE p.tenant_id = $1${projectId ? ' AND p.project_id = $2' : ''}
+    ORDER BY p.opened_at DESC
+    LIMIT 200`;
+  const rows = projectId ? await q<Row & { detected_at: string | null }>(sql, [tenantId, projectId]) : await q<Row & { detected_at: string | null }>(sql, [tenantId]);
+  const pullRequests = rows.map(view);
+  const metricInputs = rows.map((r, idx) => ({ ...pullRequests[idx], detectedAt: r.detected_at }));
+  return { ...computeMetrics(metricInputs), pullRequests };
 }

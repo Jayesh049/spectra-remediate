@@ -552,6 +552,34 @@ export async function recordDependencies(
   return dependencies.length;
 }
 
+/** Dependencies recorded against a single scan, sorted deterministically for SBOM generation. */
+export async function listDependencies(tenantId: string, scanId: string): Promise<Dependency[]> {
+  const rows = await q<{
+    ecosystem: Dependency['ecosystem'];
+    name: string;
+    version: string;
+    direct: number;
+    manifest: string;
+    purl: string;
+    licence: string | null;
+  }>(
+    `SELECT ecosystem, name, version, direct, manifest, purl, licence
+       FROM dependencies
+      WHERE tenant_id = $1 AND scan_id = $2
+      ORDER BY name ASC, manifest ASC`,
+    [tenantId, scanId]
+  );
+  return rows.map((r) => ({
+    ecosystem: r.ecosystem,
+    name: r.name,
+    version: r.version,
+    direct: r.direct === 1,
+    manifest: r.manifest,
+    purl: r.purl,
+    ...(r.licence ? { licence: r.licence } : {}),
+  }));
+}
+
 export interface StoredFinding {
   id: string;
   fingerprint: string;
