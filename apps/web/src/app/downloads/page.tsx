@@ -72,6 +72,25 @@ export default function DownloadsPage() {
     URL.revokeObjectURL(url);
   }
 
+  async function downloadProjectSbom(projectId: string) {
+    setError('');
+    const res = await fetch(`${API_URL}/security/projects/${encodeURIComponent(projectId)}/sbom`, {
+      headers: { Authorization: `Bearer ${getToken()}` },
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => null);
+      setError(body?.error || 'SBOM download failed');
+      return;
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `project-${projectId.slice(0, 8)}-sbom.cdx.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   async function downloadVariant(zipKey: string, strategyId: string) {
     const res = await fetch(`${API_URL}/variants/download?key=${encodeURIComponent(zipKey)}`, {
       headers: { Authorization: `Bearer ${getToken()}` },
@@ -166,7 +185,15 @@ export default function DownloadsPage() {
                         <button className="btn" onClick={() => openBundle(b.id)}>
                           Open verify
                         </button>
-                      )}
+                      )}{' '}
+                      <button
+                        className="ghost-btn"
+                        type="button"
+                        onClick={() => downloadProjectSbom(b.projectId)}
+                        data-testid={`download-sbom-${b.id}`}
+                      >
+                        CycloneDX SBOM
+                      </button>
                     </td>
                   </tr>
                 );
