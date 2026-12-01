@@ -148,6 +148,10 @@ npm run site:check          # marketing site bytes must match site-review/site-m
 dotnet test labs/DotNetSecurityLab/DotNetSecurityLab.slnx /p:NuGetAudit=false --nologo  # 36/36 xUnit tests
 ```
 
+## See it work
+
+[Jayesh049/spectra-demo#1](https://github.com/Jayesh049/spectra-demo/pull/1) is a fix pull request SPECTRA opened through its GitHub App on a deliberately vulnerable demo repository: 4 findings (2 critical NoSQL injections, CWE-943; 2 XSS, CWE-79) fixed in 2 files, with the security change-log in the pull request. The repository's tests and its strict security-regression job pass on it. SPECTRA never merges; a person does.
+
 ## Deploy on Render
 
 Blueprint: [`render.yaml`](render.yaml) · step-by-step: [`docs/deploy/render.md`](docs/deploy/render.md)

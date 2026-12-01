@@ -1454,13 +1454,14 @@ body.paused *,body.paused *::before,body.paused *::after{animation-play-state:pa
         </div>
         <div class="ship-panel">
           <h3>GitHub</h3>
-          <p>Connect the app and take one pull request per finding. Nothing merges itself, ever.</p>
+          <p>Connect the app and take pull requests on an aise/fix/ branch: one per finding, one per file, or one for a reviewed set of fixes. Nothing merges itself, ever.</p>
           <ul>
             <li>POST /github/installations</li>
             <li>POST /github/repos</li>
-            <li>POST /projects/:id/remediate/prs</li>
-            <li>one PR per finding · no auto-merge</li>
+            <li>POST /remediation/sessions/:id/pull-request</li>
+            <li>aise/fix/ branches · no auto-merge</li>
           </ul>
+          <p class="altpath" style="margin:26px 0 0">See a real one: <a href="https://github.com/Jayesh049/spectra-demo/pull/1" target="_blank" rel="noopener">spectra-demo #1</a>, opened by SPECTRA's GitHub App. It fixes 4 findings in 2 files, and the repository's tests and security-regression job pass on it.</p>
         </div>
       </div>
     </div>
