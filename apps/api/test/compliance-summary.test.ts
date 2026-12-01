@@ -40,7 +40,8 @@ before(async () => {
 
   // Create a developer in Tenant A (does NOT have audit.read capability)
   const devEmail = `dev@${tenantA.slug}.test`;
-  const devPass = 'dev-password-1';
+  // Made for each run, so no fixed password sits in the repository.
+  const devPass = `dev-${crypto.randomBytes(9).toString('hex')}`;
   const hash = await bcrypt.hash(devPass, 4);
   await withAdmin((c) =>
     c.query(
