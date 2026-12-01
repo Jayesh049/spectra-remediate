@@ -3,7 +3,7 @@
  *
  *   npm run bench:time-to-fix
  *
- * Runs `samples/vulnerable-mern` 5 times through SPECTRA's real HTTP workflow:
+ * Runs `samples/vulnerable-mern` 5 times through SPECTRA's HTTP routes in-process (app.inject), with a fake GitHub transport:
  *   upload -> scan + analyze -> approve -> generate -> static proof -> deliver -> open PR (mock GitHub)
  *
  * Reports per-stage and end-to-end median and p90 latencies alongside hardware/environment specs
@@ -120,11 +120,13 @@ const pg = await import(srcUrl('db/pg.ts'));
 const { registerTenant } = await import(srcUrl('plugins/auth.ts'));
 const { multipart } = await import(testUrl('fixtures/makeZip.ts'));
 const { proofBaseline, proveStatically } = await import(srcUrl('services/remediation/fixProof.ts'));
+const { detectVulnerabilities } = await import(srcUrl('services/remediation/detector.ts'));
 const { readRepository } = await import(srcUrl('services/scan/inventory.ts'));
 
 const SAMPLE_ZIP = path.join(repo, 'samples', 'zips', 'vulnerable-mern.zip');
 const SAMPLE_DIR = path.join(repo, 'samples', 'vulnerable-mern');
-const sampleFiles = readRepository(SAMPLE_DIR);
+const { files: sampleFiles } = readRepository(SAMPLE_DIR);
+const sampleDetected = detectVulnerabilities(sampleFiles);
 const baseProof = proofBaseline(sampleFiles);
 
 const REPO = 'bench-org/vulnerable-mern';
@@ -233,24 +235,35 @@ try {
     const tP0 = performance.now();
     let staticProofPassed = 0;
     for (const f of changeSet.files) {
-      const target = {
-        kind: 'code',
-        vulnClass: f.changes[0]?.attackType ?? 'nosql',
-        cwe: [],
-        startLine: f.changes[0]?.lineStart ?? 1,
-        endLine: f.changes[0]?.lineEnd ?? 1,
-      };
-      const proof = await proveStatically({
-        files: sampleFiles,
-        baseline: baseProof,
-        file: f.path,
-        fixed: f.after,
-        target,
-        guards: { ok: true, guard: 'all' },
-      });
-      if (proof.passed) staticProofPassed += 1;
+      let filePassed = f.changes.length > 0;
+      for (const c of f.changes) {
+        const det = sampleDetected.find(
+          (d) => d.file === f.path && d.scope.startLine <= c.lineStart && d.scope.endLine >= c.lineEnd
+        ) ?? sampleDetected.find((d) => d.file === f.path && Math.abs(d.scope.startLine - c.lineStart) <= 2);
+        const cweNum = Number(String(c.cweId || '').replace(/\D/g, ''));
+        const target = {
+          kind: 'code',
+          vulnClass: det ? det.vulnClass : 'nosql-operator-injection',
+          cwe: Number.isFinite(cweNum) && cweNum > 0 ? [cweNum] : [],
+          startLine: c.lineStart ?? 1,
+          endLine: c.lineEnd ?? 1,
+        };
+        const proof = await proveStatically({
+          files: sampleFiles,
+          baseline: baseProof,
+          file: f.path,
+          fixed: f.after,
+          target,
+          guards: { ok: true, guard: 'all' },
+        });
+        if (!proof.passed) filePassed = false;
+      }
+      if (filePassed) staticProofPassed += 1;
     }
     const tProof = performance.now() - tP0;
+    if (staticProofPassed !== changeSet.files.length) {
+      throw new Error(`Static proof failed on iteration ${i}: ${staticProofPassed}/${changeSet.files.length} files passed`);
+    }
 
     const tD0 = performance.now();
     const delivered = await app.inject({ method: 'POST', url: `/remediation/sessions/${session.id}/deliver`, headers: authHeaders, payload: { confirm: true } });
@@ -342,7 +355,7 @@ try {
   const md = [
     '# Measured Time-to-Fix Benchmark (`vulnerable-mern`)',
     '',
-    `Run on ${summary.generatedAt.slice(0, 10)} across **${ITERATIONS} consecutive runs** of \`samples/vulnerable-mern\` through the live SPECTRA HTTP workflow (upload, scan/analyze, approve, generate, static proof, deliver, open PR).`,
+    `Run on ${summary.generatedAt.slice(0, 10)} across **${ITERATIONS} consecutive runs** of \`samples/vulnerable-mern\` through SPECTRA's HTTP routes, run locally in-process with a fake GitHub transport (upload, scan/analyze, approve, generate, static proof, deliver, open PR).`,
     '',
     'Reproduce:',
     '',
@@ -364,7 +377,7 @@ try {
     `| **End-to-end (detect-to-PR open)** | **${stages.endToEnd.medianMs}** | **${stages.endToEnd.medianSec}** | **${stages.endToEnd.p90Ms}** | **${stages.endToEnd.p90Sec}** |`,
     '',
     `- Findings detected & fixed per run: **${summary.findingsPerRun} detected / ${summary.fixesPerRun} fixed** (\`server.js\` + \`src/Comment.jsx\`)`,
-    `- Live API \`GET /remediation/metrics/pull-requests\` \`medianMinutesDetectToPr\`: **${summary.apiDetectToPrMinutesMetric ?? 'n/a'} min**`,
+    `- API metric from the same local run: \`GET /remediation/metrics/pull-requests\` \`medianMinutesDetectToPr\`: **${summary.apiDetectToPrMinutesMetric ?? 'n/a'} min**`,
     '',
     '## Test Environment',
     '',
@@ -383,7 +396,7 @@ try {
     '## Scope & Caveats',
     '',
     '- Measures **local detect-to-PR-open time** (excluding remote GitHub API network round-trips, CI runner wait time, and human review/merge latency).',
-    '- `vulnerable-mern` is a compact sample repository; larger repositories scale roughly linearly with file count during SAST/inventory scanning and optional container build verification (disabled here via `SPECTRA_CONTAINERS=off`).',
+    '- `vulnerable-mern` is a compact sample repository; timings for larger repositories were not measured here. Container build verification was disabled for this run (`SPECTRA_CONTAINERS=off`).',
     '',
   ].join('\n');
 

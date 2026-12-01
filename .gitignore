@@ -44,3 +44,6 @@ credentials*.json
 # OSV advisory data: downloaded and built by npm run osv:refresh, never committed
 data/osv/cache/
 data/osv/osv-snapshot.json
+
+# personal recruiting material, not part of the product
+/Recruiter_Showcase_Kit_*.pdf

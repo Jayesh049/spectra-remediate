@@ -1,6 +1,6 @@
 # Measured Time-to-Fix Benchmark (`vulnerable-mern`)
 
-Run on 2026-12-01 across **5 consecutive runs** of `samples/vulnerable-mern` through the live SPECTRA HTTP workflow (upload, scan/analyze, approve, generate, static proof, deliver, open PR).
+Run on 2026-12-01 across **5 consecutive runs** of `samples/vulnerable-mern` through SPECTRA's HTTP routes, run locally in-process with a fake GitHub transport (upload, scan/analyze, approve, generate, static proof, deliver, open PR).
 
 Reproduce:
 
@@ -12,17 +12,17 @@ npm run bench:time-to-fix
 
 | Stage | Median (ms) | Median (s) | p90 (ms) | p90 (s) |
 |---|---:|---:|---:|---:|
-| 1. Upload (`POST /projects/upload`) | 31.04 | 0.031 | 42.73 | 0.043 |
-| 2. Scan & Analyze (`POST /remediation/sessions`) | 74.67 | 0.075 | 210.68 | 0.211 |
-| 3. Approve (`POST /approve`) | 19.03 | 0.019 | 24.45 | 0.024 |
-| 4. Generate Fixes (`POST /fixes`) | 72.61 | 0.073 | 620.78 | 0.621 |
-| 5. Static Proof (`proveStatically`) | 7.55 | 0.008 | 13.6 | 0.014 |
-| 6. Deliver Bundle (`POST /deliver`) | 57.81 | 0.058 | 66.39 | 0.066 |
-| 7. Open PR (`POST /pull-request`) | 21.3 | 0.021 | 40.27 | 0.04 |
-| **End-to-end (detect-to-PR open)** | **279.71** | **0.28** | **1007.3** | **1.007** |
+| 1. Upload (`POST /projects/upload`) | 21.05 | 0.021 | 54.7 | 0.055 |
+| 2. Scan & Analyze (`POST /remediation/sessions`) | 47.68 | 0.048 | 144.85 | 0.145 |
+| 3. Approve (`POST /approve`) | 14.7 | 0.015 | 16.16 | 0.016 |
+| 4. Generate Fixes (`POST /fixes`) | 47.78 | 0.048 | 484.57 | 0.485 |
+| 5. Static Proof (`proveStatically`) | 10.22 | 0.01 | 20.3 | 0.02 |
+| 6. Deliver Bundle (`POST /deliver`) | 40.62 | 0.041 | 53.92 | 0.054 |
+| 7. Open PR (`POST /pull-request`) | 12.61 | 0.013 | 40.5 | 0.041 |
+| **End-to-end (detect-to-PR open)** | **193.35** | **0.193** | **815** | **0.815** |
 
 - Findings detected & fixed per run: **4 detected / 4 fixed** (`server.js` + `src/Comment.jsx`)
-- Live API `GET /remediation/metrics/pull-requests` `medianMinutesDetectToPr`: **0.004 min**
+- API metric from the same local run: `GET /remediation/metrics/pull-requests` `medianMinutesDetectToPr`: **0.003 min**
 
 ## Test Environment
 
@@ -41,4 +41,4 @@ npm run bench:time-to-fix
 ## Scope & Caveats
 
 - Measures **local detect-to-PR-open time** (excluding remote GitHub API network round-trips, CI runner wait time, and human review/merge latency).
-- `vulnerable-mern` is a compact sample repository; larger repositories scale roughly linearly with file count during SAST/inventory scanning and optional container build verification (disabled here via `SPECTRA_CONTAINERS=off`).
+- `vulnerable-mern` is a compact sample repository; timings for larger repositories were not measured here. Container build verification was disabled for this run (`SPECTRA_CONTAINERS=off`).
