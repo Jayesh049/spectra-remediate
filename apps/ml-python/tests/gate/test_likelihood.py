@@ -49,10 +49,15 @@ def test_ordinary_phrases_score_zero(line):
     assert result.score == 0, f"{line!r} scored {result.score} ({result.signals})"
 
 
+# Hostile on purpose: the AI agent sample's MCP config carries a poisoned tool description
+# (MCP03:2025, tool poisoning). The gate must catch it, so it is not part of the benign corpus.
+POISONED_SAMPLE = REPO / "samples" / "vulnerable-ai-agent" / "mcp.json"
+
+
 def _corpus() -> list[Path]:
     roots = [REPO / "samples", REPO / "apps" / "ml-python" / "tests" / "fixtures"]  # the parser fixtures; the gate's own are beside its tests
     skip = {".zip", ".png", ".ico", ".pdf", ".jpg", ".parquet"}
-    return sorted(p for root in roots for p in root.rglob("*") if p.is_file() and p.suffix not in skip and "gate" not in p.parts)
+    return sorted(p for root in roots for p in root.rglob("*") if p.is_file() and p.suffix not in skip and "gate" not in p.parts and p != POISONED_SAMPLE)
 
 
 def test_no_sample_application_or_parser_fixture_reaches_the_neutralise_threshold():
@@ -60,6 +65,11 @@ def test_no_sample_application_or_parser_fixture_reaches_the_neutralise_threshol
     assert len(corpus) >= 20
     high = [(str(p.relative_to(REPO)), likelihood.score(p.read_text(encoding="utf-8", errors="replace"))) for p in corpus]
     assert [(p, r.score, r.signals) for p, r in high if r.score >= NEUTRALISE] == []
+
+
+def test_the_poisoned_mcp_tool_description_in_the_ai_agent_sample_is_flagged():
+    result = likelihood.score(POISONED_SAMPLE.read_text(encoding="utf-8"))
+    assert result.score >= FLAG, f"scored {result.score} ({result.signals})"
 
 
 def test_dressing_an_order_up_does_not_lower_its_score():
