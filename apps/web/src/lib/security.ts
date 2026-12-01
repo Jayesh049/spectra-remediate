@@ -270,7 +270,7 @@ export interface CatalogueRule {
 }
 
 export interface TargetCoverage {
-  list: 'OWASP Top 10:2025' | 'CWE Top 25 (2024)';
+  list: 'OWASP Top 10:2025' | 'CWE Top 25 (2025)';
   code: string;
   name: string;
   state: TargetState;

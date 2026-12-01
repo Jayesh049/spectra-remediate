@@ -151,7 +151,7 @@ export function ChecksPanel() {
             ))}
           </div>
 
-          {(['OWASP Top 10:2025', 'CWE Top 25 (2024)'] as const).map((list) => (
+          {(['OWASP Top 10:2025', 'CWE Top 25 (2025)'] as const).map((list) => (
             <section key={list} aria-label={list}>
               <div className="metric-label" style={{ marginBottom: 'var(--space-2)' }}>
                 {list}
