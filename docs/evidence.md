@@ -12,7 +12,7 @@ All eight pieces were merged in [pull request #1](https://github.com/Jayesh049/s
 | 4 | [LLM and AI-agent rules](#4-rules-for-llm-and-ai-agent-code) | [`rules/aiSecurity.ts`](../apps/api/src/services/scan/rules/aiSecurity.ts) | [`ai-security-rules.test.ts`](../apps/api/test/ai-security-rules.test.ts) |
 | 5 | [Threat model of SPECTRA](#5-threat-model-of-spectra-itself) | [`agent-threat-model.md`](security/agent-threat-model.md) | Commands in its section 5 |
 | 6 | [CycloneDX SBOM export](#6-cyclonedx-sbom-export) | [`routes/security.ts`](../apps/api/src/routes/security.ts) | [`sbom-export.test.ts`](../apps/api/test/sbom-export.test.ts) |
-| 7 | [Measured time-to-fix](#7-measured-time-to-fix) | [`benchmarks/time-to-fix.mjs`](../benchmarks/time-to-fix.mjs) | `npm run bench:time-to-fix` |
+| 7 | [Machine time to a pull request](#7-machine-time-from-detection-to-pull-request) | [`benchmarks/time-to-fix.mjs`](../benchmarks/time-to-fix.mjs) | `npm run bench:time-to-fix` |
 | 8 | [SOC 2 / ISO 27001 mapping](#8-soc-2-and-iso-27001-evidence-mapping) | [`soc2-iso27001-mapping.md`](compliance/soc2-iso27001-mapping.md) | [`compliance-summary.test.ts`](../apps/api/test/compliance-summary.test.ts) |
 
 ## 1. Real pull requests on GitHub
@@ -101,7 +101,7 @@ All eight pieces were merged in [pull request #1](https://github.com/Jayesh049/s
 
 **Not yet.** CycloneDX 1.5 only; no SPDX export.
 
-## 7. Measured time-to-fix
+## 7. Machine time from detection to pull request
 
 **What it does.** Times the whole path from upload to an open pull request, on the `vulnerable-mern` sample, 5 runs in a row ([`time-to-fix.md`](../benchmarks/out/time-to-fix.md)):
 
