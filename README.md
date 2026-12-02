@@ -1,27 +1,74 @@
 # SPECTRA Remediate
 
-Private AppSec product: **detect → explain → fix → human review → verify**.  
-A finding is not fixed until it is proven fixed.
+**Finds security bugs in code, writes the fix, proves the fix holds, and opens a pull request for a person to merge.**
 
-Version **0.1.0**. Proprietary — see [LICENSE](LICENSE).
+[![CI](https://github.com/Jayesh049/spectra-remediate/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Jayesh049/spectra-remediate/actions/workflows/ci.yml)
 
-## Two surfaces (linked)
+[Live demo](https://spectra-remediate-site.onrender.com) · [A pull request it opened](https://github.com/Jayesh049/spectra-demo/pull/1) · [Evidence for each claim](docs/evidence.md) · [Threat model](docs/security/agent-threat-model.md) · [All docs](docs/README.md)
 
-| Surface | Path | Local URL | Role |
+![SPECTRA's Remediate screen: a NoSQL injection in server.js, the fix next to the original code, and why the fix is safer](docs/assets/remediate-before-after.png)
+
+## What it does
+
+Scanners are good at finding security bugs and leave the fixing to people, so findings pile up. SPECTRA does the fixing and keeps a person in charge:
+
+1. **Detect.** Scans an uploaded folder or ZIP, or a GitHub repository through its GitHub App. Rules cover JavaScript/TypeScript, Python, Java/Kotlin, C#/.NET, PHP, Go and Ruby, and code that calls LLMs and AI agents.
+2. **Explain.** Each finding says in plain words what is wrong and how it could be attacked.
+3. **Fix.** Writes a small fix for each finding it has a safe fix for. When it has none, the finding stays open: it does not guess.
+4. **Prove.** Scans the changed code again and checks it is still well-formed. A fix that does not hold is rejected, and so is a "fix" that only adds a comment.
+5. **Deliver.** After a person approves, it opens a pull request or hands back a fixed copy with a change-log. It never merges; a person does.
+
+## Proof in 60 seconds
+
+| # | Claim | Look here | Checked by |
 | --- | --- | --- | --- |
-| **Home / hero** | `site/` | http://localhost:8080 | Public marketing page with the six-stage scroll hero |
-| **Console** | `apps/web` + `apps/api` | http://localhost:3000 · API :4000 | Sign-in, Remediate, Security, Live, Downloads |
+| 1 | It opens real pull requests on GitHub | [spectra-demo#1](https://github.com/Jayesh049/spectra-demo/pull/1): 4 findings fixed in 2 files; the repository's CI passed and a person merged it | SPECTRA's webhook recorded the merge, and that nobody edited the fix |
+| 2 | Its fixes are measured, not assumed | [Fix-acceptance funnel](benchmarks/out/fix-accuracy.md): 21 of 21 labelled bugs found, 12 of 14 fixes proven by a re-scan, 14 of 14 fake fixes rejected, 36 of 36 .NET lab tests pass | `npm run bench:fix-accuracy` |
+| 3 | Coverage of the MITRE CWE Top 25 (2025) | [Coverage table](#cwe-top-25-2025-coverage), generated from the rule catalogue | [`catalogue.test.ts`](apps/api/test/catalogue.test.ts) |
+| 4 | Rules for LLM and AI-agent code | [Four rules](apps/api/src/services/scan/rules/aiSecurity.ts): prompt injection, unsafe use of model output, over-powered agent tools, unpinned MCP servers | [`ai-security-rules.test.ts`](apps/api/test/ai-security-rules.test.ts) |
+| 5 | A threat model of SPECTRA itself | [Threat model](docs/security/agent-threat-model.md): 8 threats, the code that stops each one, and the risks that remain | Commands in its section 5 |
+| 6 | SBOM export (CycloneDX 1.5) | `GET /security/projects/:id/sbom` and download buttons in the console | [`sbom-export.test.ts`](apps/api/test/sbom-export.test.ts) |
+| 7 | Measured time-to-fix | [Benchmark](benchmarks/out/time-to-fix.md): 0.19 s median from detection to an open pull request (local run), plus a live detect-to-PR metric in the console | `npm run bench:time-to-fix` |
+| 8 | SOC 2 / ISO 27001 evidence mapping | [Mapping](docs/compliance/soc2-iso27001-mapping.md) and `GET /audit/compliance-summary` with live counts (an evidence map, not a certification) | [`compliance-summary.test.ts`](apps/api/test/compliance-summary.test.ts) |
 
-Flow for visitors:
+The [evidence page](docs/evidence.md) gives the detail for each row: what was built, where the code is, how it is tested, and what it does not do yet.
 
-1. Open the **hero** (`npm run site` → http://localhost:8080).
-2. Click **Open the console** → `http://localhost:3000/login?next=/remediate`.
-3. Sign in → land on **Remediate** and upload or analyze a project.
+## How it works
 
-The hero entry URL is set in [`site/config.js`](site/config.js) (`SPECTRA_APP_ORIGIN`, default `http://localhost:3000`).  
-The console “Back to the home page” link uses `NEXT_PUBLIC_MARKETING_URL` (default `http://localhost:8080`).
+```mermaid
+flowchart LR
+  IN["Code<br/>folder, ZIP or GitHub App"] --> SCAN["Scan<br/>rules and analyzers"]
+  SCAN --> FIX["Fix<br/>one small change per finding"]
+  FIX --> PROVE{"Proof<br/>re-scan and checks"}
+  PROVE -- "does not hold" --> OPEN["Finding stays open"]
+  PROVE -- "holds" --> REVIEW{"A person<br/>approves?"}
+  REVIEW -- "yes" --> OUT["Pull request<br/>or fixed copy"]
+  OUT --> MERGE["A person merges<br/>and the webhook records it"]
+```
 
-## Quick start
+| Part | Built with | Where |
+| --- | --- | --- |
+| Console | Next.js, React | [`apps/web`](apps/web) |
+| API, scanner and fix engine | Fastify, TypeScript | [`apps/api`](apps/api) |
+| Gate for model calls, ML triage | Python | [`apps/ml-python`](apps/ml-python) |
+| Data | PostgreSQL: row-level security per tenant, hash-chained audit log | [`apps/api/src/db/migrations`](apps/api/src/db/migrations) |
+| GitHub | GitHub App: reads repositories, opens pull requests, never merges | [`apps/api/src/services/github`](apps/api/src/services/github) |
+| Hosting | Render (site, console, API) and Neon (Postgres) | [`render.yaml`](render.yaml) |
+
+## Try it
+
+- **Live demo:** open the [site](https://spectra-remediate-site.onrender.com) and choose **Open the console**. It runs on Render's free tier, so the first page can take up to a minute to wake up.
+- **Demo sign-in:** `owner@demo.aisecurity`, with the seeded demo password shown under [Run it locally](#run-it-locally).
+- **A real pull request:** [Jayesh049/spectra-demo#1](https://github.com/Jayesh049/spectra-demo/pull/1) is a fix SPECTRA opened through its GitHub App on a deliberately vulnerable demo repository: 4 findings (2 critical NoSQL injections, CWE-943; 2 XSS, CWE-79) fixed in 2 files, with a security change-log in the pull request. The repository's tests and its security-regression job passed on it, and a person merged it.
+
+## Delivery modes
+
+1. **Folder or ZIP upload:** download the fixed project with a change-log and diffs. The original files are never changed.
+2. **GitHub App:** a pull request for one finding, or one for a whole approved session; never merged automatically. A push to the default branch can also start a scan that opens one pull request per file with fixable findings.
+
+## Run it locally
+
+Requirements: Node 20 or later, Python 3.10 or later (for the optional ML sidecar), and the .NET 10 SDK (only for the .NET lab).
 
 ```bash
 npm install
@@ -42,7 +89,15 @@ Demo login after seed: `owner@demo.aisecurity` / `demo-password`
 
 Upload a sample from `samples/zips/`, or open **Remediate** and analyze a folder.
 
-## Monorepo map
+| Surface | Path | Local URL |
+| --- | --- | --- |
+| Marketing site | `site/` | http://localhost:8080 |
+| Console | `apps/web` | http://localhost:3000 |
+| API | `apps/api` | http://localhost:4000 |
+
+The site's **Open the console** button goes to `http://localhost:3000/login?next=/remediate` (set in [`site/config.js`](site/config.js)); the console links back with `NEXT_PUBLIC_MARKETING_URL`.
+
+## Repository map
 
 | Path | Role |
 | --- | --- |
@@ -61,12 +116,11 @@ Upload a sample from `samples/zips/`, or open **Remediate** and analyze a folder
 | `docs/architecture/` | Engine and upload architecture |
 | `docs/security/agent-threat-model.md` | Agent, LLM gate, fix-proof, PR, RLS, and sandbox threat model |
 | `docs/compliance/soc2-iso27001-mapping.md` | SOC 2 & ISO/IEC 27001:2022 evidence mapping (not certified/audited) |
-| `benchmarks/` | Fix-acceptance evaluation funnel (`fix-accuracy`) and time-to-fix (`time-to-fix`) |
-
-## Delivery modes
-
-1. **Folder / ZIP upload** → download fixed project + changelog + diffs (originals untouched)  
-2. **GitHub App** → one PR per finding (no auto-merge)
+| `benchmarks/` | Fix-acceptance evaluation funnel (`fix-accuracy`) and time-to-fix (`time-to-fix`); results in `benchmarks/out/` |
+| `e2e/` | Browser end-to-end checks |
+| `scripts/` | Dev database, sample packing, CWE coverage generator |
+| `docs/` | [Documentation index](docs/README.md), including the [evidence page](docs/evidence.md) |
+| `.github/workflows/ci.yml` | CI: type checks, tests and the benchmark on every push and pull request |
 
 ## CWE Top 25 (2025) coverage
 
@@ -148,10 +202,6 @@ npm run site:check          # marketing site bytes must match site-review/site-m
 dotnet test labs/DotNetSecurityLab/DotNetSecurityLab.slnx /p:NuGetAudit=false --nologo  # 36/36 xUnit tests
 ```
 
-## See it work
-
-[Jayesh049/spectra-demo#1](https://github.com/Jayesh049/spectra-demo/pull/1) is a fix pull request SPECTRA opened through its GitHub App on a deliberately vulnerable demo repository: 4 findings (2 critical NoSQL injections, CWE-943; 2 XSS, CWE-79) fixed in 2 files, with the security change-log in the pull request. The repository's tests and its strict security-regression job pass on it. SPECTRA never merges; a person does.
-
 ## Deploy on Render
 
 Blueprint: [`render.yaml`](render.yaml) · step-by-step: [`docs/deploy/render.md`](docs/deploy/render.md)
@@ -168,13 +218,17 @@ Flow: **Hero → Open the console → Frontend login → Backend**.
 
 Or Blueprint: Render → **Blueprints** → this repo → `render.yaml`, then set Neon `AISE_PG_*` on the API (passwords **without** quotes) and redeploy.
 
-## Publishing notes
+Keep `.env` out of git (it is in `.gitignore`); copy from `.env.example`. After deliberate edits under `site/`, refresh the content guard with `npm run site:check -- --update`.
 
-- Keep `.env` out of git (already in `.gitignore`). Copy from `.env.example` only.
-- Live URLs are wired in `render.yaml` (`SPECTRA_APP_ORIGIN`, `NEXT_PUBLIC_*`, `CORS_ORIGIN`).
-- After deliberate edits under `site/`, refresh the guard: `npm run site:check -- --update`.
+## Security
+
+How to report a vulnerability: [SECURITY.md](SECURITY.md). How SPECTRA defends itself: the [threat model](docs/security/agent-threat-model.md).
+
+## Author
+
+Built by Jayesh ([Jayesh049 on GitHub](https://github.com/Jayesh049)).
 
 ## License
 
-Copyright (c) 2026 AI Security / SPECTRA Remediate. All rights reserved.  
-See [LICENSE](LICENSE). This is a private project, not an open-source release.
+Copyright (c) 2026 AI Security / SPECTRA Remediate. All rights reserved. See [LICENSE](LICENSE).
+You are welcome to read the code. It is not open source: no licence is granted to copy, modify or redistribute it.
