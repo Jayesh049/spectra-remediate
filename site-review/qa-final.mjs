@@ -1,6 +1,8 @@
 import { chromium } from 'playwright';
 import fs from 'node:fs';
-const EXE='C:/Users/user/AppData/Local/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-win64/chrome-headless-shell.exe';
+import os from 'node:os';
+import path from 'node:path';
+const EXE = process.env.QA_CHROME || path.join(os.homedir(), 'AppData/Local/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-win64/chrome-headless-shell.exe');
 const b=await chromium.launch(fs.existsSync(EXE)?{executablePath:EXE}:{});
 // desktop hero at the settle
 const c=await b.newContext({viewport:{width:1440,height:900}});

@@ -23,6 +23,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { CORPORA, corpusRoot } from './fetch-corpora.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// Results are committed: paths inside the repository are written relative to it, paths under the home
+// folder from ~ (the scorers expand it back), so the file names no one's machine.
+const portable = (p) =>
+  !path.relative(repo, p).startsWith('..') ? path.relative(repo, p) : p.startsWith(os.homedir()) ? `~${p.slice(os.homedir().length)}` : p;
 const api = path.join(repo, 'apps', 'api');
 const src = (file) => pathToFileURL(path.join(api, 'src', file)).href;
 const args = process.argv.slice(2);
@@ -91,7 +95,7 @@ function replay(findings, files) {
   return counts;
 }
 
-const results = { generatedAt: new Date().toISOString(), settings: { cleanse: cleanseSettings.version, verdict: verdictSettings.version }, interpreter, corpora: {} };
+const results = { generatedAt: new Date().toISOString(), settings: { cleanse: cleanseSettings.version, verdict: verdictSettings.version }, interpreter: portable(interpreter), corpora: {} };
 for (const corpus of CORPORA) {
   if (only && corpus.id !== only) continue;
   const root = corpusRoot(corpus.id);
@@ -123,7 +127,7 @@ for (const corpus of CORPORA) {
   const falseCount = labelled.filter((l) => l.label?.sanitizer === false).length;
   const unlabelled = labelled.filter((l) => !l.label).length;
   results.corpora[corpus.id] = {
-    root,
+    root: portable(root),
     files: Object.keys(files).length,
     findings: raw.length,
     taint: taint.length,

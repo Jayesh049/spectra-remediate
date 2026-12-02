@@ -311,10 +311,11 @@ export async function startCollectionRun(tenantId: string, userId: string, input
       if (!ended) throw error;
     });
     const result: CollectionRunResult = { id: job.id, collectionId: input.collectionId, environmentId, status, totals: totalsOf(items), items: items.map((i) => ({ ...i })), startedAt, finishedAt: new Date().toISOString(), error: ended };
-    job.finish(result);
+    // Audit first, then report the run as finished: anyone who sees it done can also find its audit entry.
     await withTenant(tenantId, userId, () =>
       writeAudit({ tenantId, actorUserId: userId, action: 'api_client.collection_run', resourceType: 'request_collection', resourceId: input.collectionId, metadata: { runId: job.id, status, totals: result.totals } })
     ).catch(() => undefined);
+    job.finish(result);
   };
 
   void work()

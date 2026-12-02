@@ -4,7 +4,7 @@ This folder turns the nine AI Security Engineer documents into a plan we can bui
 in plain words. The source documents and the tested starter kit live outside this repository:
 
 ```
-C:\Users\user\Videos\AI_Security_Engineer_Phase_Docs_Sources_and_Starter_Kit\AI_Security_Engineer_Phase_Docs
+AI_Security_Engineer_Phase_Docs/
   docs/          the nine documents (Phase 0 to Phase 8) and the overview
   starter-kit/   the code marked "tested" in the documents, with 192 passing tests
 ```

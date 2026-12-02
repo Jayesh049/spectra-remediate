@@ -9,11 +9,14 @@
  *   npm run bench:corpora                               this, then the scorer
  */
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { CORPORA, corpusRoot } from './fetch-corpora.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// Results are committed, so a path under the home folder is written from ~ (the scorers expand it back).
+const portable = (p) => (p.startsWith(os.homedir()) ? `~${p.slice(os.homedir().length)}` : p);
 const scan = (file) => pathToFileURL(path.join(repo, 'apps/api/src/services/scan', file)).href;
 
 const { readRepository } = await import(scan('inventory.ts'));
@@ -36,7 +39,7 @@ for (const corpus of CORPORA.filter((c) => !only || only.includes(c.id))) {
   const result = scanFiles(files);
   const analysed = result.stats.files;
   const findings = result.findings.map((f) => ({ file: f.location.path, line: f.location.startLine, cwe: f.cwe[0], ruleId: f.ruleId }));
-  results.corpora[corpus.id] = { root, languages: corpus.languages, analysedFiles: analysed, findings };
+  results.corpora[corpus.id] = { root: portable(root), languages: corpus.languages, analysedFiles: analysed, findings };
   console.log(`${corpus.id.padEnd(15)} ${String(analysed).padStart(5)} files  ${String(findings.length).padStart(5)} findings  ${Date.now() - started} ms`);
 }
 
