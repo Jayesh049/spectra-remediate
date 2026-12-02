@@ -28,7 +28,7 @@ Scanners are good at finding security bugs and leave the fixing to people, so fi
 | 4 | Rules for LLM and AI-agent code | [Four rules](apps/api/src/services/scan/rules/aiSecurity.ts): prompt injection, unsafe use of model output, over-powered agent tools, unpinned MCP servers | [`ai-security-rules.test.ts`](apps/api/test/ai-security-rules.test.ts) |
 | 5 | A threat model of SPECTRA itself | [Threat model](docs/security/agent-threat-model.md): 8 threats, the code that stops each one, and the risks that remain | Commands in its section 5 |
 | 6 | SBOM export (CycloneDX 1.5) | `GET /security/projects/:id/sbom` and download buttons in the console | [`sbom-export.test.ts`](apps/api/test/sbom-export.test.ts) |
-| 7 | Measured time-to-fix | [Benchmark](benchmarks/out/time-to-fix.md): 0.19 s median from detection to an open pull request (local run), plus a live detect-to-PR metric in the console | `npm run bench:time-to-fix` |
+| 7 | Machine time from detection to pull request | [Benchmark](benchmarks/out/time-to-fix.md): 0.19 s median on a local run, not counting CI or human review; the console also tracks this time on real pull requests | `npm run bench:time-to-fix` |
 | 8 | SOC 2 / ISO 27001 evidence mapping | [Mapping](docs/compliance/soc2-iso27001-mapping.md) and `GET /audit/compliance-summary` with live counts (an evidence map, not a certification) | [`compliance-summary.test.ts`](apps/api/test/compliance-summary.test.ts) |
 
 The [evidence page](docs/evidence.md) gives the detail for each row: what was built, where the code is, how it is tested, and what it does not do yet.
@@ -175,7 +175,7 @@ Reproducible evaluation scripts write reports under `benchmarks/out/`:
   - Static proof (`proveStatically`) passed: **12 / 14 (85.7%)**; 2 `queries.js` SQL cases honestly refused because Postgres vs. MySQL dialect cannot be inferred safely
   - Real runtime suites: **`node --check` 5 / 5**, **`vulnerable-mern` Express/NoSQL suite 5 / 5** (3 functional + 2 NoSQL attack checks on SPECTRA-fixed `server.js`), **`DotNetSecurityLab` xUnit suite 36 / 36** (`dotnet test /p:NuGetAudit=false`)
   - Sham comment-only fix rejection: **14 / 14 rejected (0 accepted)**
-- **Measured time-to-fix (`npm run bench:time-to-fix`, 5 consecutive runs of `samples/vulnerable-mern` through local API + fake GitHub, `benchmarks/out/time-to-fix.json`):**
+- **Machine time from detection to pull request (`npm run bench:time-to-fix`, 5 consecutive runs of `samples/vulnerable-mern` through local API + fake GitHub, `benchmarks/out/time-to-fix.json`):**
   - End-to-end detect-to-PR open: **193.35 ms median (0.193 s)** / **815 ms p90 (0.815 s)** (`4 detected / 4 fixed`, `2/2` files passed `proveStatically`)
   - Industry context (checked `2026-12-01`): GitHub reports **90 min** median manual remediation for inline CodeQL PR alerts vs. **28 min** with Copilot Autofix ([GitHub Blog](https://github.blog/news-insights/product-news/secure-code-more-than-three-times-faster-with-copilot-autofix/)), while platform-wide critical backlogs average **26 days** ([GitHub Octoverse 2025](https://github.blog/news-insights/octoverse/octoverse-a-new-developer-joins-github-every-second-as-ai-leads-typescript-to-1/)). Local timing measures detect-to-PR-open only and excludes remote network round-trips, CI wait time, and human merge review.
 
