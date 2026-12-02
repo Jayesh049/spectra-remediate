@@ -1,6 +1,6 @@
 # SPECTRA Remediate
 
-**Finds security bugs in code, writes the fix, proves the fix holds, and opens a pull request for a person to merge.**
+**Finds security bugs in code, writes the fix, checks the fix by scanning again, and opens a pull request for a person to merge.**
 
 [![CI](https://github.com/Jayesh049/spectra-remediate/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Jayesh049/spectra-remediate/actions/workflows/ci.yml)
 
@@ -15,7 +15,7 @@ Scanners are good at finding security bugs and leave the fixing to people, so fi
 1. **Detect.** Scans an uploaded folder or ZIP, or a GitHub repository through its GitHub App. Rules cover JavaScript/TypeScript, Python, Java/Kotlin, C#/.NET, PHP, Go and Ruby, and code that calls LLMs and AI agents.
 2. **Explain.** Each finding says in plain words what is wrong and how it could be attacked.
 3. **Fix.** Writes a small fix for each finding it has a safe fix for. When it has none, the finding stays open: it does not guess.
-4. **Prove.** Scans the changed code again and checks it is still well-formed. A fix that does not hold is rejected, and so is a "fix" that only adds a comment.
+4. **Verify.** Scans the changed code again and checks it is still well-formed. A fix that does not hold is rejected, and so is a "fix" that only adds a comment.
 5. **Deliver.** After a person approves, it opens a pull request or hands back a fixed copy with a change-log. It never merges; a person does.
 
 ## Proof in 60 seconds
@@ -23,7 +23,7 @@ Scanners are good at finding security bugs and leave the fixing to people, so fi
 | # | Claim | Look here | Checked by |
 | --- | --- | --- | --- |
 | 1 | It opens real pull requests on GitHub | [spectra-demo#1](https://github.com/Jayesh049/spectra-demo/pull/1): 4 findings fixed in 2 files; the repository's CI passed and a person merged it | SPECTRA's webhook recorded the merge, and that nobody edited the fix |
-| 2 | Its fixes are measured, not assumed | [Fix-acceptance funnel](benchmarks/out/fix-accuracy.md): 21 of 21 labelled bugs found, 12 of 14 fixes proven by a re-scan, 14 of 14 fake fixes rejected, 36 of 36 .NET lab tests pass | `npm run bench:fix-accuracy` |
+| 2 | Its fixes are measured, not assumed | [Fix-acceptance funnel](benchmarks/out/fix-accuracy.md): 21 of 21 labelled bugs found, 12 of 14 fixes verified by a re-scan, 14 of 14 fake fixes rejected, 36 of 36 .NET lab tests pass | `npm run bench:fix-accuracy` |
 | 3 | Coverage of the MITRE CWE Top 25 (2025) | [Coverage table](#cwe-top-25-2025-coverage), generated from the rule catalogue | [`catalogue.test.ts`](apps/api/test/catalogue.test.ts) |
 | 4 | Rules for LLM and AI-agent code | [Four rules](apps/api/src/services/scan/rules/aiSecurity.ts): prompt injection, unsafe use of model output, over-powered agent tools, unpinned MCP servers | [`ai-security-rules.test.ts`](apps/api/test/ai-security-rules.test.ts) |
 | 5 | A threat model of SPECTRA itself | [Threat model](docs/security/agent-threat-model.md): 8 threats, the code that stops each one, and the risks that remain | Commands in its section 5 |
@@ -39,7 +39,7 @@ The [evidence page](docs/evidence.md) gives the detail for each row: what was bu
 flowchart LR
   IN["Code<br/>folder, ZIP or GitHub App"] --> SCAN["Scan<br/>rules and analyzers"]
   SCAN --> FIX["Fix<br/>one small change per finding"]
-  FIX --> PROVE{"Proof<br/>re-scan and checks"}
+  FIX --> PROVE{"Verify<br/>re-scan and checks"}
   PROVE -- "does not hold" --> OPEN["Finding stays open"]
   PROVE -- "holds" --> REVIEW{"A person<br/>approves?"}
   REVIEW -- "yes" --> OUT["Pull request<br/>or fixed copy"]

@@ -35,7 +35,7 @@ All eight pieces were merged in [pull request #1](https://github.com/Jayesh049/s
 | --- | --- |
 | Labelled vulnerabilities found | 21 of 21, with 0 false positives on fully labelled files |
 | Fix available vs. refused | 14 with a fix; 7 left open with the reason, never faked |
-| Fix proven by a re-scan (`proveStatically`) | 12 of 14; the 2 others are SQL fixes refused because the database dialect cannot be told safely |
+| Fix verified by a re-scan (`proveStatically`) | 12 of 14; the 2 others are SQL fixes refused because the database dialect cannot be told safely |
 | Real test suites on the fixed code | `node --check` 5 of 5; `vulnerable-mern` functional and NoSQL attack tests 5 of 5; `DotNetSecurityLab` xUnit tests 36 of 36 |
 | Fake fixes (comment only) rejected | 14 of 14 |
 
