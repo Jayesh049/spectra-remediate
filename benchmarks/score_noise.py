@@ -30,7 +30,7 @@ TOLERANCE = 2
 
 def expectations_for(corpus: str, root: str):
     if corpus == "benchmark-java":
-        return benchmark_labels(Path(root))
+        return benchmark_labels(Path(root).expanduser())
     return corpus_labels(corpus)
 
 

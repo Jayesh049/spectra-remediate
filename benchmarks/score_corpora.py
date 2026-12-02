@@ -104,7 +104,7 @@ def main() -> int:
     report: dict[str, dict] = {}
     for corpus, entry in results.items():
         if corpus == "benchmark-java":
-            labels = benchmark_labels(Path(entry["root"]))
+            labels = benchmark_labels(Path(entry["root"]).expanduser())
         else:
             labels = corpus_labels(corpus)
         if labels is None:

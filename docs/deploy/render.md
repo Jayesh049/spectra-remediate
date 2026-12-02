@@ -40,7 +40,7 @@ In **spectra-remediate-api → Environment**, paste the same Neon values as loca
 | `AISE_PG_DATABASE` | `neondb` |
 | `AISE_PG_ADMIN_USER` | `neondb_owner` |
 | `AISE_PG_ADMIN_PASSWORD` | from Neon / your local `.env` (do not commit) |
-| `AISE_PG_APP_PASSWORD` | from your local `.env` (unquoted; the `#` is part of the password) |
+| `AISE_PG_APP_PASSWORD` | from your local `.env`, pasted without quotes |
 
 Already set by the Blueprint (leave as-is unless you changed them):
 
