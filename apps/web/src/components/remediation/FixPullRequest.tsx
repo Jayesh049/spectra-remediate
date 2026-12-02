@@ -34,6 +34,11 @@ const enc = encodeURIComponent;
 
 const STATE_LABEL: Record<FixPullRequestView['state'], string> = { open: 'open, waiting for review', merged: 'merged', closed: 'closed without merging' };
 
+/** 7.467 minutes reads "7.5 min"; under a minute, in seconds. */
+function minutesLabel(minutes: number): string {
+  return minutes >= 1 ? `${Math.round(minutes * 10) / 10} min` : `${Math.max(1, Math.round(minutes * 60))} s`;
+}
+
 /** Open the delivered fix set as a pull request on GitHub, then follow what happens to it there. */
 export function FixPullRequestPanel({ sessionId, deliveryId, busy, onChanged }: { sessionId: string; deliveryId: string; busy: boolean; onChanged?: () => void }) {
   const [pr, setPr] = useState<FixPullRequestView | null>(null);
@@ -151,7 +156,7 @@ export function MergeRateCard({ projectId, version = 0 }: { projectId?: string |
           </div>
           <div className="muted">
             {m.opened} opened · {m.open} open · {m.merged} merged · {m.closedUnmerged} closed without merging
-            {m.medianMinutesDetectToPr !== null && m.medianMinutesDetectToPr !== undefined ? ` · median ${m.medianMinutesDetectToPr} min detect-to-PR` : ''}
+            {m.medianMinutesDetectToPr !== null && m.medianMinutesDetectToPr !== undefined ? ` · median ${minutesLabel(m.medianMinutesDetectToPr)} detect-to-PR` : ''}
             {m.medianHoursToMerge !== null ? ` · median ${m.medianHoursToMerge} h to merge` : ''}
             {m.uneditedMergeRate !== null && m.uneditedMergeRate !== undefined ? ` · ${Math.round(m.uneditedMergeRate * 100)}% merged unedited` : ''}
           </div>

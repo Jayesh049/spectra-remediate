@@ -6,6 +6,8 @@
  * runner, never in the analysis step, and only ever reads: no checkout, no hooks, no remotes.
  */
 import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
 import type { SecretScanInput } from './secrets';
 
 export interface HistoryOptions {
@@ -29,9 +31,26 @@ function git(repoDir: string, args: string[], timeoutMs: number, maxBuffer: numb
     encoding: 'utf8',
     timeout: timeoutMs,
     maxBuffer,
-    // Nothing in a customer repository should be able to ask us a question or fetch anything.
-    env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_LFS_SKIP_SMUDGE: '1', GIT_CONFIG_NOSYSTEM: '1' },
+    // Nothing in a customer repository should be able to ask us a question or fetch anything. And git
+    // must not walk up out of the folder: a snapshot unpacked under another checkout (the server's
+    // own, on the hosted API) would otherwise be read as that checkout, and its history scanned as the
+    // customer's (1 Dec 2026). The ceiling is the folder above, so only the folder itself counts.
+    env: {
+      ...process.env,
+      GIT_TERMINAL_PROMPT: '0',
+      GIT_LFS_SKIP_SMUDGE: '1',
+      GIT_CONFIG_NOSYSTEM: '1',
+      GIT_CEILING_DIRECTORIES: path.dirname(realPath(repoDir)),
+    },
   });
+}
+
+function realPath(p: string): string {
+  try {
+    return fs.realpathSync(p);
+  } catch {
+    return path.resolve(p);
+  }
 }
 
 /**
@@ -90,8 +109,12 @@ export function readHistory(repoDir: string, options: HistoryOptions = {}): Hist
   return { inputs, commits, truncated: Boolean(result.stdout.length >= maxBytes), available: true };
 }
 
-/** Is this directory a git repository we can read? */
+/**
+ * Is this directory a git repository we can read? Only one whose top is this very folder: a folder
+ * that merely sits inside some other repository is not that repository.
+ */
 export function isGitRepository(repoDir: string): boolean {
-  const result = git(repoDir, ['rev-parse', '--is-inside-work-tree'], 10_000, 1024 * 64);
-  return result.status === 0 && String(result.stdout).trim() === 'true';
+  const result = git(repoDir, ['rev-parse', '--show-toplevel'], 10_000, 1024 * 64);
+  if (result.status !== 0 || typeof result.stdout !== 'string') return false;
+  return realPath(result.stdout.trim()) === realPath(repoDir);
 }

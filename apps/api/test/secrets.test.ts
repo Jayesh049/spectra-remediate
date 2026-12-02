@@ -177,6 +177,33 @@ describe('T-P1-SEC secret scanning', () => {
     assert.match(aws!.occurrences[0].commitSha ?? '', /^[0-9a-f]{40}$/);
     assert.ok(!JSON.stringify(fromHistory).includes(FIXTURES.awsKey), 'and it is still not stored');
   });
+
+  // On the hosted API a fetched repository is unpacked under the server's own checkout. Until 1 Dec
+  // 2026 git walked up from that folder, so a scan read the server's history as the customer's and
+  // reported SPECTRA's own test fixtures as the customer's secrets.
+  test('a folder inside another repository is not that repository, and its history is never read', () => {
+    const outer = path.join(tmp, 'outer');
+    fs.mkdirSync(outer, { recursive: true });
+    const run = (...args: string[]) =>
+      execFileSync('git', args, { cwd: outer, encoding: 'utf8', env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } });
+    run('init', '--quiet', '--initial-branch', 'main');
+    run('config', 'user.email', 'test@example.invalid');
+    run('config', 'user.name', 'Test');
+    run('config', 'commit.gpgsign', 'false');
+    fs.writeFileSync(path.join(outer, 'fixture.js'), `const key = '${FIXTURES.awsKey}';\n`);
+    run('add', '.');
+    run('commit', '--quiet', '-m', 'the outer repository');
+
+    const snapshot = path.join(outer, 'artifacts', 'snapshot');
+    fs.mkdirSync(snapshot, { recursive: true });
+    fs.writeFileSync(path.join(snapshot, 'server.js'), 'module.exports = 1;\n');
+
+    assert.equal(m.history.isGitRepository(snapshot), false, 'the unpacked snapshot is not a repository');
+    const history = m.history.readHistory(snapshot);
+    assert.equal(history.available, false, 'git does not look above the snapshot');
+    assert.deepEqual(history.inputs, []);
+    assert.equal(m.history.isGitRepository(outer), true, 'the outer folder is still a repository of its own');
+  });
 });
 
 /**
