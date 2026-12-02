@@ -4,10 +4,11 @@
  */
 import { chromium } from 'playwright';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 
 const BASE = process.env.QA_BASE || 'http://127.0.0.1:8100';
-const EXE = process.env.QA_CHROME || 'C:/Users/APPC0022/AppData/Local/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-win64/chrome-headless-shell.exe';
+const EXE = process.env.QA_CHROME || path.join(os.homedir(), 'AppData/Local/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-win64/chrome-headless-shell.exe');
 const OUT = path.join('site-review', 'shots');
 fs.mkdirSync(OUT, { recursive: true });
 

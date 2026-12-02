@@ -2,7 +2,7 @@
  "generatedAt": "2026-09-30T05:33:06.471Z",
  "corpora": {
   "benchmark-java": {
-   "root": "C:\\Users\\APPC0022\\AppData\\Local\\spectra\\corpora\\benchmark-java\\src\\BenchmarkJava-20cbf3d11123347e47ed89541e6942836def53f7",
+   "root": "~\\AppData\\Local\\spectra\\corpora\\benchmark-java\\src\\BenchmarkJava-20cbf3d11123347e47ed89541e6942836def53f7",
    "languages": [
     "java"
    ],
@@ -15551,7 +15551,7 @@
    ]
   },
   "nodegoat": {
-   "root": "C:\\Users\\APPC0022\\AppData\\Local\\spectra\\corpora\\nodegoat\\src\\NodeGoat-c5cb68a7084e4ae7dcc60e6a98768720a81841e8",
+   "root": "~\\AppData\\Local\\spectra\\corpora\\nodegoat\\src\\NodeGoat-c5cb68a7084e4ae7dcc60e6a98768720a81841e8",
    "languages": [
     "js"
    ],
@@ -15590,7 +15590,7 @@
    ]
   },
   "dvwa": {
-   "root": "C:\\Users\\APPC0022\\AppData\\Local\\spectra\\corpora\\dvwa\\src\\DVWA-b496a5d3de6b967410155e1b7d3e51e9d035eb22",
+   "root": "~\\AppData\\Local\\spectra\\corpora\\dvwa\\src\\DVWA-b496a5d3de6b967410155e1b7d3e51e9d035eb22",
    "languages": [
     "php"
    ],
@@ -16031,7 +16031,7 @@
    ]
   },
   "railsgoat": {
-   "root": "C:\\Users\\APPC0022\\AppData\\Local\\spectra\\corpora\\railsgoat\\src\\railsgoat-f5951f13089d85c979de09e7da3c8c0fb982f94a",
+   "root": "~\\AppData\\Local\\spectra\\corpora\\railsgoat\\src\\railsgoat-f5951f13089d85c979de09e7da3c8c0fb982f94a",
    "languages": [
     "ruby"
    ],
@@ -16160,7 +16160,7 @@
    ]
   },
   "pygoat": {
-   "root": "C:\\Users\\APPC0022\\AppData\\Local\\spectra\\corpora\\pygoat\\src\\pygoat-19d17cc8874861142b330636d068bbde54e86b85",
+   "root": "~\\AppData\\Local\\spectra\\corpora\\pygoat\\src\\pygoat-19d17cc8874861142b330636d068bbde54e86b85",
    "languages": [
     "python"
    ],
@@ -16547,7 +16547,7 @@
    ]
   },
   "dvcsharp-api": {
-   "root": "C:\\Users\\APPC0022\\AppData\\Local\\spectra\\corpora\\dvcsharp-api\\src\\dvcsharp-api-76c1de3c9d8d9c2e8ec0b50abe3b198a4330d7fc",
+   "root": "~\\AppData\\Local\\spectra\\corpora\\dvcsharp-api\\src\\dvcsharp-api-76c1de3c9d8d9c2e8ec0b50abe3b198a4330d7fc",
    "languages": [
     "csharp"
    ],
@@ -16604,7 +16604,7 @@
    ]
   },
   "go-test-bench": {
-   "root": "C:\\Users\\APPC0022\\AppData\\Local\\spectra\\corpora\\go-test-bench\\src\\go-test-bench-92445700823205281369911a72b7127f18c8c9ed",
+   "root": "~\\AppData\\Local\\spectra\\corpora\\go-test-bench\\src\\go-test-bench-92445700823205281369911a72b7127f18c8c9ed",
    "languages": [
     "go"
    ],
@@ -16685,7 +16685,7 @@
    ]
   },
   "mutillidae": {
-   "root": "C:\\Users\\APPC0022\\AppData\\Local\\spectra\\corpora\\mutillidae\\src\\mutillidae-126a1fdb4ff977f87e980d018f0def477afc3d5d",
+   "root": "~\\AppData\\Local\\spectra\\corpora\\mutillidae\\src\\mutillidae-126a1fdb4ff977f87e980d018f0def477afc3d5d",
    "languages": [
     "php"
    ],
@@ -17180,7 +17180,7 @@
    ]
   },
   "go-dvwa": {
-   "root": "C:\\Users\\APPC0022\\AppData\\Local\\spectra\\corpora\\go-dvwa\\src\\go-dvwa-822f4bf8d04972fc7af221e713726174a4ef10f4",
+   "root": "~\\AppData\\Local\\spectra\\corpora\\go-dvwa\\src\\go-dvwa-822f4bf8d04972fc7af221e713726174a4ef10f4",
    "languages": [
     "go"
    ],
@@ -17255,7 +17255,7 @@
    ]
   },
   "juice-shop": {
-   "root": "C:\\Users\\APPC0022\\AppData\\Local\\spectra\\corpora\\juice-shop\\src\\juice-shop-1618a611b173b4bf114028e6e02549950606e29d",
+   "root": "~\\AppData\\Local\\spectra\\corpora\\juice-shop\\src\\juice-shop-1618a611b173b4bf114028e6e02549950606e29d",
    "languages": [
     "js"
    ],

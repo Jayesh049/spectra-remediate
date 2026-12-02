@@ -31,7 +31,7 @@ async function burpShot(browser) {
     body { margin: 0; display: flex; font-family: Arial, sans-serif; background: #fff; color: #111; }
     section { flex: 1; border: 1px solid #bbb; padding: 8px 10px; } h2 { font-size: 15px; margin: 0 0 6px; }
     pre { font-family: Consolas, 'Courier New', monospace; font-size: 14px; line-height: 1.45; margin: 0; } .n { display: inline-block; width: 26px; color: #888; }
-  </style></head><body>${pane('Request', ['GET / HTTP/1.1', 'Host: upccms.example.test', 'User-Agent: PostmanRuntime/7.48.1', 'Accept: */*', `Cookie: session=${COOKIE}`])}${pane('Response', ['HTTP/1.1 200 OK', 'Content-Type: text/html', 'Server: Microsoft-IIS/10.0', 'X-Powered-By: ASP.NET'])}</body></html>`);
+  </style></head><body>${pane('Request', ['GET / HTTP/1.1', 'Host: shop.example.test', 'User-Agent: PostmanRuntime/7.48.1', 'Accept: */*', `Cookie: session=${COOKIE}`])}${pane('Response', ['HTTP/1.1 200 OK', 'Content-Type: text/html', 'Server: Microsoft-IIS/10.0', 'X-Powered-By: ASP.NET'])}</body></html>`);
   const png = await page.screenshot({ type: 'png' });
   await page.close();
   return png;
@@ -84,7 +84,7 @@ describe('Remediate: an audit finding with its evidence, found in the code', () 
     assert.equal(await page.getByTestId('evidence-title').inputValue(), 'Server Banner Grabbing');
 
     await page.getByTestId('evidence-description').fill('GET / answers with Server: Microsoft-IIS/10.0. It should not name the server.');
-    await page.getByTestId('evidence-request').fill(`GET / HTTP/1.1\nHost: upccms.example.test\nCookie: session=${COOKIE}`);
+    await page.getByTestId('evidence-request').fill(`GET / HTTP/1.1\nHost: shop.example.test\nCookie: session=${COOKIE}`);
     await page.getByTestId('evidence-save').click();
     await page.getByTestId('evidence-status').waitFor();
     assert.match(await page.getByTestId('evidence-request').inputValue(), /Cookie: <redacted>/, 'the cookie was taken out before it was kept');

@@ -8,6 +8,8 @@ dist/
 !.env.example
 *.db
 *.db-journal
+*.db-shm
+*.db-wal
 .turbo/
 coverage/
 uploads/
@@ -45,5 +47,6 @@ credentials*.json
 data/osv/cache/
 data/osv/osv-snapshot.json
 
-# personal recruiting material, not part of the product
+# personal notes and material, not part of the product
+/private/
 /Recruiter_Showcase_Kit_*.pdf

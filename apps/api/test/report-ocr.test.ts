@@ -30,10 +30,10 @@ describe('what the text of a screenshot says', () => {
   });
 
   test('the misreads small fonts cause most are read through: WTTP for HTTP, a host broken at a dot', () => {
-    const r = readOcrText('1 GET / WTTP/1.1 1 NTTP/1.1 200 OK\n2 Host: upccms.example. test 2 Content-Type: text/html');
+    const r = readOcrText('1 GET / WTTP/1.1 1 NTTP/1.1 200 OK\n2 Host: shop.example. test 2 Content-Type: text/html');
     assert.deepEqual(r.request, { method: 'GET', path: '/' });
     assert.deepEqual(r.response, { status: 200, reason: 'OK' });
-    assert.equal(r.host, 'upccms.example.test');
+    assert.equal(r.host, 'shop.example.test');
   });
 
   test('a row whose two line numbers OCR read differently is still split at the second pane', () => {

@@ -64,7 +64,7 @@ You should see **SPECTRA Remediate** sign-in (not the Render wake screen stuck f
 | `CORS_ORIGIN` | your **exact** console URL + site URL, comma-separated (must match the browser Origin) |
 | `JWT_SECRET` | *(Generate)* |
 | `AISE_SCAN_RUNNER` | `1` |
-| `AISE_PG_HOST` | `ep-still-brook-b56dbf57.c-7.us-east-2.aws.neon.tech` |
+| `AISE_PG_HOST` | your Neon **direct** host (no `-pooler`), e.g. `ep-<endpoint>.<region>.aws.neon.tech` |
 | `AISE_PG_PORT` | `5432` |
 | `AISE_PG_DATABASE` | `neondb` |
 | `AISE_PG_SCHEMA` | `spectra` |
@@ -74,9 +74,9 @@ You should see **SPECTRA Remediate** sign-in (not the Render wake screen stuck f
 | `AISE_PG_APP_USER` | `aise_app` |
 | `AISE_PG_APP_PASSWORD` | from local `.env` — **no quotes around the value** |
 
-> In `.env` the app password is written as `"Spectra-…"`. On Render paste **without** the `"` characters.
+> If your `.env` wraps a password in `"` quotes, paste it on Render **without** them.
 
-Deploy. Logs must show `Postgres host: ep-still-brook-…` then seed, then listening.
+Deploy. Logs must show `Postgres host: ep-…` (your Neon host) then seed, then listening.
 
 Demo login: `owner@demo.aisecurity` / `demo-password`
 

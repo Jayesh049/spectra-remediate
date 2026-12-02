@@ -4,10 +4,10 @@
   "cleanse": "cleanse-2026-10-22+cfg.874a2c8f",
   "verdict": "verdict-2026-10-22+cfg.eac8add1"
  },
- "interpreter": "C:\\Users\\APPC0022\\OneDrive - Energy Efficiency Services Limited\\AISecurity\\apps\\ml-python\\.venv\\Scripts\\python.exe",
+ "interpreter": "apps\\ml-python\\.venv\\Scripts\\python.exe",
  "corpora": {
   "benchmark-java": {
-   "root": "C:\\Users\\APPC0022\\AppData\\Local\\spectra\\corpora\\benchmark-java\\src\\BenchmarkJava-20cbf3d11123347e47ed89541e6942836def53f7",
+   "root": "~\\AppData\\Local\\spectra\\corpora\\benchmark-java\\src\\BenchmarkJava-20cbf3d11123347e47ed89541e6942836def53f7",
    "files": 5673,
    "findings": 2590,
    "taint": 2590,
@@ -39,7 +39,7 @@
    "ms": 45030
   },
   "nodegoat": {
-   "root": "C:\\Users\\APPC0022\\AppData\\Local\\spectra\\corpora\\nodegoat\\src\\NodeGoat-c5cb68a7084e4ae7dcc60e6a98768720a81841e8",
+   "root": "~\\AppData\\Local\\spectra\\corpora\\nodegoat\\src\\NodeGoat-c5cb68a7084e4ae7dcc60e6a98768720a81841e8",
    "files": 93,
    "findings": 5,
    "taint": 5,
@@ -71,7 +71,7 @@
    "ms": 636
   },
   "dvwa": {
-   "root": "C:\\Users\\APPC0022\\AppData\\Local\\spectra\\corpora\\dvwa\\src\\DVWA-b496a5d3de6b967410155e1b7d3e51e9d035eb22",
+   "root": "~\\AppData\\Local\\spectra\\corpora\\dvwa\\src\\DVWA-b496a5d3de6b967410155e1b7d3e51e9d035eb22",
    "files": 231,
    "findings": 72,
    "taint": 72,
@@ -103,7 +103,7 @@
    "ms": 1321
   },
   "railsgoat": {
-   "root": "C:\\Users\\APPC0022\\AppData\\Local\\spectra\\corpora\\railsgoat\\src\\railsgoat-f5951f13089d85c979de09e7da3c8c0fb982f94a",
+   "root": "~\\AppData\\Local\\spectra\\corpora\\railsgoat\\src\\railsgoat-f5951f13089d85c979de09e7da3c8c0fb982f94a",
    "files": 217,
    "findings": 20,
    "taint": 20,
@@ -135,7 +135,7 @@
    "ms": 1135
   },
   "pygoat": {
-   "root": "C:\\Users\\APPC0022\\AppData\\Local\\spectra\\corpora\\pygoat\\src\\pygoat-19d17cc8874861142b330636d068bbde54e86b85",
+   "root": "~\\AppData\\Local\\spectra\\corpora\\pygoat\\src\\pygoat-19d17cc8874861142b330636d068bbde54e86b85",
    "files": 267,
    "findings": 63,
    "taint": 63,
@@ -167,7 +167,7 @@
    "ms": 1017
   },
   "dvcsharp-api": {
-   "root": "C:\\Users\\APPC0022\\AppData\\Local\\spectra\\corpora\\dvcsharp-api\\src\\dvcsharp-api-76c1de3c9d8d9c2e8ec0b50abe3b198a4330d7fc",
+   "root": "~\\AppData\\Local\\spectra\\corpora\\dvcsharp-api\\src\\dvcsharp-api-76c1de3c9d8d9c2e8ec0b50abe3b198a4330d7fc",
    "files": 53,
    "findings": 8,
    "taint": 8,
@@ -199,7 +199,7 @@
    "ms": 527
   },
   "go-test-bench": {
-   "root": "C:\\Users\\APPC0022\\AppData\\Local\\spectra\\corpora\\go-test-bench\\src\\go-test-bench-92445700823205281369911a72b7127f18c8c9ed",
+   "root": "~\\AppData\\Local\\spectra\\corpora\\go-test-bench\\src\\go-test-bench-92445700823205281369911a72b7127f18c8c9ed",
    "files": 159,
    "findings": 12,
    "taint": 12,
@@ -231,7 +231,7 @@
    "ms": 1410
   },
   "mutillidae": {
-   "root": "C:\\Users\\APPC0022\\AppData\\Local\\spectra\\corpora\\mutillidae\\src\\mutillidae-126a1fdb4ff977f87e980d018f0def477afc3d5d",
+   "root": "~\\AppData\\Local\\spectra\\corpora\\mutillidae\\src\\mutillidae-126a1fdb4ff977f87e980d018f0def477afc3d5d",
    "files": 354,
    "findings": 81,
    "taint": 81,
@@ -278,7 +278,7 @@
    "ms": 2707
   },
   "go-dvwa": {
-   "root": "C:\\Users\\APPC0022\\AppData\\Local\\spectra\\corpora\\go-dvwa\\src\\go-dvwa-822f4bf8d04972fc7af221e713726174a4ef10f4",
+   "root": "~\\AppData\\Local\\spectra\\corpora\\go-dvwa\\src\\go-dvwa-822f4bf8d04972fc7af221e713726174a4ef10f4",
    "files": 115,
    "findings": 11,
    "taint": 11,
@@ -310,7 +310,7 @@
    "ms": 875
   },
   "juice-shop": {
-   "root": "C:\\Users\\APPC0022\\AppData\\Local\\spectra\\corpora\\juice-shop\\src\\juice-shop-1618a611b173b4bf114028e6e02549950606e29d",
+   "root": "~\\AppData\\Local\\spectra\\corpora\\juice-shop\\src\\juice-shop-1618a611b173b4bf114028e6e02549950606e29d",
    "files": 1165,
    "findings": 80,
    "taint": 80,

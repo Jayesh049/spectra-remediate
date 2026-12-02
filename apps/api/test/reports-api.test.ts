@@ -40,7 +40,7 @@ function tinyPng(): Buffer {
   return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(Buffer.from([0, 255, 255, 255]))), chunk('IEND', Buffer.alloc(0))]);
 }
 
-const burpRequest = `GET / HTTP/1.1\r\nHost: upccms.example.test\r\nUser-Agent: PostmanRuntime/7.48.1\r\nCookie: idsession=${cookie}\r\nPostman-Token: ${cookie}-tok\r\n\r\n`;
+const burpRequest = `GET / HTTP/1.1\r\nHost: shop.example.test\r\nUser-Agent: PostmanRuntime/7.48.1\r\nCookie: idsession=${cookie}\r\nPostman-Token: ${cookie}-tok\r\n\r\n`;
 
 describe('reported issues with their evidence', () => {
   let app: FastifyInstance;
@@ -99,7 +99,7 @@ describe('reported issues with their evidence', () => {
     const report = await create({ title: 'Server Banner Grabbing', source: 'burp', cwe: 'CWE-200', severity: 'Low', cvss: 3.1, owaspCategory: 'OWASP Information Gathering Testing', description: 'The Server header names IIS and its version.', request: burpRequest });
     assert.equal(report.status, 'open');
     assert.equal(report.method, 'GET', 'taken from the request');
-    assert.equal(report.url, 'https://upccms.example.test/');
+    assert.equal(report.url, 'https://shop.example.test/');
     assert.deepEqual(report.cwe, [200]);
     assert.equal(report.severity, 'low');
     assert.ok(!JSON.stringify(report).includes(cookie), 'no cookie or token in what is stored');
@@ -162,7 +162,7 @@ describe('reported issues with their evidence', () => {
   });
 
   test('reading a screenshot: the text is suggested, credentials taken out, and kept with the file', async () => {
-    m.ocr.setOcrEngine({ read: async () => ({ text: `1 GET / HTTP/1.1 1 HTTP/1.1 200 OK\n2 Host: upccms.example.test 2 Server: Microsoft-IIS/10.0\n3 Cookie: s=${cookie} 3 X-Powered-By: ASP.NET`, confidence: 88 }) });
+    m.ocr.setOcrEngine({ read: async () => ({ text: `1 GET / HTTP/1.1 1 HTTP/1.1 200 OK\n2 Host: shop.example.test 2 Server: Microsoft-IIS/10.0\n3 Cookie: s=${cookie} 3 X-Powered-By: ASP.NET`, confidence: 88 }) });
     const report = await create({ title: 'Backend Technology Disclosure', source: 'burp' });
     const a = JSON.parse((await attach(report.id, 'burp.png', tinyPng())).body).attachments[0];
     const res = await call('POST', `/remediation/reports/${report.id}/attachments/${a.id}/ocr`);
