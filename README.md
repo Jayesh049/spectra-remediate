@@ -71,7 +71,7 @@ flowchart LR
 Requirements: Node 20 or later, Python 3.10 or later (for the optional ML sidecar), and the .NET 10 SDK (only for the .NET lab).
 
 ```bash
-npm install
+npm ci
 
 # Postgres (embedded local server on :5433, or point AISE_PG_* at Neon — see .env.example)
 npm run db:pg          # keep this running in its own terminal
@@ -80,6 +80,7 @@ npm run db:migrate
 npm run seed
 
 npm run pack:samples
+npm run build:packages   # build shared packages once, before starting the API
 npm run dev:api        # http://localhost:4000
 npm run dev:web        # http://localhost:3000
 npm run site           # http://localhost:8080  (hero home page)
