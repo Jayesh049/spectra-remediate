@@ -70,7 +70,7 @@ const report = {
         ? 'npm run eval:dual-reach:import && npm run eval:dual-reach'
         : 'Fill judgment-template.json in evals/dual-reach/out/worksheets/slot-*/',
   exitClaim: false,
-  note: 'Progress only — does not invent labels; Phase 2 Built via waiver; partnerExitClaim stays false.',
+  note: 'Progress only — does not invent labels; Phase 2 Built via scorecard; ops evidence not filed.',
 };
 
 if (!missingWorksheets) {

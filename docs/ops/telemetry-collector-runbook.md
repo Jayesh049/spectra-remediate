@@ -4,7 +4,7 @@
 
 ## Purpose
 
-Document how a customer sends **privacy-stripped** HTTP telemetry to SPECTRA without request bodies, secrets, or raw PII. Satisfies the Phase 3 documentation item “collector configuration written down.” Phase 3 is **Built** via waiver; live soak and partner-signed collector validation remain diligence-recommended.
+Document how a customer sends **privacy-stripped** HTTP telemetry to SPECTRA without request bodies, secrets, or raw PII. Satisfies the Phase 3 documentation item “collector configuration written down.” Phase 3 is **Built** via scorecard; live soak and partner-signed collector validation remain follow-up evidence recommended.
 
 ## Ingest endpoint
 
@@ -113,7 +113,7 @@ If the customer sends **reverse-proxy access logs** only:
 | (unset `CLICKHOUSE_URL`) | In-memory (default) or `SPECTRA_TELEMETRY_FILE=1` file backend for dev |
 | `SPECTRA_TELEMETRY_RING` | Per-tenant in-memory ring size (default 50_000) |
 
-Production volume proof (5k eps × 10 min, nothing dropped, p99 detection &lt; 1 min) requires a **live** ClickHouse cluster and load harness — **diligence-recommended**.
+Production volume proof (5k eps × 10 min, nothing dropped, p99 detection &lt; 1 min) requires a **live** ClickHouse cluster and load harness — **follow-up evidence recommended**.
 
 ## Eng verification
 
@@ -139,7 +139,7 @@ Attach a scorecard before any Built discussion:
 5. Privacy re-check: no bodies/secrets in CH `telemetry.http_events`.
 6. Artifact: JSON report path + operator sign-off.
 
-Phase 3 is **Built** (human waiver 2026-12-06). Until a live soak report exists, diligence stays open — do not invent `partnerExitClaim` or production FP numbers.
+Phase 3 is **Built** (human scorecard 2026-12-06). Until a live soak report exists, diligence stays open — do not invent `opsEvidenceFiled` or production FP numbers.
 
 ## Not in this document
 

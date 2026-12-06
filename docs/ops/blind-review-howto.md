@@ -35,7 +35,7 @@ npm run eval:blind
 
 | Outcome | Meaning |
 |---|---|
-| Incomplete | CI stays green; diligence exitClaim stays false (badge already Built via waiver) |
+| Incomplete | CI stays green; diligence exitClaim stays false (badge already Built via scorecard) |
 | Complete ≥80% dual-yes | `exitClaim: true` — still need customers + OCI for Built |
 | Complete &lt;80% | eval exits 1 — fix quality gate failed |
 
@@ -50,4 +50,4 @@ npm run eval:blind:smoke-import  # dry-run import path; never writes reviews (pe
 
 ## Honesty
 
-Phase 2 is **Built** via waiver. Filling `exitClaim` alone does not invent `partnerExitClaim: true`. Remaining diligence: ≥3 paying customers; live OCI soak ([oci-sandbox-soak-runbook.md](oci-sandbox-soak-runbook.md)). Scorecard: exit-gates-status.md.
+Phase 2 is **Built** via scorecard. Filling `exitClaim` alone does not invent filed ops evidence. Remaining diligence: ≥3 paying customers; live OCI soak ([oci-sandbox-soak-runbook.md](oci-sandbox-soak-runbook.md)). Scorecard: phase-gates-status.md.

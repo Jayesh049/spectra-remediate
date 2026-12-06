@@ -43,7 +43,7 @@ Start with the [project README](../README.md) or [HOW_TO_USE.md](../HOW_TO_USE.m
 | --- | --- |
 | [How to use (fast path)](ops/HOW_TO_USE.md) | One-page operator path into the Built consoles |
 | [Console operator guide](ops/console-operator-guide.md) | Index of how-tos for every Built console route |
-| [Synthetic training fixtures](ops/synthetic-training-fixtures.md) | Demo-only partner measurement examples (never real exit claims) |
+| [Synthetic training fixtures](ops/synthetic-training-fixtures.md) | Demo-only partner measurement examples (non-claiming stubs) |
 | [Sample repositories](../samples/README.md) | Vulnerable demos + MCP + Newman packs |
 
 ## Running it

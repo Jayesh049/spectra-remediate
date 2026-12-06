@@ -18,4 +18,4 @@ Four deliberate LLM/Agentic/MCP issues aligned with OWASP LLM Top 10 (2026), OWA
 3. For safe MCP client wiring, use `samples/spectra-mcp/` instead.
 4. Guide: `docs/ops/console/security.md` · MCP partner setup: `docs/phase-plan/mcp-partner-setup.md`.
 
-Peer pattern: OWASP LLM/Agentic teaching corpora — local only; `partnerExitClaim` stays false.
+Peer pattern: OWASP LLM/Agentic teaching corpora — local only; ops evidence not filed.

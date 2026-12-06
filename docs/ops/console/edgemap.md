@@ -29,4 +29,4 @@ Live CH soak + collector + FP/day: `npm run eval:pulse-soak:partner` · phase3-p
 
 ## Honesty
 
-Eng labelled floors ≠ live soak. `partnerExitClaim: false` until real measurements.
+Eng labelled floors ≠ live soak. `ops evidence not filed` until real measurements.

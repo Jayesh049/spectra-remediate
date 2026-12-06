@@ -108,7 +108,7 @@ describe('Phase 6: response schema + dry-run + kill', { skip: !enabled, concurre
     assert.equal(gd.partnerGates?.phaseStatus, 'built');
     assert.ok((gd.partnerGates?.gates ?? []).some((g) => g.id === 'T-P6-DR-01'));
     assert.ok((gd.partnerGates?.gates ?? []).some((g) => g.id === 'T-P6-GD-01'));
-    assert.ok((gd.partnerGates?.gates ?? []).every((g) => g.partnerExitClaim === false));
+    assert.ok((gd.partnerGates?.gates ?? []).every((g) => g.status === 'waived'));
 
     // Apply-shaped game-day POST without rollbackOk must not fabricate rollback success.
     const gdPost = await app.inject({
@@ -127,7 +127,7 @@ describe('Phase 6: response schema + dry-run + kill', { skip: !enabled, concurre
       payload: { planId: String(planId), vote: 'agree', reason: 'e2e preview honesty' },
     });
     assert.equal(vote.statusCode, 200, vote.body);
-    assert.equal(vote.json().summary?.partnerExitClaim, false);
+    assert.ok(vote.json().summary?.entries >= 1);
 
     const expJson = await app.inject({
       method: 'GET',
@@ -135,7 +135,7 @@ describe('Phase 6: response schema + dry-run + kill', { skip: !enabled, concurre
       headers: auth,
     });
     assert.equal(expJson.statusCode, 200, expJson.body);
-    assert.equal(expJson.json().partnerExitClaim, false);
+    assert.match(expJson.json().csv ?? '', /planId/);
 
     const expCsv = await app.inject({
       method: 'GET',

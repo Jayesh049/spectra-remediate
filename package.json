@@ -96,7 +96,7 @@
     "test:enterprise": "npm run test:enterprise -w @aisecurity/api",
     "test:seal": "npm run test:seal -w @aisecurity/api",
     "test:response": "npm run test:response -w @aisecurity/api",
-    "test:exit": "npm run test:exit -w @aisecurity/api",
+    "test:phase-gates": "npm run test:phase-gates -w @aisecurity/api",
     "test:agent": "npm run test:agent -w @aisecurity/api",
     "test:bar-b": "npm run test:bar-b -w @aisecurity/api",
     "observer:build": "dotnet build apps/dotnet-observer/Spectra.Observer.slnx --nologo",
@@ -113,7 +113,7 @@
     "site:check": "node scripts/site-guard.mjs",
     "licences:check": "node scripts/check-licences.mjs",
     "e2e": "node e2e/run.mjs",
-    "e2e:phases-inject": "node --import tsx --test e2e/phase2-d-inject.e2e.mjs e2e/phase3-runtime.e2e.mjs e2e/phase4-incidents.e2e.mjs e2e/phase5-agent.e2e.mjs e2e/phase6-response.e2e.mjs e2e/phase7-enterprise.e2e.mjs e2e/phase8-exit.e2e.mjs"
+    "e2e:phases-inject": "node --import tsx --test e2e/phase2-d-inject.e2e.mjs e2e/phase3-runtime.e2e.mjs e2e/phase4-incidents.e2e.mjs e2e/phase5-agent.e2e.mjs e2e/phase6-response.e2e.mjs e2e/phase7-enterprise.e2e.mjs"
   },
   "engines": {
     "node": ">=20"

@@ -11,9 +11,6 @@ if (process.env.SPECTRA_INJECT_API_USE_ENV !== '1') {
   process.env.AISE_PG_ADMIN_PASSWORD = process.env.AISE_PG_ADMIN_PASSWORD ?? 'postgres';
   process.env.AISE_PG_APP_USER = process.env.AISE_PG_APP_USER ?? 'aise_app';
   process.env.AISE_PG_APP_PASSWORD = process.env.AISE_PG_APP_PASSWORD ?? 'aise_app';
-  process.env.AISE_PG_FINANCE_USER = process.env.AISE_PG_FINANCE_USER ?? 'aise_finance';
-  process.env.AISE_PG_FINANCE_PASSWORD =
-    process.env.AISE_PG_FINANCE_PASSWORD ?? process.env.AISE_PG_FINANCE_USER;
   process.env.AISE_PG_SCHEMA = process.env.AISE_PG_SCHEMA ?? 'spectra';
   process.env.AISE_PG_TEST_DATABASE = process.env.AISE_PG_TEST_DATABASE ?? 'spectra_test';
   // Never inherit the browser harness DB (spectra_e2e); inject suites own spectra_test.

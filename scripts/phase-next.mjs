@@ -104,4 +104,4 @@ if (preview.length) {
     `Eng Met for Preview [${preview.join(',')}]: remaining work is partner/ops/commercial fill only — diligence/phase-plan/preview-partner-closeout.md`,
   );
 }
-console.log('Honesty: partnerExitClaim stays false without evidence. No commit from this script.');
+console.log('Honesty: waived gates stay non-claiming without evidence. No commit from this script.');

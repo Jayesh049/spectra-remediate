@@ -3,7 +3,7 @@
  * Returns null when the whole string is planning-only noise.
  */
 const FORBIDDEN =
-  /PHASE\s*\d|PARTNER\s*\/\s*FOUNDER\s*DILIGENCE|Next:\s*Diligence|partnerExitClaim|Live IdP soak/i;
+  /PHASE\s*\d|PARTNER\s*\/\s*OPS\s*FOLLOW-UP|Next:\s*follow-up evidence|opsEvidenceFiled|Live IdP soak/i;
 
 export function scrubConsoleCopy(text: string | null | undefined): string | null {
   if (text == null) return null;
@@ -19,7 +19,7 @@ export function scrubConsoleJson(value: unknown): unknown {
   if (value && typeof value === 'object') {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-      if (/partnerExitClaim/i.test(k)) continue;
+      if (/opsEvidenceFiled/i.test(k)) continue;
       if (typeof v === 'string') {
         const scrubbed = scrubConsoleCopy(v);
         if (scrubbed == null) continue;

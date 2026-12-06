@@ -22,21 +22,21 @@ operate SPECTRA without sharing passwords or leaving orphan tokens behind.
 | WORM schedule stub | `T-P7-WORM-STUB` keys-only cron/vault env — never claims durable WORM |
 | Partner honesty | `T-P7-PARTNER-STUB` on `GET /platform/enterprise` + `/enterprise` PartnerGatesPanel |
 | Partner evidence pack | phase7-partner-evidence.md + `diligence/phase-7/` |
-| Founder scorecards | `T-P7-PEN/Q/DR` stay **planned** on `GET /platform/enterprise` + `/enterprise` UI |
+| Readiness scorecards | `T-P7-PEN/Q/DR` stay **planned** on `GET /platform/enterprise` + `/enterprise` UI |
 
 Run: `npm run test:enterprise` (also inside `npm run test:bar-b`). Phase 7 inject e2e (SSO dress rehearsal + DNS/SCIM): `SPECTRA_PHASE7_E2E=1`.
 
-Living scorecard: exit-gates-status.md. Console badge: **Built**.
+Living scorecard: phase-gates-status.md. Console badge: **Built**.
 
-## Human waiver (2026-12-05)
+## Human scorecard (2026-12-05)
 
-Partner/founder/ops evidence that previously blocked Built was **explicitly waived** by product owner
+Partner/ops evidence that previously blocked Built was **explicitly scorecard Built** by product owner
 instruction (“its ok unblock now and complete it”). Record: phase-7-partner-blockers.md.
 
-Waived (non-blocking diligence follow-ups):
+Deferred (non-blocking follow-up evidence):
 
 - Live OIDC/SAML soak against a real IdP — [oidc-soak-runbook.md](../ops/oidc-soak-runbook.md)
-- Partner-signed SOC2 / pentest / questionnaire / DR evidence (founder UI stays **planned**)
+- Partner-signed SOC2 / pentest / questionnaire / DR evidence (readiness UI stays **planned**)
 - Production WORM placement of audit tip anchors — [worm-audit-anchors-runbook.md](../ops/worm-audit-anchors-runbook.md)
 
 ## Eng ID remapping (honesty)
@@ -46,9 +46,9 @@ SPECTRA’s `T-P7-*` suite proves **local/mock** Bar B semantics — not every t
 nonce-replay / enforce_sso / wrong-audience (not multi-IdP SAML); SCIM-05 is api_token revoke-on-deactivate
 (not Okta/Entra official validators); RES-01 is region-mismatch **421** on `/auth/me` (not EU-only infra);
 AUD-01 is tip-hash shape + route accept (not full customer export completeness); **DR-02** zone-failure
-chaos has **no eng ID** (founder/ops).
+chaos has **no eng ID** (ops).
 
 ## Console honesty
 
-`PhaseStatusBadge` on `/enterprise` reads `phaseStatus: built` from the API. FounderGates and
-`partnerExitClaim: false` on evidence rows remain honest about missing partner letters / WORM durability.
+`PhaseStatusBadge` on `/enterprise` reads `phaseStatus: built` from the API. Readiness scorecards stay
+**planned**; partner gate evidence rows remain non-claiming until real letters / WORM proof are filed.

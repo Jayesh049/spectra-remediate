@@ -33,7 +33,7 @@ Evidence template: phase7-partner-evidence.md. Diligence: `diligence/phase-7/soa
 
 Mock defaults: issuer `https://mock-oidc.spectra.local`, audience `spectra-remediate-mock`, redirect `http://127.0.0.1:3000/auth/sso/callback`.
 
-## Partner soak checklist (diligence-recommended)
+## Partner soak checklist (follow-up evidence recommended)
 
 1. Register SPECTRA as an OIDC RP (or SAML SP) in the customer IdP.
 2. Configure tenant SSO settings in console **Enterprise** (issuer, client id, audiences) and verified domain + `enforce_sso` when ready.
@@ -71,4 +71,4 @@ Mock defaults: issuer `https://mock-oidc.spectra.local`, audience `spectra-remed
 
 ## Honesty
 
-Phase 7 is **Built** (human waiver 2026-12-05). Live IdP soak + founder evidence remain diligence-only; keep `partnerExitClaim: false`. See exit-gates-status.md.
+Phase 7 is **Built** (human scorecard 2026-12-05). Live IdP soak + ops evidence remain follow-up evidence only; keep `ops evidence not filed`. See phase-gates-status.md.

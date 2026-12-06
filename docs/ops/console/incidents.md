@@ -9,7 +9,7 @@ Local API + web + Postgres. Prefer seeded alerts or [samples/constellate-alert-p
 ## Walkthrough
 
 1. Open **Incidents** → list / create incident with selected alert IDs (omit free-text narrative so CONSTELLATE + evidence-checked fallback run).
-2. Open incident detail: alerts table, **why-grouped** / `linked_by`, feedback kinds, partner gates (`partnerExitClaim: false`).
+2. Open incident detail: alerts table, **why-grouped** / `linked_by`, feedback kinds, partner gates (`ops evidence not filed`).
 3. Open **Entities** → list; mark stop entities; set **Depth** / **Fanout**; run Neighborhood / Refresh walk.
 4. Confirm Phase 4 badge **Built**. Scale eng bench: `npm run bench:graph-walk` · [phase4-graph-walk-10m-runbook.md](../phase4-graph-walk-10m-runbook.md).
 

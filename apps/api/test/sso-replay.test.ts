@@ -108,13 +108,11 @@ describe('T-P7-SSO mock OIDC replay', () => {
       token: string;
       user: { sid?: string; email?: string };
       mock?: boolean;
-      partnerExitClaim?: boolean;
-    };
+      };
     assert.ok(body.token);
     assert.ok(body.user.sid);
     assert.equal(body.user.email, tenant.email);
-    assert.equal(body.mock, true);
-    assert.equal(body.partnerExitClaim, false);
+    assert.equal(body.mock, true);
   });
 
   test('T-P7-SSO-04 wrong audience id_token refused', async () => {
@@ -282,17 +280,15 @@ describe('T-P7-SSO mock OIDC replay', () => {
         oidcEnvPresent: boolean;
         liveRp: boolean;
         mockOidc: boolean;
-        partnerExitClaim: boolean;
         samlReady: boolean;
         note?: string;
       };
       assert.equal(body.oidcEnvPresent, true);
       assert.equal(body.oidcReady, true); // legacy = env present
       assert.equal(body.liveRp, false);
-      assert.equal(body.mockOidc, true);
-      assert.equal(body.partnerExitClaim, false);
+      assert.equal(body.mockOidc, true);
       assert.equal(body.samlReady, false);
-      assert.match(body.note ?? '', /mock|still mock|out of eng|diligence-recommended/i);
+      assert.match(body.note ?? '', /mock|still mock|out of eng|follow-up evidence recommended/i);
 
       const start = await app.inject({
         method: 'GET',
@@ -334,13 +330,11 @@ describe('T-P7-SSO mock OIDC replay', () => {
       const body = cfg.json() as {
         liveRp: boolean;
         mockOidc: boolean;
-        partnerExitClaim: boolean;
         liveRpStub?: boolean;
       };
       assert.equal(body.liveRp, true);
       assert.equal(body.mockOidc, false);
-      assert.equal(body.liveRpStub, true);
-      assert.equal(body.partnerExitClaim, false);
+      assert.equal(body.liveRpStub, true);
 
       const start = await app.inject({
         method: 'GET',
@@ -352,12 +346,10 @@ describe('T-P7-SSO mock OIDC replay', () => {
         live?: boolean;
         stub?: boolean;
         authorizeUrl?: string;
-        partnerExitClaim?: boolean;
-      };
+        };
       assert.equal(started.mock, false);
       assert.equal(started.live, true);
-      assert.equal(started.stub, true);
-      assert.equal(started.partnerExitClaim, false);
+      assert.equal(started.stub, true);
       assert.ok(started.authorizeUrl?.includes('https://idp.example.test/authorize'));
     } finally {
       if (prev.issuer === undefined) delete process.env.OIDC_ISSUER;
@@ -409,7 +401,7 @@ describe('T-P7-SSO mock OIDC replay', () => {
       });
       assert.equal(cb.statusCode, 501, cb.body);
       assert.equal((cb.json() as { code?: string }).code, 'live_stub_no_exchange');
-      assert.equal((cb.json() as { partnerExitClaim?: boolean }).partnerExitClaim, undefined);
+      assert.ok(cb.json());
     } finally {
       if (prev.issuer === undefined) delete process.env.OIDC_ISSUER;
       else process.env.OIDC_ISSUER = prev.issuer;
@@ -466,11 +458,9 @@ describe('T-P7-SSO mock OIDC replay', () => {
       assert.equal(cb.statusCode, 200, cb.body);
       const body = cb.json() as {
         authMode?: string;
-        partnerExitClaim?: boolean;
         user?: { sid?: string };
       };
-      assert.equal(body.authMode, 'live-oidc-fixture');
-      assert.equal(body.partnerExitClaim, false);
+      assert.equal(body.authMode, 'live-oidc-fixture');
       assert.ok(body.user?.sid);
     } finally {
       if (prev.issuer === undefined) delete process.env.OIDC_ISSUER;

@@ -2,7 +2,7 @@
   "id": "T-P3-SOAK-partner",
   "meta": {
     "synthetic": true,
-    "partnerExitClaim": false,
+    "opsEvidenceFiled": false,
     "note": "DEMO ONLY — fake soak numbers. Do not claim live CH evidence."
   },
   "title": "Partner live ClickHouse soak (SYNTHETIC EXAMPLE)",

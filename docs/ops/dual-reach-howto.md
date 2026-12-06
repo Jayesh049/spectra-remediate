@@ -40,4 +40,4 @@ npm run eval:dual-reach:import        # merge filled worksheets → pairs.json
 
 ## Honesty
 
-Phase 2 is **Built** via waiver. Dual-reach alone does not invent `partnerExitClaim: true`. Sibling diligence: [blind-review-howto.md](blind-review-howto.md), ≥3 customers, [oci-sandbox-soak-runbook.md](oci-sandbox-soak-runbook.md). Scorecard: exit-gates-status.md.
+Phase 2 is **Built** via scorecard. Dual-reach alone does not invent filed ops evidence. Sibling diligence: [blind-review-howto.md](blind-review-howto.md), ≥3 customers, [oci-sandbox-soak-runbook.md](oci-sandbox-soak-runbook.md). Scorecard: phase-gates-status.md.

@@ -15,4 +15,4 @@ Teaching collection for SPECTRA’s API-client workspace. **Not** a security pro
 3. Run a request; confirm history / environment handling without pasting secrets into git.
 4. Guide: [docs/ops/console-operator-guide.md](../../docs/ops/console-operator-guide.md).
 
-**Honesty:** console smoke only — never treat as partner soak or `partnerExitClaim` evidence.
+**Honesty:** console smoke only — never treat as partner soak or filed ops evidence.

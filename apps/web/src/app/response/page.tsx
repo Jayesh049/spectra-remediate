@@ -61,7 +61,6 @@ interface DryRunLedgerPayload {
     agree: number;
     disagree: number;
     last7DaysDisagree: number;
-    partnerExitClaim: false;
     note: string;
   };
   entries?: Array<{ id: string; planId: string; vote: string; reason: string; recordedAt: string }>;

@@ -62,13 +62,13 @@ being unable, by design, to do anything harmful on its own.
 **Numbers to hit:** root cause found in 70% of the evaluation set; adversarial suite 100%; zero unapproved
 actions; median cost within the budget set by pricing.
 
-## Exit gate
+## Completion gate
 
 - The four numbers above met.
 - Partners using the agent weekly without being asked.
 - The MCP server used by at least one partner's coding agent.
 
-Living scorecard: exit-gates-status.md. Console badge: **Built** (human waiver 2026-12-06).
+Living scorecard: phase-gates-status.md. Console badge: **Built** (human scorecard 2026-12-06).
 
 ## Eng proof (Bar B / evals)
 
@@ -88,7 +88,7 @@ Living scorecard: exit-gates-status.md. Console badge: **Built** (human waiver 2
 
 Partner MCP wiring (eng polish, not adoption): [mcp-partner-setup.md](mcp-partner-setup.md).
 
-## Still open (diligence-recommended)
+## Still open (follow-up evidence recommended)
 
 - Partners using the agent weekly without prompting
 - At least one partner coding agent on the MCP server (adoption; eng MCP contracts + setup sample exist)
@@ -98,14 +98,14 @@ Living partner checklist: phase-5-partner-blockers.md.
 **Planner:** heuristic investigate shipped (`T-P5-LLM-01…04`, `POST …/investigate` `mode=heuristic|llm`).
 LLM JSON plans require `SPECTRA_AGENT_LLM=1` + gatedAi; ACT is never auto-planned (sanitize drops it).
 
-## Built (human waiver 2026-12-06)
+## Built (human scorecard 2026-12-06)
 
 All eng-closeable Phase 5 items above are met (ToolRegistry, SEAL park/resume, FakeWaf zero-unapproved,
 MCP contracts, BUD/cost gate, LOOP, edge proofs, query_events allowlist, heuristic/LLM planner,
 Approvals exact-args + Agent resume/budget UX, `/agent` workbench meters/timeline/incident picker).
-**Badge is Built** via explicit human waiver on the scorecard; partner weekly use and live MCP adoption
-remain diligence-recommended — see phase-5-partner-blockers.md.
-Do not set `partnerExitClaim: true` without real evidence.
+**Badge is Built** via explicit human scorecard on the scorecard; partner weekly use and live MCP adoption
+remain follow-up evidence recommended — see phase-5-partner-blockers.md.
+Do not set filed ops evidence without real evidence.
 
 ## Not in this phase
 

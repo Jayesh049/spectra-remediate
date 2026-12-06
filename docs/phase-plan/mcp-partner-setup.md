@@ -1,9 +1,9 @@
 # MCP partner setup (Phase 5)
 
 Eng ships a READ-only MCP server so a partner coding agent can call `scan_diff` and
-`check_package` before commit. Phase 5 is **Built** via waiver; **adoption** (a partner
-actually wiring this into Cursor / Claude / Copilot weekly) remains **diligence-recommended**
-— do not invent `partnerExitClaim: true`.
+`check_package` before commit. Phase 5 is **Built** via scorecard; **adoption** (a partner
+actually wiring this into Cursor / Claude / Copilot weekly) remains **follow-up evidence recommended**
+— do not invent filed ops evidence.
 
 ## What is exposed
 
@@ -34,10 +34,10 @@ See [`samples/spectra-mcp/cursor-mcp.json`](../../samples/spectra-mcp/cursor-mcp
 Copy the `mcpServers.spectra-remediate` block into your client MCP config and set
 `SPECTRA_MCP_TOKEN` to a tenant-issued token matching the server env.
 
-## Partner adoption checklist (diligence-recommended)
+## Partner adoption checklist (follow-up evidence recommended)
 
 1. Partner installs the sample config against a non-demo tenant token.
 2. At least one coding agent invokes `scan_diff` or `check_package` in a real PR workflow.
 3. Weekly agent use continues without SPECTRA prompting (Phase 5 exit).
 
-Phase 5 is **Built** (human waiver 2026-12-06). Until partner install + weekly use happen, diligence stays open — keep `partnerExitClaim: false`.
+Phase 5 is **Built** (human scorecard 2026-12-06). Until partner install + weekly use happen, diligence stays open — keep `ops evidence not filed`.

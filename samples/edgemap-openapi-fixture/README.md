@@ -15,4 +15,4 @@ Synthetic OpenAPI document for local `/edgemap` compute demos (Checkmarx/Snyk-st
 3. Compare verdicts for sensitive vs health routes.
 4. Guide: `docs/ops/console/edgemap.md`.
 
-**Honesty:** not live collector validation or 5k-eps CH soak evidence. `partnerExitClaim` stays false.
+**Honesty:** not live collector validation or 5k-eps CH soak evidence. Ops evidence not filed.

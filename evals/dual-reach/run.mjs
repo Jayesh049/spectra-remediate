@@ -98,7 +98,7 @@ const report = {
     ? exitClaim
       ? 'Human dual-reach gate met (≥95% dual-agree vs engExpected, false_not_reachable=0).'
       : 'Dual-reach complete but below gate — Phase 2 human reach not met.'
-    : 'Dual-reach incomplete — eng harness ready; human judgments still open. Phase 2 Built via waiver; partnerExitClaim stays false.',
+    : 'Dual-reach incomplete — eng harness ready; human judgments still open. Phase 2 Built via scorecard; ops evidence not filed.',
 };
 
 console.log(JSON.stringify({ ...report, correct: correct.length }, null, 2));

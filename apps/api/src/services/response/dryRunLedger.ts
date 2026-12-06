@@ -48,7 +48,6 @@ export function dryRunLedgerSummary(rows: readonly DryRunLedgerEntry[] = entries
   agree: number;
   disagree: number;
   last7DaysDisagree: number;
-  partnerExitClaim: false;
   note: string;
 } {
   const weekAgo = Date.now() - 7 * 24 * 3_600_000;
@@ -61,9 +60,7 @@ export function dryRunLedgerSummary(rows: readonly DryRunLedgerEntry[] = entries
     entries: rows.length,
     agree,
     disagree,
-    last7DaysDisagree,
-    partnerExitClaim: false,
-    note: 'Eng ledger stub only — Phase 6 Built via waiver; T-P6-DR-01 two-week partner dry run remains diligence-recommended.',
+    last7DaysDisagree,    note: 'Eng ledger stub only — Phase 6 Built via scorecard; T-P6-DR-01 two-week partner dry run remains follow-up evidence recommended.',
   };
 }
 
@@ -71,7 +68,7 @@ export function listDryRunLedger(limit = 50): DryRunLedgerEntry[] {
   return entries.slice(0, Math.max(1, Math.min(200, limit)));
 }
 
-/** CSV export for partner dry-run archives — never sets partnerExitClaim. */
+/** CSV export for partner dry-run archives — does not satisfy T-P6-DR-01 on its own. */
 export function dryRunLedgerCsv(rows: readonly DryRunLedgerEntry[] = entries): string {
   const header = 'id,planId,vote,reason,recordedAt,source';
   const escape = (v: string) => `"${String(v).replace(/"/g, '""')}"`;
@@ -83,16 +80,13 @@ export function dryRunLedgerCsv(rows: readonly DryRunLedgerEntry[] = entries): s
 
 export function dryRunLedgerExport(rows: readonly DryRunLedgerEntry[] = entries): {
   format: 'json';
-  partnerExitClaim: false;
   summary: ReturnType<typeof dryRunLedgerSummary>;
   entries: DryRunLedgerEntry[];
   csv: string;
   note: string;
 } {
   return {
-    format: 'json',
-    partnerExitClaim: false,
-    summary: dryRunLedgerSummary(rows),
+    format: 'json',    summary: dryRunLedgerSummary(rows),
     entries: [...rows],
     csv: dryRunLedgerCsv(rows),
     note: 'Export for partner archive only — does not satisfy T-P6-DR-01 exit.',

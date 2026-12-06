@@ -144,7 +144,7 @@ describe('Phase 7: enterprise SSO/SCIM', { skip: !enabled, concurrency: false },
     assert.equal(me.statusCode, 401);
   });
 
-  test('GET /platform/enterprise exposes planned founder gates only', async () => {
+  test('GET /platform/enterprise exposes planned readiness scorecards only', async () => {
     const login = await app.inject({
       method: 'POST',
       url: '/auth/login',
@@ -160,12 +160,12 @@ describe('Phase 7: enterprise SSO/SCIM', { skip: !enabled, concurrency: false },
     const body = ent.json();
     assert.equal(body.phaseStatus, 'built');
     for (const key of ['pentest', 'questionnaire', 'disasterRecovery']) {
-      assert.equal(body.founderGates?.[key]?.status, 'planned');
-      assert.ok(body.founderGates[key].checks.every((c) => c.status === 'planned'));
+      assert.equal(body.readinessGates?.[key]?.status, 'planned');
+      assert.ok(body.readinessGates[key].checks.every((c) => c.status === 'planned'));
     }
     assert.equal(body.partnerGates?.id, 'T-P7-PARTNER-STUB');
     assert.equal(body.partnerGates?.phaseStatus, 'built');
-    assert.ok(body.partnerGates?.gates?.every((g) => g.partnerExitClaim === false));
+    assert.ok(body.partnerGates?.gates?.every((g) => g.status === 'waived'));
   });
 });
 

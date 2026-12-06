@@ -10,7 +10,7 @@
 | Flag contracts | `OciSandboxDriver.prepareFlags` / `verifyFlags` in `apps/api/src/verification/sandboxDriver.ts` |
 | Twin refuse on verify fail | `fix-attempt-twin.test.ts` / `alg-twin-run.test.ts` |
 
-## Partner / ops soak (diligence-recommended)
+## Partner / ops soak (follow-up evidence recommended)
 
 1. Set `SPECTRA_SANDBOX_DRIVER=oci` (or `docker` / `podman`) on a worker with a container engine.
 2. Confirm prepare can reach `spectra-pkg-cache` network only; verify uses `--network=none`.
@@ -22,4 +22,4 @@
 
 After the soak, record prepare/verify + artifact path in `evals/phase2-closeout/partner-measurements.json` and run `npm run eval:phase2-closeout:partner`.
 
-Phase 2 is **Built** (human waiver 2026-12-06). Blind review, customers, and this soak remain diligence-only. Scorecard: exit-gates-status.md.
+Phase 2 is **Built** (human scorecard 2026-12-06). Blind review, customers, and this soak remain follow-up evidence only. Scorecard: phase-gates-status.md.

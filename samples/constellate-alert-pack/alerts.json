@@ -1,7 +1,7 @@
 {
   "meta": {
     "synthetic": true,
-    "partnerExitClaim": false,
+    "opsEvidenceFiled": false,
     "note": "DEMO ONLY — seed-shaped alerts for CONSTELLATE /incident create demos."
   },
   "alerts": [

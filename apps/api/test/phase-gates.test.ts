@@ -21,31 +21,30 @@ import {
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 
 describe('phaseGates inventory', () => {
-  test('T-P-GATES-01 phases 0–8 built (2/3/5 via waiver 2026-12-06); previewOpen empty', () => {
+  test('T-P-GATES-01 phases 0–7 built (2/3/5 via scorecard 2026-12-06); previewOpen empty', () => {
     const { phases, previewOpen, note, partnerCloseout, engExhaustedForPreview } = listPhaseGates();
-    assert.equal(phases.length, 9);
+    assert.equal(phases.length, 8);
     assert.deepEqual(
       phases.filter((p) => p.status === 'built').map((p) => p.id),
-      [0, 1, 2, 3, 4, 5, 6, 7, 8],
+      [0, 1, 2, 3, 4, 5, 6, 7],
     );
     assert.deepEqual(previewOpen, []);
     assert.equal(engExhaustedForPreview, true);
     assert.equal(partnerCloseout, 'diligence/phase-plan/preview-partner-closeout.md');
     assert.match(note, /preview-partner-closeout/);
-    for (const id of [2, 3, 4, 5, 6, 7, 8]) {
+    for (const id of [2, 3, 4, 5, 6, 7]) {
       assert.equal(phases.find((p) => p.id === id)?.partnerBlockers.length, 0, `phase ${id}`);
     }
     assert.equal(phases.filter((p) => p.status === 'preview').length, 0);
     assert.match(note, /waiver/i);
   });
 
-  test('T-P-GATES-02 settings rows carry Built status for phases 2–8', () => {
+  test('T-P-GATES-02 settings rows carry Built status for phases 2–7', () => {
     const rows = settingsPhaseRows();
     assert.equal(rows.length, PHASE_GATE_ROWS.length);
     assert.equal(rows.find((r) => r.id === 2)?.status, 'built');
     assert.equal(rows.find((r) => r.id === 2)?.partnerBlockers.length, 0);
-    assert.equal(rows.find((r) => r.id === 8)?.status, 'built');
-    assert.equal(rows.find((r) => r.id === 8)?.partnerBlockers.length, 0);
+    assert.equal(rows.find((r) => r.id === 7)?.status, 'built');
     assert.ok(rows.find((r) => r.id === 2)?.partnerHandoff?.includes('02-noise'));
     assert.ok(rows.find((r) => r.id === 5)?.chatStarter?.includes('05-ai-security'));
   });
@@ -62,7 +61,7 @@ describe('phaseGates inventory', () => {
     const abs = path.join(repoRoot, rel);
     if (!fs.existsSync(abs)) return;
     const md = fs.readFileSync(abs, 'utf8');
-    for (const id of [2, 3, 4, 5, 6, 7, 8]) {
+    for (const id of [2, 3, 4, 5, 6, 7]) {
       assert.match(md, new RegExp(`\\|\\s*${id}\\s*\\|`), `missing phase ${id} row`);
     }
   });
@@ -86,7 +85,7 @@ describe('phaseGates inventory', () => {
     assert.ok(true);
   });
 
-  test('T-P-GATES-09 phases 2–8 declare partnerHandoff + chatStarter + evidence path strings', () => {
+  test('T-P-GATES-09 phases 2–7 declare partnerHandoff + chatStarter + evidence path strings', () => {
     for (const p of PHASE_GATE_ROWS.filter((r) => r.id >= 2)) {
       assert.ok(p.partnerHandoff, `phase ${p.id} partnerHandoff`);
       assert.ok(p.chatStarter, `phase ${p.id} chatStarter`);
@@ -134,14 +133,14 @@ describe('phaseGates inventory', () => {
     assert.match(pkg.scripts?.['eval:partner-templates:init'] ?? '', /init-partner-templates/);
   });
 
-  test('T-P-GATES-19 Built 2/3/5 nextPartnerAction is diligence-only (waiver)', () => {
+  test('T-P-GATES-19 Built 2/3/5 nextPartnerAction is follow-up evidence only (waiver)', () => {
     const { phases } = listPhaseGates();
     const p2 = phases.find((p) => p.id === 2);
     const p3 = phases.find((p) => p.id === 3);
     const p5 = phases.find((p) => p.id === 5);
-    assert.match(p2?.nextPartnerAction ?? '', /Diligence follow-ups|do not reopen Built/i);
-    assert.match(p3?.nextPartnerAction ?? '', /Diligence follow-ups|do not reopen Built/i);
-    assert.match(p5?.nextPartnerAction ?? '', /Diligence follow-ups|do not reopen Built/i);
+    assert.match(p2?.nextPartnerAction ?? '', /Follow-up evidence|do not reopen Built/i);
+    assert.match(p3?.nextPartnerAction ?? '', /Follow-up evidence|do not reopen Built/i);
+    assert.match(p5?.nextPartnerAction ?? '', /Follow-up evidence|do not reopen Built/i);
   });
 
   test('T-P-GATES-17 Phase 2 partnerCloseoutProgress stays incomplete without invented customers/OCI', () => {

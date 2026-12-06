@@ -15,4 +15,4 @@ Synthetic dry-run shaped example for `/response` demos.
 3. Compare with eng game-day stub — badge may show `stub pass` / `diligence open`.
 4. Guide: `docs/ops/console/response.md`.
 
-**Honesty:** `partnerExitClaim: false`. Eng stubs ≠ partner witness. Partner staging game-day still diligence-only.
+**Honesty:** stubs only (`opsEvidenceFiled: false`). Eng stubs ≠ partner witness. Partner staging game-day still follow-up evidence only.

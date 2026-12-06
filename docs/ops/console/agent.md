@@ -29,4 +29,4 @@ Weekly use + live MCP: `npm run eval:agent-adoption:partner` · phase5-partner-e
 
 ## Honesty
 
-`eval:agent` ASR/RC/cost ≠ partner adoption. Sample MCP config ≠ live partner use. `partnerExitClaim: false`.
+`eval:agent` ASR/RC/cost ≠ partner adoption. Sample MCP config ≠ live partner use. `ops evidence not filed`.

@@ -19,4 +19,4 @@ Cursor MCP client stub so a coding agent can call SPECTRA tools. **Teaching conf
 
 Weekly use + live MCP: `npm run eval:agent-adoption:partner` · `diligence/phase-5/`.
 
-**Honesty:** shipping this sample ≠ partner MCP adoption. `partnerExitClaim` stays false until live partner use. Phase 5 is **Built** via waiver.
+**Honesty:** shipping this sample ≠ partner MCP adoption. Ops evidence not filed until live partner use. Phase 5 is **Built** via scorecard.

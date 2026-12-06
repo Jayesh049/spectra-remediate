@@ -41,7 +41,6 @@ Phase fixtures (synthetic demos, not partner evidence):
 | `/agent` | Start investigation; approve in `/approvals` |
 | `/response` | Dry-run / kill-switch / sweep stubs |
 | `/enterprise` | Domains, SSO mock, bindings |
-| `/exit` | Isolation / dataroom lite / diligence stubs |
 | `/settings` | Phase board + policies |
 
 ## 4. Phase board
@@ -51,7 +50,7 @@ npm run phase:next
 npm run phase:status
 ```
 
-Phases **0–8 are Built**. Diligence packs under `diligence/phase-*` and `evals/*/partner-measurements.json` stay blank until real evidence — do not invent `partnerExitClaim: true`. Synthetic demos: [docs/ops/synthetic-training-fixtures.md](docs/ops/synthetic-training-fixtures.md).
+Phases **0–7 are Built**. Follow-up evidence packs under `diligence/phase-*` and `evals/*/partner-measurements.json` stay blank until real evidence — do not invent filed ops evidence. Synthetic demos: [docs/ops/synthetic-training-fixtures.md](docs/ops/synthetic-training-fixtures.md).
 
 ## 5. Eng proof
 

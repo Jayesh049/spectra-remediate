@@ -2,7 +2,7 @@
   "id": "T-P4-COMP-partner",
   "meta": {
     "synthetic": true,
-    "partnerExitClaim": false,
+    "opsEvidenceFiled": false,
     "note": "DEMO ONLY — fake compression counts. engFloor eval:compression is separate."
   },
   "title": "Partner compression measurement (SYNTHETIC EXAMPLE)",

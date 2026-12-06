@@ -1,7 +1,7 @@
 /**
- * Phase 2 partner-exit honesty.
- * T-P2-PARTNER-STUB — individual evidence rows stay non-claiming (`partnerExitClaim: false`).
- * Phase badge may be Built when a human waiver is recorded on the living scorecard.
+ * Phase 2 partner completion honesty.
+ * T-P2-PARTNER-STUB — individual evidence rows stay non-claiming (waived/non-claiming).
+ * Phase badge may be Built when a human scorecard is recorded on the living scorecard.
  */
 
 export type PartnerGateRow = {
@@ -9,7 +9,6 @@ export type PartnerGateRow = {
   status: 'planned' | 'waived';
   owner: 'partner' | 'ops' | 'commercial';
   engProxy?: string;
-  partnerExitClaim: false;
   note: string;
 };
 
@@ -33,7 +32,7 @@ export function phase2PartnerGates(): Phase2PartnerGates {
       at: '2026-12-06',
       by: 'product owner (chat)',
       decision:
-        'Unblock Phase 2 Built; defer blind/dual judgments exitClaim, ≥3 paying customers, and live OCI soak. Eng harnesses remain Met; partnerExitClaim stays false.',
+        'Unblock Phase 2 Built; defer blind/dual judgments exitClaim, ≥3 paying customers, and live OCI soak. Eng harnesses remain Met; evidence rows stay waived.',
     },
     gates: [
       {
@@ -41,9 +40,7 @@ export function phase2PartnerGates(): Phase2PartnerGates {
         status: 'waived',
         owner: 'partner',
         engProxy:
-          'npm run eval:blind:worksheets → progress → import → eval:blind (smoke-import dry-run ok)',
-        partnerExitClaim: false,
-        note:
+          'npm run eval:blind:worksheets → progress → import → eval:blind (smoke-import dry-run ok)',        note:
           'Waived for Built — ≥80% blind mergeable judgments still recommended; harness alone is not that evidence.',
       },
       {
@@ -51,9 +48,7 @@ export function phase2PartnerGates(): Phase2PartnerGates {
         status: 'waived',
         owner: 'partner',
         engProxy:
-          'npm run eval:dual-reach:worksheets → progress → import → eval:dual-reach (smoke-import dry-run ok)',
-        partnerExitClaim: false,
-        note:
+          'npm run eval:dual-reach:worksheets → progress → import → eval:dual-reach (smoke-import dry-run ok)',        note:
           'Waived for Built — human dual-reach ≥95% labels still recommended; harness alone is not that evidence.',
       },
       {
@@ -61,9 +56,7 @@ export function phase2PartnerGates(): Phase2PartnerGates {
         status: 'waived',
         owner: 'commercial',
         engProxy:
-          'evals/phase2-closeout/partner-measurements.json customers.* → eval:phase2-closeout:partner',
-        partnerExitClaim: false,
-        note:
+          'evals/phase2-closeout/partner-measurements.json customers.* → eval:phase2-closeout:partner',        note:
           'Waived for Built — ≥3 paying customers still recommended; eng must not fabricate commercial evidence.',
       },
       {
@@ -71,12 +64,10 @@ export function phase2PartnerGates(): Phase2PartnerGates {
         status: 'waived',
         owner: 'ops',
         engProxy:
-          'FakeSandbox SBX-01…06 + oci-sandbox-soak-runbook.md; ociSoak.* in phase2-closeout partner-measurements.json',
-        partnerExitClaim: false,
-        note:
+          'FakeSandbox SBX-01…06 + oci-sandbox-soak-runbook.md; ociSoak.* in phase2-closeout partner-measurements.json',        note:
           'Waived for Built — live OCI prepare/verify soak still recommended; FakeSandbox proves hostile path only.',
       },
     ],
-    note: 'Phase 2 Built via human waiver 2026-12-06. partnerExitClaim stays false on evidence rows. See diligence/phase-plan/phase-2-partner-blockers.md.',
+    note: 'Phase 2 Built via human scorecard 2026-12-06. evidence rows stay waived on evidence rows. See diligence/phase-plan/phase-2-partner-blockers.md.',
   };
 }

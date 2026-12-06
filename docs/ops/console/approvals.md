@@ -15,7 +15,7 @@ Local API + web + Postgres. Signed-in session with a fresh JWT (stale token → 
 3. **Request approval:** Source type (`agent` · `playbook` · `shield`) → Source id → Tier (`contain` · `block`) → **Create**.
 4. Open a pending row → decide Approve / Reject with matching args only. Block tier: second approver after first.
 5. Re-auth when prompted (password) for high-tier paths.
-6. Partner gates panel stays `partnerExitClaim: false` until real adoption evidence.
+6. Partner gates panel stays `ops evidence not filed` until real adoption evidence.
 7. Eng: `npm run test:agent` · `npm run test:seal` · `npm run e2e:phases-inject`.
 
 ## Diligence
@@ -34,4 +34,4 @@ Weekly partner use + MCP: `npm run eval:agent-adoption:partner` · phase5-partne
 
 ## Honesty
 
-Empty pending queue is success when nothing awaits decision. Eng SEAL stubs ≠ partner weekly use. Never invent `partnerExitClaim: true`.
+Empty pending queue is success when nothing awaits decision. Eng SEAL stubs ≠ partner weekly use. Never invent filed ops evidence.

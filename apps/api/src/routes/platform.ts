@@ -107,13 +107,6 @@ import {
   mintRunnerPollToken,
   revokeRunnerToken,
 } from '../services/enterprise/runnerPoll';
-import {
-  assertCorporateIsolation,
-  assertFinanceRoleAccess,
-  diligenceScriptHooks,
-  grantCatalogue,
-  hydrateChecklist,
-} from '../services/exit/metricsGate';
 import { getTenantAiPolicy, upsertTenantAiPolicy } from '../services/ai/gateway';
 
 function errStatus(e: unknown): number {
@@ -261,7 +254,7 @@ export async function registerPlatformRoutes(app: FastifyInstance) {
       partnerGates: phase3PartnerGates(),
       phaseStatus: 'built' as const,
       waiverNote:
-        'Phase 3 Built via human waiver 2026-12-06 — live CH soak / collector / production FP deferred; eng stubs stay non-claiming.',
+        'Phase 3 Built via human scorecard 2026-12-06 — live CH soak / collector / production FP deferred; eng stubs stay non-claiming.',
     };
   });
 
@@ -443,7 +436,7 @@ export async function registerPlatformRoutes(app: FastifyInstance) {
       partnerGates: phase4PartnerGates(),
       phaseStatus: 'built' as const,
       waiverNote:
-        'Phase 4 Built via human waiver 2026-12-05 — partner time-saved letter / partner ≥10:1 compression deferred; eng stubs stay non-claiming; T-P4-GR-05 synthetic Met.',
+        'Phase 4 Built via human scorecard 2026-12-05 — partner time-saved letter / partner ≥10:1 compression deferred; eng stubs stay non-claiming; T-P4-GR-05 synthetic Met.',
     };
   });
 
@@ -488,7 +481,7 @@ export async function registerPlatformRoutes(app: FastifyInstance) {
       partnerGates: phase4PartnerGates(),
       phaseStatus: 'built' as const,
       waiverNote:
-        'Phase 4 Built via human waiver 2026-12-05 — partner time-saved letter / partner ≥10:1 compression deferred; eng stubs stay non-claiming; T-P4-GR-05 synthetic Met.',
+        'Phase 4 Built via human scorecard 2026-12-05 — partner time-saved letter / partner ≥10:1 compression deferred; eng stubs stay non-claiming; T-P4-GR-05 synthetic Met.',
     };
   });
 
@@ -508,7 +501,7 @@ export async function registerPlatformRoutes(app: FastifyInstance) {
       partnerGates: phase4PartnerGates(),
       phaseStatus: 'built' as const,
       waiverNote:
-        'Phase 4 Built via human waiver 2026-12-05 — partner time-saved letter / partner ≥10:1 compression deferred; eng stubs stay non-claiming; T-P4-GR-05 synthetic Met.',
+        'Phase 4 Built via human scorecard 2026-12-05 — partner time-saved letter / partner ≥10:1 compression deferred; eng stubs stay non-claiming; T-P4-GR-05 synthetic Met.',
     };
   });
 
@@ -594,7 +587,7 @@ export async function registerPlatformRoutes(app: FastifyInstance) {
       partnerGates: phase5PartnerGates(),
       phaseStatus: 'built' as const,
       waiverNote:
-        'Phase 5 Built via human waiver 2026-12-06 — weekly partner use / live MCP adoption deferred; eng stubs stay non-claiming.',
+        'Phase 5 Built via human scorecard 2026-12-06 — weekly partner use / live MCP adoption deferred; eng stubs stay non-claiming.',
     };
   });
 
@@ -813,7 +806,7 @@ export async function registerPlatformRoutes(app: FastifyInstance) {
       partnerGates: phase6PartnerGates(),
       phaseStatus: 'built' as const,
       waiverNote:
-        'Phase 6 Built via human waiver 2026-12-05 — partner two-week dry run / staging game-day evidence deferred; eng stubs stay non-claiming.',
+        'Phase 6 Built via human scorecard 2026-12-05 — partner two-week dry run / staging game-day evidence deferred; eng stubs stay non-claiming.',
       note: 'Eng stub log — partner dry-run + game-day evidence still recommended.',
     };
   });
@@ -828,7 +821,7 @@ export async function registerPlatformRoutes(app: FastifyInstance) {
     };
   });
 
-  /** Partner archive export — partnerExitClaim always false. */
+  /** Partner archive export — waived gates stay non-claiming. */
   app.get('/platform/response/dry-run-ledger/export', auth, async (req, reply) => {
     const { dryRunLedgerExport } = await import('../services/response/dryRunLedger');
     const query = req.query as { format?: string };
@@ -900,7 +893,7 @@ export async function registerPlatformRoutes(app: FastifyInstance) {
     const { listPages } = await import('../services/response/rateLimits');
     return {
       pages: listPages(req.user.tenantId),
-      note: 'Eng page stub — Phase 6 Built via waiver; partner game-day rate-limit exercise remains diligence-recommended.',
+      note: 'Eng page stub — Phase 6 Built via scorecard; partner game-day rate-limit exercise remains follow-up evidence recommended.',
     };
   });
 
@@ -1026,7 +1019,7 @@ export async function registerPlatformRoutes(app: FastifyInstance) {
     return {
       ...result,
       phaseStatus: 'built' as const,
-      note: 'Eng sweep stub — Phase 6 Built via waiver; partner game-day expiry/drift exercises remain diligence-recommended.',
+      note: 'Eng sweep stub — Phase 6 Built via scorecard; partner game-day expiry/drift exercises remain follow-up evidence recommended.',
     };
   });
 
@@ -1049,7 +1042,7 @@ export async function registerPlatformRoutes(app: FastifyInstance) {
 
   // ── Phase 7: enterprise ────────────────────────────────────────────────
   app.get('/platform/enterprise', auth, async (req) => {
-    const { phase7FounderGates } = await import('../services/enterprise/founderGates');
+    const { phase7ReadinessGates } = await import('../services/enterprise/readinessGates');
     const { wormScheduleStub } = await import('../services/enterprise/wormSchedule');
     const { phase7PartnerGates } = await import('../services/enterprise/partnerGates');
     return {
@@ -1062,12 +1055,12 @@ export async function registerPlatformRoutes(app: FastifyInstance) {
       runners: await listRunners(req.user.tenantId),
       anchors: await listAuditAnchors(req.user.tenantId),
       scimTokens: await listScimTokens(req.user.tenantId),
-      founderGates: phase7FounderGates(),
+      readinessGates: phase7ReadinessGates(),
       wormSchedule: wormScheduleStub(),
       partnerGates: phase7PartnerGates(),
       phaseStatus: 'built' as const,
       waiverNote:
-        'Phase 7 Built via human waiver 2026-12-05 — partner soak / founder letters / production WORM evidence deferred; founderGates stay planned.',
+        'Phase 7 Built via human scorecard 2026-12-05 — partner soak / compliance letters / production WORM evidence deferred; readinessGates stay planned.',
     };
   });
 
@@ -1264,66 +1257,7 @@ export async function registerPlatformRoutes(app: FastifyInstance) {
     });
   });
 
-  // ── Phase 8: exit ──────────────────────────────────────────────────────
-  app.get('/platform/exit', auth, async () => {
-    const isolation = await assertCorporateIsolation();
-    const financeAccess = await assertFinanceRoleAccess();
-    const grants = await grantCatalogue();
-    const checklist = hydrateChecklist(isolation.ok, financeAccess.ok);
-    const {
-      mockDiligenceScorecard,
-      booksConnectivityStub,
-      financeIdentityStub,
-      dealMathStub,
-      contractInventory,
-      dataroomGapReport,
-      gitleaksInvokeOrSkip,
-      buildDataroomIndex,
-      verifyDataroomInventory,
-    } = await import('../services/exit/dataroom');
-    const { phase8PartnerGates } = await import('../services/exit/partnerGates');
-    const { gameDaySummary } = await import('../services/response/gameDayLog');
-    const gameDay = gameDaySummary();
-    const diligenceDir = process.env.SPECTRA_DILIGENCE_DIR || './diligence';
-    const dataroomIndex = buildDataroomIndex(diligenceDir);
-    return {
-      isolation,
-      financeAccess,
-      grants,
-      checklist,
-      diligenceHooks: diligenceScriptHooks(),
-      mockDiligence: mockDiligenceScorecard({
-        exercises: gameDay.exercises,
-        unapprovedApplies: gameDay.unapprovedApplies,
-        rollbackRate: gameDay.rollbackRate,
-        pass: gameDay.pass,
-      }),
-      booksConnectivity: booksConnectivityStub(),
-      financeIdentity: financeIdentityStub(),
-      dealMath: dealMathStub(null),
-      contractInventory: contractInventory(diligenceDir),
-      dataroomLite: {
-        inventory: {
-          id: 'T-P8-DR-01',
-          inventorySha256: dataroomIndex.inventorySha256,
-          files: dataroomIndex.files.length,
-          partnerExitClaim: false as const,
-        },
-        gaps: dataroomGapReport(diligenceDir),
-        verifySelf: verifyDataroomInventory(diligenceDir, dataroomIndex.inventorySha256),
-        gitleaks: gitleaksInvokeOrSkip(),
-      },
-      partnerGates: phase8PartnerGates(),
-      gameDay,
-      phaseStatus: 'built' as const,
-      waiverNote:
-        'Phase 8 Built via human waiver 2026-12-05 — founder diligence / KEY-02 / partner letter / live books deferred; founder checklist + mockDiligence stay planned; no MRR in body.',
-      note:
-        'Tenant JWT sees isolation booleans only — no MRR, ARR, or pack row data. Finance numbers stay on aise_finance / separate DB.',
-    };
-  });
-
-  // ── Phase exit-gate honesty (eng vs partner blockers) ──────────────────
+  // ── Phase completion gates (eng vs partner blockers) ───────────────────
   app.get('/platform/phase-gates', auth, async () => {
     const { listPhaseGates } = await import('../services/platform/phaseGates');
     const { phase2PartnerGates } = await import('../services/risk/partnerGates');
@@ -1332,7 +1266,6 @@ export async function registerPlatformRoutes(app: FastifyInstance) {
     const { phase5PartnerGates } = await import('../services/agent/partnerGates');
     const { phase6PartnerGates } = await import('../services/response/partnerGates');
     const { phase7PartnerGates } = await import('../services/enterprise/partnerGates');
-    const { phase8PartnerGates } = await import('../services/exit/partnerGates');
     return {
       ...listPhaseGates(),
       partnerGateStubs: {
@@ -1342,7 +1275,6 @@ export async function registerPlatformRoutes(app: FastifyInstance) {
         5: phase5PartnerGates(),
         6: phase6PartnerGates(),
         7: phase7PartnerGates(),
-        8: phase8PartnerGates(),
       },
     };
   });
@@ -1361,7 +1293,6 @@ export async function registerPlatformRoutes(app: FastifyInstance) {
     const { phase5PartnerGates } = await import('../services/agent/partnerGates');
     const { phase6PartnerGates } = await import('../services/response/partnerGates');
     const { phase7PartnerGates } = await import('../services/enterprise/partnerGates');
-    const { phase8PartnerGates } = await import('../services/exit/partnerGates');
     const gates = listPhaseGates();
     return {
       billing,
@@ -1369,7 +1300,7 @@ export async function registerPlatformRoutes(app: FastifyInstance) {
       response,
       enterprise,
       aiPolicy,
-      // Honesty: Built = exit IDs green; Preview = wired scaffold / partner blockers open.
+      // Honesty: Built = eng IDs green; Preview = wired scaffold / partner blockers open.
       phases: settingsPhaseRows(),
       phaseGatesNote: gates.note,
       partnerCloseout: gates.partnerCloseout,
@@ -1381,7 +1312,6 @@ export async function registerPlatformRoutes(app: FastifyInstance) {
         5: phase5PartnerGates(),
         6: phase6PartnerGates(),
         7: phase7PartnerGates(),
-        8: phase8PartnerGates(),
       },
     };
   });

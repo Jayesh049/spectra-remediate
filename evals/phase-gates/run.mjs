@@ -1,6 +1,6 @@
 /**
- * Meta runner: eng exit evals for phases 2–8. Never invents partnerExitClaim / exitClaim.
- * Phases 0–8 are Built (2/3/5 waiver 2026-12-06; 4+6–8 waiver 2026-12-05). Diligence fill still recommended.
+ * Meta runner: eng completion evals for phases 2–7. Never invents exitClaim.
+ * Phases 0–7 are Built (2/3/5 waiver 2026-12-06; 4+6+7 waiver 2026-12-05). Diligence fill still recommended.
  * Exit 0 only when every child eng eval exits 0; prints partner blockers separately.
  */
 import { spawnSync } from 'node:child_process';
@@ -34,7 +34,7 @@ const ENG_SUITES = [
   { id: 'test:phase2', cmd: ['npm', 'run', 'test:phase2', '-w', '@aisecurity/api'], phase: 2 },
   { id: 'test:response', cmd: ['npm', 'run', 'test:response', '-w', '@aisecurity/api'], phase: 6 },
   { id: 'test:enterprise', cmd: ['npm', 'run', 'test:enterprise', '-w', '@aisecurity/api'], phase: 7 },
-  { id: 'test:exit', cmd: ['npm', 'run', 'test:exit', '-w', '@aisecurity/api'], phase: 8 },
+  { id: 'test:phase-gates', cmd: ['npm', 'run', 'test:phase-gates', '-w', '@aisecurity/api'], phase: 7 },
 ];
 
 const runSuites = process.env.SPECTRA_PHASE_GATES_SUITES === '1';
@@ -47,7 +47,6 @@ const PARTNER_BLOCKERS = {
   5: ['waived for Built — weekly partner use / live MCP still recommended'],
   6: ['waived for Built — partner dry-run/game-day still recommended'],
   7: ['waived for Built — soak/letters/WORM still recommended'],
-  8: ['waived for Built — diligence/KEY-02/letter/books still recommended'],
 };
 
 const rows = [];
@@ -77,11 +76,11 @@ const report = {
   suitesIncluded: runSuites,
   suitesHint: ENG_SUITES.map((s) => s.id),
   partnerBlockers: PARTNER_BLOCKERS,
-  badges: { built: [0, 1, 2, 3, 4, 5, 6, 7, 8], preview: [] },
+  badges: { built: [0, 1, 2, 3, 4, 5, 6, 7], preview: [] },
   exitClaim: false,
   note: runSuites
-    ? 'Eng evals+suites green. All phases Built (2/3/5 waiver 2026-12-06; 4+6–8 waiver 2026-12-05). partnerExitClaim stays false; diligence fill still recommended.'
-    : 'Labelled eng evals only; set SPECTRA_PHASE_GATES_SUITES=1 for test:phase2/response/enterprise/exit. Badges sourced from phaseGates (all Built via waiver where noted).',
+    ? 'Eng evals+suites green. All phases 0–7 Built (2/3/5 waiver 2026-12-06; 4+6+7 waiver 2026-12-05). Waived gates stay non-claiming; diligence fill still recommended.'
+    : 'Labelled eng evals only; set SPECTRA_PHASE_GATES_SUITES=1 for test:phase2/response/enterprise/phase-gates. Badges sourced from phaseGates (all Built via waiver where noted).',
 };
 
 console.log(JSON.stringify(report, null, 2));
@@ -89,4 +88,4 @@ if (failed > 0) {
   console.error(`eval:phase-gates failed: ${failed} eng eval(s)`);
   process.exit(1);
 }
-console.log('eval:phase-gates eng suite ok (Built 0–8; diligence fill still recommended)');
+console.log('eval:phase-gates eng suite ok (Built 0–7; diligence fill still recommended)');

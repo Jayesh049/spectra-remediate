@@ -3,7 +3,7 @@
  * Opt-in only: SPECTRA_OIDC_LIVE_RP=1 + OIDC_* env.
  * SPECTRA_OIDC_LIVE_RP_STUB=1 builds authorize URL without network discovery (CI).
  * SPECTRA_OIDC_LIVE_CODE_FIXTURE=1 exchanges a local fixture code (CI callback wiring).
- * Never sets partnerExitClaim or Built — soak transcript remains partner-owned.
+ * Never flips phase badges — live IdP soak transcript remains ops-owned follow-up evidence.
  */
 import { randomBytes } from 'node:crypto';
 import type { MockIdTokenClaims } from './mockOidc';

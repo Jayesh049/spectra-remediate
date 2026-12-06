@@ -2,7 +2,7 @@
   "id": "T-P2-CLOSEOUT-partner",
   "meta": {
     "synthetic": true,
-    "partnerExitClaim": false,
+    "opsEvidenceFiled": false,
     "note": "DEMO ONLY — fake tenants for training. Do not copy to partner-measurements.json as real evidence."
   },
   "title": "Phase 2 customers + live OCI soak (SYNTHETIC EXAMPLE)",

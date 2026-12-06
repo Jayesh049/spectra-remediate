@@ -1,6 +1,6 @@
 # SPECTRA Remediate — architecture map
 
-Living overlay of how the Built consoles talk to the control plane. Complements [agent-threat-model.md](../security/agent-threat-model.md). Phases **0–8** are Built (waivers); this map does not invent `partnerExitClaim`.
+Living overlay of how the Built consoles talk to the control plane. Complements [agent-threat-model.md](../security/agent-threat-model.md). Phases **0–7** are Built (some via human scorecard); stubs do not invent filed ops evidence.
 
 **Updated:** 2026-12-06 (overnight wave 38)
 
@@ -46,7 +46,7 @@ flowchart TB
 4. Raw webhooks (`noTenantScope` + HMAC)  
 5. traffic · apiClient · algorithms · **platform** · ingest · runners  
 
-Platform surfaces (`/platform/*`) back console phases 3–8: edgemap, pulse, constellate, agent, response, enterprise, exit, phase-gates.
+Platform surfaces (`/platform/*`) back console phases 3–7: edgemap, pulse, constellate, agent, response, enterprise, phase-gates.
 
 ## Boundary crossings (label every hop)
 
@@ -60,7 +60,7 @@ Platform surfaces (`/platform/*`) back console phases 3–8: edgemap, pulse, con
 | ML → LLM | AiGateway scrub + canaries | Fail closed on schema/canary miss |
 | Fix → sandbox | `SandboxDriver` (fake / OCI) | Fake default in tests/e2e |
 | Response apply | SEAL ledger + kill-switch | Stub providers until partner dry-run |
-| SCIM / SSO | Domain-bound; mock OIDC local | Live IdP soak diligence-recommended |
+| SCIM / SSO | Domain-bound; mock OIDC local | Live IdP soak follow-up evidence recommended |
 
 ## Job kinds (`claim_job`)
 
@@ -76,11 +76,11 @@ Postgres function `spectra.claim_job()` (migration `0004_jobs.sql`) returns `id,
 | `/agent` `/approvals` | 5 | agent loop + SEAL approvals |
 | `/response` | 6 | playbooks / dry-run ledger / sweep |
 | `/enterprise` | 7 | SSO/SCIM/domains/runners/WORM stub |
-| `/exit` | 8 | isolation / dataroom / diligence stubs |
+
 | `/settings` | cross | phase board + policies |
 
 ## Honesty
 
-- Eng stubs and synthetic benches do **not** set `partnerExitClaim: true`.  
+- Eng stubs and synthetic benches do **not** count as filed ops evidence.  
 - Operator path: [console-operator-guide.md](../ops/console-operator-guide.md).  
-- Scorecard: exit-gates-status.md.
+- Scorecard: phase-gates-status.md.

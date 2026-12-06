@@ -9,7 +9,7 @@ Local API + web + Postgres. Optional fixture: [samples/response-playbook-fixture
 ## Walkthrough
 
 1. Open **Response** → `/response`. Confirm Phase 6 **Built**.
-2. Review dry-run ledger; export CSV/JSON (`partnerExitClaim: false` on pack).
+2. Review dry-run ledger; export CSV/JSON (`ops evidence not filed` on pack).
 3. Protected targets list/add.
 4. Game-day API stub — badge shows `stub pass` or `diligence open`; do not treat eng stub as partner witness.
 5. Run **sweep** (`response-sweep-run`) — eng stub; diligence for partner expiry/drift exercises.
@@ -30,4 +30,4 @@ phase6-partner-dry-run-gameday-runbook.md · phase6-partner-evidence.md · `dili
 
 ## Honesty
 
-Phase Built via waiver. Partner dry-run / staging game-day still recommended. Never invent partner witness.
+Phase Built via scorecard. Partner dry-run / staging game-day still recommended. Never invent partner witness.

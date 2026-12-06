@@ -62,7 +62,7 @@ const report = {
   dryRun: parsed?.dryRun ?? null,
   reviewsUnchanged: before === after,
   exitClaim: false,
-  note: 'Eng smoke only — does not invent partner judgments; Phase 2 Built via waiver; partnerExitClaim stays false.',
+  note: 'Eng smoke only — does not invent partner judgments; Phase 2 Built via scorecard; ops evidence not filed.',
 };
 console.log(JSON.stringify(report, null, 2));
 if (!ok) {

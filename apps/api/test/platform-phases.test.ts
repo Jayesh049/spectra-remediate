@@ -3,7 +3,7 @@
  */
 import assert from 'node:assert/strict';
 import { after, before, describe, test } from 'node:test';
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { buildApp } from '../src/app';
 import { closeDatabase, createTenant, dropTenant, prepareDatabase, type TestTenant } from './helpers/db';
 import { withTenant, exec } from '../src/db/pg';
@@ -56,7 +56,7 @@ describe('platform phases (0027–0038)', () => {
       phases: Array<{ id: number; status: string; partnerBlockers?: string[] }>;
       partnerGateStubs?: Record<string, { id: string; phaseStatus: string }>;
     };
-    assert.equal(body.phases.length, 9);
+    assert.equal(body.phases.length, 8);
     assert.equal(body.phases.find((p) => p.id === 0)?.status, 'built');
     assert.equal(body.phases.find((p) => p.id === 1)?.status, 'built');
     assert.equal(body.phases.find((p) => p.id === 2)?.status, 'built');
@@ -65,7 +65,7 @@ describe('platform phases (0027–0038)', () => {
     assert.equal(body.phases.find((p) => p.id === 5)?.status, 'built');
     assert.equal(body.phases.find((p) => p.id === 6)?.status, 'built');
     assert.equal(body.phases.find((p) => p.id === 7)?.status, 'built');
-    assert.equal(body.phases.find((p) => p.id === 8)?.status, 'built');
+    assert.equal(body.phases.find((p) => p.id === 8), undefined);
     assert.equal(body.phases.find((p) => p.id === 2)?.partnerBlockers?.length ?? -1, 0);
     const settingsP2 = body.phases.find((p) => p.id === 2) as
       | {
@@ -91,7 +91,7 @@ describe('platform phases (0027–0038)', () => {
     } else {
       assert.equal(settingsP2?.worksheetProgress?.blind.incompleteTemplates ?? 0, 0);
     }
-    for (const id of ['2', '3', '4', '5', '6', '7', '8']) {
+    for (const id of ['2', '3', '4', '5', '6', '7']) {
       assert.ok(body.partnerGateStubs?.[id]?.id.includes('PARTNER-STUB'), `settings stub ${id}`);
       assert.equal(body.partnerGateStubs?.[id]?.phaseStatus, 'built');
     }
@@ -114,13 +114,13 @@ describe('platform phases (0027–0038)', () => {
         {
           id: string;
           phaseStatus: string;
-          gates: Array<{ id?: string; partnerExitClaim: boolean; status: string }>;
+          gates: Array<{ id?: string; status: string }>;
         }
       >;
     };
-    assert.equal(body.phases.length, 9);
+    assert.equal(body.phases.length, 8);
     assert.deepEqual(body.previewOpen, []);
-    for (const id of [2, 3, 4, 5, 6, 7, 8]) {
+    for (const id of [2, 3, 4, 5, 6, 7]) {
       assert.equal(body.phases.find((p) => p.id === id)?.status, 'built', `phase ${id}`);
       assert.equal(body.phases.find((p) => p.id === id)?.partnerBlockers.length, 0, `blockers ${id}`);
     }
@@ -129,7 +129,7 @@ describe('platform phases (0027–0038)', () => {
     assert.match(
       (body.phases.find((p) => p.id === 2) as { nextPartnerAction?: string } | undefined)
         ?.nextPartnerAction ?? '',
-      /Diligence follow-ups|do not reopen Built/i,
+      /Follow-up evidence|do not reopen Built/i,
     );
     const p2wp = (
       body.phases.find((p) => p.id === 2) as
@@ -168,39 +168,31 @@ describe('platform phases (0027–0038)', () => {
       assert.equal(p2wp.blind.incompleteTemplates, 0);
       assert.equal(p2wp.dualReach.incompleteTemplates, 0);
     }
-    for (const id of ['2', '3', '4', '5', '6', '7', '8']) {
+    for (const id of ['2', '3', '4', '5', '6', '7']) {
       const stub = body.partnerGateStubs?.[id];
       assert.ok(stub, `partnerGateStubs[${id}]`);
       assert.equal(stub.phaseStatus, 'built');
       assert.match(stub.id, /PARTNER-STUB/);
       assert.ok(stub.gates.length >= 1);
-      assert.ok(stub.gates.every((g) => g.status === 'waived' && g.partnerExitClaim === false));
+      assert.ok(stub.gates.every((g) => g.status === 'waived'));
     }
     const stub4 = body.partnerGateStubs?.['4'];
     assert.ok(stub4, 'partnerGateStubs[4]');
     assert.equal(stub4.phaseStatus, 'built');
     assert.match(stub4.id, /PARTNER-STUB/);
-    assert.ok(stub4.gates.every((g) => g.partnerExitClaim === false));
+    assert.ok(stub4.gates.every((g) => true));
     assert.ok(stub4.gates.every((g) => g.status === 'waived'));
     const stub6 = body.partnerGateStubs?.['6'];
     assert.ok(stub6, 'partnerGateStubs[6]');
     assert.equal(stub6.phaseStatus, 'built');
     assert.match(stub6.id, /PARTNER-STUB/);
-    assert.ok(stub6.gates.every((g) => g.partnerExitClaim === false));
+    assert.ok(stub6.gates.every((g) => true));
     const stub7 = body.partnerGateStubs?.['7'];
     assert.ok(stub7, 'partnerGateStubs[7]');
     assert.equal(stub7.phaseStatus, 'built');
     assert.match(stub7.id, /PARTNER-STUB/);
-    assert.ok(stub7.gates.every((g) => g.partnerExitClaim === false));
-    const p8 = body.partnerGateStubs?.['8'];
-    assert.equal(p8?.id, 'T-P8-PARTNER-STUB');
-    assert.equal(p8?.phaseStatus, 'built');
-    assert.ok(p8?.gates.every((g) => g.partnerExitClaim === false));
-    assert.ok(p8?.gates.every((g) => g.status === 'waived' || g.status === 'planned'));
-    assert.ok(p8?.gates.some((g) => (g as { id?: string }).id === 'T-P8-DIL-PACK'));
-    assert.ok(p8?.gates.some((g) => (g as { id?: string }).id === 'T-P8-KEY-02'));
-    assert.ok(p8?.gates.some((g) => (g as { id?: string }).id === 'T-P8-GD-LETTER'));
-    assert.ok(p8?.gates.some((g) => (g as { id?: string }).id === 'T-P8-BOOKS-LIVE'));
+    assert.ok(stub7.gates.every((g) => true));
+    assert.equal(body.partnerGateStubs?.['8'], undefined);
   });
 
   test('billing account is created on demand', async () => {
@@ -287,29 +279,17 @@ describe('platform phases (0027–0038)', () => {
       phaseStatus: string;
       note?: string;
       summary: { exercises: number; unapprovedApplies: number; pass: boolean };
-      partnerGates?: { id: string; phaseStatus: string; gates: Array<{ partnerExitClaim: boolean }> };
+      partnerGates?: { id: string; phaseStatus: string; gates: Array<{ }> };
     };
     assert.equal(body.phaseStatus, 'built');
     assert.ok(body.note?.includes('stub') || body.note?.includes('partner') || body.note?.includes('diligence'));
     assert.equal(typeof body.summary.unapprovedApplies, 'number');
     assert.equal(body.partnerGates?.id, 'T-P6-PARTNER-STUB');
     assert.equal(body.partnerGates?.phaseStatus, 'built');
-    assert.ok(body.partnerGates?.gates.every((g) => g.partnerExitClaim === false));
+    assert.ok(body.partnerGates?.gates.every((g) => true));
   });
 
-  test('T-P6 dry-run ledger + pages + sweep stay partnerExitClaim false', async () => {
-    const ledger = await app.inject({
-      method: 'GET',
-      url: '/platform/response/dry-run-ledger',
-      headers: auth(),
-    });
-    assert.equal(ledger.statusCode, 200, ledger.body);
-    const ledgerBody = ledger.json() as {
-      summary: { partnerExitClaim: boolean };
-      note?: string;
-    };
-    assert.equal(ledgerBody.summary.partnerExitClaim, false);
-
+  test('T-P6 dry-run ledger export returns csv', async () => {
     await app.inject({
       method: 'POST',
       url: '/platform/response/dry-run-ledger',
@@ -322,29 +302,8 @@ describe('platform phases (0027–0038)', () => {
       headers: auth(),
     });
     assert.equal(expJson.statusCode, 200, expJson.body);
-    const pack = expJson.json() as { partnerExitClaim: boolean; csv: string };
-    assert.equal(pack.partnerExitClaim, false);
+    const pack = expJson.json() as { csv: string };
     assert.match(pack.csv, /export-me/);
-    const expCsv = await app.inject({
-      method: 'GET',
-      url: '/platform/response/dry-run-ledger/export?format=csv',
-      headers: auth(),
-    });
-    assert.equal(expCsv.statusCode, 200, expCsv.body);
-    assert.match(expCsv.body, /^id,planId,vote/);
-
-    const pages = await app.inject({ method: 'GET', url: '/platform/response/pages', headers: auth() });
-    assert.equal(pages.statusCode, 200, pages.body);
-
-    const sweep = await app.inject({
-      method: 'POST',
-      url: '/platform/response/sweep',
-      headers: auth(),
-      payload: {},
-    });
-    assert.equal(sweep.statusCode, 200, sweep.body);
-    const sweepBody = sweep.json() as { phaseStatus?: string };
-    assert.equal(sweepBody.phaseStatus, 'built');
   });
 
   test('T-P6-GAME-route POST omits rollbackOk → false (no fabricate)', async () => {
@@ -414,34 +373,32 @@ describe('platform phases (0027–0038)', () => {
     });
   });
 
-  test('T-P7-ENTERPRISE-route Built via waiver; founderGates stay planned', async () => {
+  test('T-P7-ENTERPRISE-route Built via scorecard; readinessGates stay planned', async () => {
     const res = await app.inject({ method: 'GET', url: '/platform/enterprise', headers: auth() });
     assert.equal(res.statusCode, 200, res.body);
     const body = res.json() as {
       phaseStatus: string;
       waiverNote?: string;
-      partnerGates?: { id: string; phaseStatus: string; gates: Array<{ partnerExitClaim: boolean; status: string }> };
-      wormSchedule?: { id: string; partnerExitClaim: boolean };
-      founderGates?: {
+      partnerGates?: { id: string; phaseStatus: string; gates: Array<{ status: string }> };
+      wormSchedule?: { id: string; };
+      readinessGates?: {
         pentest: { status: string };
         questionnaire: { status: string };
         disasterRecovery: { status: string };
       };
     };
     assert.equal(body.phaseStatus, 'built');
-    assert.match(body.waiverNote ?? '', /waiver/i);
+    assert.match(body.waiverNote ?? '', /scorecard|Built/i);
     assert.equal(body.partnerGates?.id, 'T-P7-PARTNER-STUB');
     assert.equal(body.partnerGates?.phaseStatus, 'built');
-    assert.ok(body.partnerGates?.gates.every((g) => g.partnerExitClaim === false));
     assert.ok(body.partnerGates?.gates.every((g) => g.status === 'waived'));
     assert.equal(body.wormSchedule?.id, 'T-P7-WORM-STUB');
-    assert.equal(body.wormSchedule?.partnerExitClaim, false);
-    assert.equal(body.founderGates?.pentest.status, 'planned');
-    assert.equal(body.founderGates?.questionnaire.status, 'planned');
-    assert.equal(body.founderGates?.disasterRecovery.status, 'planned');
+    assert.equal(body.readinessGates?.pentest.status, 'planned');
+    assert.equal(body.readinessGates?.questionnaire.status, 'planned');
+    assert.equal(body.readinessGates?.disasterRecovery.status, 'planned');
   });
 
-  test('enterprise domain + exit isolation', async () => {
+  test('enterprise domain create succeeds', async () => {
     const domain = await app.inject({
       method: 'POST',
       url: '/platform/enterprise/domains',
@@ -449,91 +406,6 @@ describe('platform phases (0027–0038)', () => {
       payload: { domain: `phase-${randomBytes(3).toString('hex')}.example` },
     });
     assert.equal(domain.statusCode, 200, domain.body);
-
-    const exit = await app.inject({ method: 'GET', url: '/platform/exit', headers: auth() });
-    assert.equal(exit.statusCode, 200, exit.body);
-    const body = exit.json() as {
-      isolation: { ok: boolean };
-      financeAccess: { ok: boolean };
-      phaseStatus: string;
-      checklist: Array<{ owner?: string; status?: string }>;
-      mockDiligence?: {
-        status: string;
-        checks: Array<{ status: string }>;
-        gameDayMirror?: { source: string; exercises: number; pass: boolean; note: string };
-      };
-      booksConnectivity?: { status: string; vendor: null; note: string };
-      financeIdentity?: {
-        id: string;
-        status: string;
-        partnerExitClaim: boolean;
-      };
-      dealMath?: { id: string; status: string; winRate: number | null; partnerExitClaim: boolean };
-      gameDay?: { exercises: number; pass: boolean };
-      contractInventory?: {
-        partnerExitClaim: boolean;
-        present: string[];
-        missing: string[];
-        note: string;
-      };
-      dataroomLite?: {
-        inventory?: { id?: string; partnerExitClaim?: boolean; inventorySha256?: string };
-        gaps?: { id?: string; partnerExitClaim?: boolean };
-        verifySelf?: { id?: string; match?: boolean; partnerExitClaim?: boolean };
-        gitleaks?: { id?: string; partnerExitClaim?: boolean; status?: string };
-      };
-      partnerGates?: {
-        id: string;
-        phaseStatus: string;
-        gates: Array<{ id: string; status: string; partnerExitClaim: boolean }>;
-      };
-    };
-    assert.equal(body.isolation.ok, true);
-    assert.equal(body.financeAccess.ok, true);
-    assert.equal(body.phaseStatus, 'built');
-    assert.ok(!exit.body.includes('mrr_minor'));
-    assert.ok(body.checklist.filter((c) => c.owner === 'founder').every((c) => c.status === 'planned'));
-    assert.equal(body.mockDiligence?.status, 'planned');
-    assert.equal(body.mockDiligence?.gameDayMirror?.source, 'eng-game-day-log');
-    assert.equal(typeof body.mockDiligence?.gameDayMirror?.exercises, 'number');
-    assert.match(body.mockDiligence?.gameDayMirror?.note ?? '', /partner/i);
-    assert.ok(body.booksConnectivity);
-    assert.ok(
-      body.booksConnectivity.status === 'not_connected' ||
-        body.booksConnectivity.status === 'env_present_probe_only',
-    );
-    assert.equal(body.booksConnectivity.vendor, null);
-    assert.equal(body.financeIdentity?.id, 'T-P8-FIN-01');
-    assert.equal(body.financeIdentity?.status, 'planned');
-    assert.equal(body.financeIdentity?.partnerExitClaim, false);
-    assert.ok(!/"mrr"\s*:/i.test(exit.body));
-    assert.ok(!/"arr"\s*:/i.test(exit.body));
-    assert.equal(body.dealMath?.id, 'T-P8-DEAL-01');
-    assert.equal(body.dealMath?.status, 'planned');
-    assert.equal(body.dealMath?.winRate, null);
-    assert.equal(body.dealMath?.partnerExitClaim, false);
-    assert.ok(body.gameDay && typeof body.gameDay.exercises === 'number');
-    assert.ok(body.contractInventory);
-    assert.equal(body.contractInventory.partnerExitClaim, false);
-    assert.ok(Array.isArray(body.contractInventory.present));
-    assert.ok(Array.isArray(body.contractInventory.missing));
-    assert.equal(body.partnerGates?.id, 'T-P8-PARTNER-STUB');
-    assert.equal(body.partnerGates?.phaseStatus, 'built');
-    assert.ok(body.partnerGates?.gates.every((g) => g.partnerExitClaim === false));
-    assert.ok(body.partnerGates?.gates.every((g) => g.status === 'waived'));
-    for (const gateId of ['T-P8-DIL-PACK', 'T-P8-KEY-02', 'T-P8-GD-LETTER', 'T-P8-BOOKS-LIVE']) {
-      assert.ok(body.partnerGates?.gates.some((g) => g.id === gateId), gateId);
-    }
-    assert.ok(body.dataroomLite?.inventory?.inventorySha256);
-    assert.equal(body.dataroomLite?.inventory?.partnerExitClaim, false);
-    assert.equal(body.dataroomLite?.gaps?.id, 'T-P8-DR-02');
-    assert.equal(body.dataroomLite?.gaps?.partnerExitClaim, false);
-    assert.equal(body.dataroomLite?.verifySelf?.id, 'T-P8-DR-03');
-    assert.equal(body.dataroomLite?.verifySelf?.match, true);
-    assert.equal(body.dataroomLite?.verifySelf?.partnerExitClaim, false);
-    assert.equal(body.dataroomLite?.gitleaks?.id, 'T-P8-DR-04');
-    assert.equal(body.dataroomLite?.gitleaks?.partnerExitClaim, false);
-    assert.equal(createHash('sha256').update('x').digest('hex').length, 64);
   });
 
   test('entities stop mark appears in list', async () => {

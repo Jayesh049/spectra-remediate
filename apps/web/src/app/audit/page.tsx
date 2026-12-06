@@ -305,7 +305,7 @@ function AuditInner() {
                   Issuer: <span style={{ fontFamily: 'monospace' }}>{String(sso.oidc.issuer)}</span>
                 </p>
               ) : null}
-              {sso.note && !/partnerExitClaim|diligence/i.test(String(sso.note)) ? (
+              {sso.note && !/opsEvidenceFiled|follow-up evidence/i.test(String(sso.note)) ? (
                 <p className="muted" style={{ margin: 0 }}>{String(sso.note)}</p>
               ) : null}
               <p className="muted" style={{ margin: 0, fontSize: 13 }}>

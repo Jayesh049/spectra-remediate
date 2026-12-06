@@ -15,7 +15,7 @@ SPECTRA keeps real partner packs blank (`evals/*/partner-measurements.json`, git
 
 1. **Never** copy example files over `partner-measurements.json` and claim exit.
 2. Examples must keep any claim fields false / non-exit; scoring CLIs that read only `partner-measurements.json` stay incomplete.
-3. Do **not** set `partnerExitClaim: true` anywhere from these files.
+3. Do **not** set filed ops evidence anywhere from these files.
 4. Worksheet judgments remain partner-filled; do not invent blind/dual reviews into `out/worksheets/`.
 
 Training loop: read example → run harness against blank real file → confirm `exitClaim: false` / `MISSING.md`.

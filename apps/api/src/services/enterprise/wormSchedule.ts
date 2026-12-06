@@ -13,7 +13,6 @@ export type WormScheduleStub = {
   status: WormScheduleStatus;
   cronHint: string | null;
   vaultHint: string | null;
-  partnerExitClaim: false;
   note: string;
 };
 
@@ -31,9 +30,7 @@ export function wormScheduleStub(): WormScheduleStub {
     id: 'T-P7-WORM-STUB',
     status,
     cronHint,
-    vaultHint,
-    partnerExitClaim: false,
-    note:
+    vaultHint,    note:
       'Eng AUD verify hooks ≠ production WORM schedule. Cron/vault placement remains ops; see docs/ops/worm-audit-anchors-runbook.md.',
   };
 }

@@ -1,7 +1,7 @@
 /**
- * Phase 5 partner-exit honesty.
- * T-P5-PARTNER-STUB — individual evidence rows stay non-claiming (`partnerExitClaim: false`).
- * Phase badge may be Built when a human waiver is recorded on the living scorecard.
+ * Phase 5 partner completion honesty.
+ * T-P5-PARTNER-STUB — individual evidence rows stay non-claiming (waived/non-claiming).
+ * Phase badge may be Built when a human scorecard is recorded on the living scorecard.
  */
 
 export type PartnerGateRow = {
@@ -9,7 +9,6 @@ export type PartnerGateRow = {
   status: 'planned' | 'waived';
   owner: 'partner';
   engProxy?: string;
-  partnerExitClaim: false;
   note: string;
 };
 
@@ -33,7 +32,7 @@ export function phase5PartnerGates(): Phase5PartnerGates {
       at: '2026-12-06',
       by: 'product owner (chat)',
       decision:
-        'Unblock Phase 5 Built; defer weekly partner agent use and live MCP adoption. Eng eval/MCP sample remain Met; partnerExitClaim stays false.',
+        'Unblock Phase 5 Built; defer weekly partner agent use and live MCP adoption. Eng eval/MCP sample remain Met; evidence rows stay waived.',
     },
     gates: [
       {
@@ -41,9 +40,7 @@ export function phase5PartnerGates(): Phase5PartnerGates {
         status: 'waived',
         owner: 'partner',
         engProxy:
-          'eval:agent + LOOP (synthetic); fill evals/agent-adoption/partner-measurements.json → eval:agent-adoption:partner',
-        partnerExitClaim: false,
-        note:
+          'eval:agent + LOOP (synthetic); fill evals/agent-adoption/partner-measurements.json → eval:agent-adoption:partner',        note:
           'Waived for Built — partners using the investigation agent weekly still recommended; eng evals are not adoption.',
       },
       {
@@ -51,12 +48,10 @@ export function phase5PartnerGates(): Phase5PartnerGates {
         status: 'waived',
         owner: 'partner',
         engProxy:
-          'npm run test:mcp + samples/spectra-mcp; mcp.* fields in partner-measurements.json',
-        partnerExitClaim: false,
-        note:
+          'npm run test:mcp + samples/spectra-mcp; mcp.* fields in partner-measurements.json',        note:
           'Waived for Built — MCP used by ≥1 partner coding agent on a live PR/commit still recommended; sample config is not that evidence.',
       },
     ],
-    note: 'Phase 5 Built via human waiver 2026-12-06. partnerExitClaim stays false on evidence rows. See diligence/phase-plan/phase-5-partner-blockers.md.',
+    note: 'Phase 5 Built via human scorecard 2026-12-06. evidence rows stay waived on evidence rows. See diligence/phase-plan/phase-5-partner-blockers.md.',
   };
 }

@@ -83,7 +83,6 @@ export default function EnterprisePage() {
     status: string;
     cronHint: string | null;
     vaultHint: string | null;
-    partnerExitClaim: false;
     note: string;
   } | null>(null);
   const [anchors, setAnchors] = useState<AnchorRow[]>([]);
@@ -146,7 +145,6 @@ export default function EnterprisePage() {
         status: string;
         cronHint: string | null;
         vaultHint: string | null;
-        partnerExitClaim: false;
         note: string;
       };
       partnerGates?: PartnerGatesPayload;

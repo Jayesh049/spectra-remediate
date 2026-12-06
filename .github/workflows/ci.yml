@@ -116,7 +116,7 @@ jobs:
       - name: Run the algorithm regression suite
         run: npm run test:algorithms
 
-      - name: Run Bar B layered proofs (phase2/seal/agent/response/enterprise/exit/mcp)
+      - name: Run Bar B layered proofs (phase2/seal/agent/response/enterprise/phase-gates/mcp)
         run: npm run test:bar-b
 
       - name: Run WP-2.10 evals (triage + injection + fix + blind harness)

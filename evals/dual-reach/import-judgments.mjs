@@ -1,7 +1,7 @@
 /**
  * Merge filled worksheet judgment-template.json files into pairs.json.
  * Never invents labels — incomplete templates are skipped.
- * Does not invent partnerExitClaim; Phase 2 Built via waiver. Run `npm run eval:dual-reach` after import.
+ * Does not invent filed ops evidence; Phase 2 Built via scorecard. Run `npm run eval:dual-reach` after import.
  */
 import fs from 'node:fs';
 import path from 'node:path';

@@ -5,8 +5,7 @@ export type PartnerGateRow = {
   status: string;
   owner: string;
   engProxy?: string;
-  partnerExitClaim: false;
-  note: string;
+    note: string;
 };
 
 export type PartnerGatesPayload = {
@@ -17,7 +16,7 @@ export type PartnerGatesPayload = {
 };
 
 /**
- * Choice 1.A honesty: planned partner/ops exit gates with partnerExitClaim always false.
+ * Choice 1.A honesty: planned partner/ops completion gates with waived until evidence filed.
  * Hidden from the console UI — internal planning only.
  */
 export function PartnerGatesPanel(_props: {

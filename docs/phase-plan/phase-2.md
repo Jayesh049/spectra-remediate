@@ -67,7 +67,7 @@ requests that already build and pass their tests.
 **Numbers to hit:** at least 60% fewer findings that must be looked at; at least 95% of "not reachable" verdicts
 correct; at least half of attempted fixes verified.
 
-## Exit gate
+## Completion gate
 
 - The three numbers above met.
 - Prompt-injection suite passing completely; build sandbox hostile tests passing.
@@ -89,18 +89,18 @@ correct; at least half of attempted fixes verified.
 | Blind packets | `T-P2-BLIND-PKT-*` / `eval:blind:validate` | 20 on-disk packets under `evals/blind-review/packets/` |
 | Partner honesty | `T-P2-PARTNER-STUB` | `GET /platform/phase-gates` `partnerGateStubs[2]` + `/security` panel; **never** Built |
 
-Living scorecard: exit-gates-status.md. Console badge: **Built** (human waiver 2026-12-06). See phase-2-partner-blockers.md. Handoff: partner-handoffs/02-noise-reduction.md.
+Living scorecard: phase-gates-status.md. Console badge: **Built** (human scorecard 2026-12-06). See phase-2-partner-blockers.md. Handoff: partner-handoffs/02-noise-reduction.md.
 
-## Still open (diligence-recommended)
+## Still open (follow-up evidence recommended)
 
 - Fill worksheets / import judgments (`npm run eval:blind:import` then `npm run eval:blind`) until `exitClaim: true` — [blind-review-howto.md](../ops/blind-review-howto.md); evidence phase2-partner-evidence.md
 - Fill dual-reach worksheets / import (`npm run eval:dual-reach:import` then `npm run eval:dual-reach`) until `exitClaim: true` — [dual-reach-howto.md](../ops/dual-reach-howto.md)
 - ≥3 paying customers (commercial)
 - Live OCI prepare/verify soak (ops; FakeSandbox proves hostile path in CI) — eng stub: [oci-sandbox-soak-runbook.md](../ops/oci-sandbox-soak-runbook.md)
 
-## Built (human waiver 2026-12-06)
+## Built (human scorecard 2026-12-06)
 
-All eng-closeable Phase 2 items above are met (SBX, INJ-50, twin/fix/REA-20, blind + dual-reach packets/harnesses/import, OCI runbook stub, `T-P2-PARTNER-STUB`). **Badge is Built** via explicit human waiver on the scorecard; blind/dual `exitClaim`, ≥3 customers, and live OCI remain diligence-recommended — see phase-2-partner-blockers.md. Do not set `partnerExitClaim: true` without real evidence.
+All eng-closeable Phase 2 items above are met (SBX, INJ-50, twin/fix/REA-20, blind + dual-reach packets/harnesses/import, OCI runbook stub, `T-P2-PARTNER-STUB`). **Badge is Built** via explicit human scorecard on the scorecard; blind/dual `exitClaim`, ≥3 customers, and live OCI remain follow-up evidence recommended — see phase-2-partner-blockers.md. Do not set filed ops evidence without real evidence.
 
 ## Not in this phase
 

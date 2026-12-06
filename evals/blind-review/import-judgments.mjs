@@ -1,7 +1,7 @@
 /**
  * Merge filled worksheet judgment-template.json files into reviews.json.
  * Never invents judgments — incomplete templates are skipped.
- * Does not invent partnerExitClaim; Phase 2 Built via waiver. Run `npm run eval:blind` after import.
+ * Does not invent filed ops evidence; Phase 2 Built via scorecard. Run `npm run eval:blind` after import.
  */
 import fs from 'node:fs';
 import path from 'node:path';

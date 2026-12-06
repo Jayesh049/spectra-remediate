@@ -150,7 +150,7 @@ def main(argv: list[str] | None = None) -> int:
             "id": "T-P8-LIC-01…03",
             "pass": len(failures) == 0,
             "failures": failures,
-            "note": "Eng SPDX policy stub — counsel exceptions / release artefact sign-off remain diligence-recommended; partnerExitClaim stays false.",
+            "note": "Eng SPDX policy stub — counsel exceptions / release artefact sign-off remain diligence-recommended; ops evidence not filed.",
         }
         if args.json:
             print(json.dumps(payload, indent=2))
@@ -176,7 +176,7 @@ def main(argv: list[str] | None = None) -> int:
                 {
                     "id": "T-P8-LIC-env",
                     "exit": code,
-                    "note": "Env gate via check_env.py; counsel exceptions remain founder/legal.",
+                    "note": "Env gate via check_env.py; counsel exceptions remain legal review.",
                 },
                 indent=2,
             )

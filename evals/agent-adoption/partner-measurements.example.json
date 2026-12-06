@@ -2,7 +2,7 @@
   "id": "T-P5-ADOPT-partner",
   "meta": {
     "synthetic": true,
-    "partnerExitClaim": false,
+    "opsEvidenceFiled": false,
     "note": "DEMO ONLY — fake MCP/weekly adoption. Sample MCP config is not this evidence."
   },
   "title": "Partner MCP + weekly adoption (SYNTHETIC EXAMPLE)",

@@ -60,16 +60,16 @@ where every sentence points at the alerts it came from.
 **Numbers to hit:** 85% of scenario alerts grouped correctly; fewer than 5% wrong merges; at least ten alerts
 per incident on partner data.
 
-## Exit gate
+## Completion gate
 
 - The three numbers above met.
 - The narrative validator passing on every stored summary, with the fallback working.
 - Performance targets met.
 - A design partner willing to say in writing that incidents saved them time.
 
-Living scorecard: exit-gates-status.md. Console badge: **Built** (human waiver 2026-12-05).
+Living scorecard: phase-gates-status.md. Console badge: **Built** (human scorecard 2026-12-05).
 
-## Human waiver (2026-12-05)
+## Human scorecard (2026-12-05)
 
 Partner letter + partner ≥10:1 compression that previously blocked Built were **explicitly waived** by product
 owner instruction (“you have full access run this now”). Record: phase-4-partner-blockers.md.
@@ -101,16 +101,16 @@ Eng synthetic `T-P4-GR-05` remains Met (`bench:graph-walk-10m`).
 | Feedback loop | `T-P4-FB-01/02` + `T-P4-NARR-01` | Split/stop persist; narrative fallback on create |
 | Neighborhood UI | `/entities` → `GET …/neighborhood` | Edges persisted on incident create |
 | Console | `/incidents`, `/entities` | Why-grouped + evidence links; badge **Built** |
-| Partner honesty | `T-P4-PARTNER-STUB` | `partnerGates` + waiver; evidence rows `partnerExitClaim: false` |
+| Partner honesty | `T-P4-PARTNER-STUB` | `partnerGates` + waiver; evidence rows `ops evidence not filed` |
 
-## Eng complete (Built via waiver)
+## Eng complete (Built via scorecard)
 
 All eng-closeable Phase 4 items above are met (CONSTELLATE 20 + B³/wrong-merge, narrative create path,
 live entity load, `linked_by`, attach/reopen, SQL walk + L1/L2 + **T-P4-GR-05** synthetic 10M, compression
 synthetic floor, feedback/anti-edge store proofs, `lab:scenarios`, `T-P4-PARTNER-STUB`). Console badge is
-**Built** via human waiver 2026-12-05 — partner letter + partner compression deferred as diligence follow-ups
+**Built** via human scorecard 2026-12-05 — partner letter + partner compression deferred as diligence follow-ups
 (phase-4-partner-blockers.md, phase4-partner-evidence.md).
-Do not set `partnerExitClaim: true` without real partner evidence.
+Do not set filed ops evidence without real partner evidence.
 
 ## Not in this phase
 

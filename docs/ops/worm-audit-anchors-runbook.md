@@ -8,7 +8,7 @@
 - Live tip verify + mismatch refuse: `T-P0-AUD-06`, `T-P7-AUD-02` (`verifyAuditWithAnchor` invalid/mismatch/match).
 - Schema: `audit_anchors` uses `tip_id` / `tip_hash` / `external_uri` (0036 + 0053 rename align).
 - Append-only: `REVOKE UPDATE, DELETE` on `audit_anchors` from `aise_app`.
-- Console/API must not claim WORM durability until ops schedules writes (`wormSchedule.partnerExitClaim` always false).
+- Console/API must not claim WORM durability until ops schedules writes (`wormSchedule.opsEvidenceFiled` always false).
 - Optional eng env hints (not proof): `SPECTRA_WORM_CRON`, `SPECTRA_WORM_VAULT_URI`, `SPECTRA_WORM_OPS_PENDING=1`.
 
 ## Tip export contract (ops handoff)
@@ -51,12 +51,12 @@ Record the tip in SPECTRA (metadata only; not a substitute for Object Lock):
 
 Set `requireLatest: true` to refuse when `tipHash` ≠ live `latestAuditTipHash` (`code: tip_mismatch`, `T-P7-AUD-03`). Default remains shape-only so synthetic drills still work.
 
-## Ops schedule (diligence-recommended)
+## Ops schedule (follow-up evidence recommended)
 
 1. Choose WORM store (object lock / immutability vault) reachable from the control plane.
 2. Cron or worker: export tip hash + metadata on an agreed interval (use tip JSON above).
 3. Retention ≥ customer contract; verify with `audit:verify` / `verifyAuditWithAnchor` against stored tips.
-4. Document restore drill in founder DR evidence (Phase 7/8 diligence).
+4. Document restore drill in ops DR evidence (Phase 7/8 diligence).
 
 ## Evidence drop
 
@@ -64,4 +64,4 @@ Ops tip JSON + verify logs: `diligence/phase-7/worm-tips/`. Master template: pha
 
 ## Honesty
 
-Phase 7 is **Built** via waiver; eng verify alone must not set `partnerExitClaim: true`. Living scorecard: exit-gates-status.md.
+Phase 7 is **Built** via scorecard; eng verify alone must not set filed ops evidence. Living scorecard: phase-gates-status.md.

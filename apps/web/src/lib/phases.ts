@@ -14,7 +14,7 @@ export function phaseBadgeClass(status: string): string {
   return 'badge badge-warn';
 }
 
-/** Offline fallback when /platform/settings is unreachable — matches scorecard Built 0–8. */
+/** Offline fallback when /platform/settings is unreachable — matches scorecard Built 0–7. */
 export function defaultPhaseStatus(phaseId: number): PhaseApiStatus {
   if (phaseId >= 0 && phaseId <= 8) return 'built';
   return 'planned';

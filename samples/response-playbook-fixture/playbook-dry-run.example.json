@@ -1,7 +1,7 @@
 {
   "meta": {
     "synthetic": true,
-    "partnerExitClaim": false,
+    "opsEvidenceFiled": false,
     "note": "DEMO ONLY — example dry-run shaped payload. Do not treat as partner game-day witness."
   },
   "scenarioId": "synthetic-block-ip",

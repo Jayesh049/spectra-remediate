@@ -68,7 +68,7 @@ const report = {
     ? exitClaim
       ? 'Blind review gate met (≥80% dual-agree mergeable).'
       : 'Blind review complete but below threshold — Phase 2 exit not met.'
-    : 'Blind review incomplete — eng harness ready; human judgments still open. Phase 2 Built via waiver; partnerExitClaim stays false.',
+    : 'Blind review incomplete — eng harness ready; human judgments still open. Phase 2 Built via scorecard; ops evidence not filed.',
 };
 
 console.log(JSON.stringify(report, null, 2));

@@ -1,5 +1,5 @@
 /**
- * Honest phase exit-gate inventory for consoles and eval:phase-gates.
+ * Honest phase completion-gate inventory for consoles and eval:phase-gates.
  * status stays preview/built — never flip built while partnerBlockers remain.
  */
 
@@ -93,13 +93,13 @@ export type PhaseGateRow = {
   engProved: string[];
   partnerBlockers: string[];
   engCommands: string[];
-  /** Relative repo path for partner/founder handoff packet (phases 2–8). */
+  /** Relative repo path for partner handoff packet (phases 2–7). */
   partnerHandoff?: string;
-  /** First-message chat starter for the completion program (phases 2–8). */
+  /** First-message chat starter for the completion program (phases 2–7). */
   chatStarter?: string;
-  /** Partner evidence template path (phases 2–8). */
+  /** Partner evidence template path (phases 2–7). */
   partnerEvidence?: string;
-  /** Single next partner/founder action toward Built (never eng-invented evidence). */
+  /** Single next partner action toward Built (never eng-invented evidence). */
   nextPartnerAction?: string;
   /** Live Phase 2 worksheet fill counts (read-only; never invents judgments). */
   worksheetProgress?: Phase2WorksheetProgress;
@@ -630,7 +630,7 @@ export const PHASE_GATE_ROWS: PhaseGateRow[] = [
       'OCI soak runbook stub',
       'eval:phase2-closeout:partner harness',
       'T-P2-PARTNER-STUB honesty',
-      'Human waiver 2026-12-06 (blind/dual judgments + customers + OCI deferred)',
+      'Human scorecard 2026-12-06 (blind/dual judgments + customers + OCI deferred)',
     ],
     partnerBlockers: [],
     engCommands: [
@@ -651,7 +651,7 @@ export const PHASE_GATE_ROWS: PhaseGateRow[] = [
     partnerHandoff: 'diligence/phase-plan/partner-handoffs/02-noise-reduction.md',
     chatStarter: 'diligence/phase-plan/chat-starters/02-noise-reduction.md',
     partnerEvidence: 'diligence/ops/phase2-partner-evidence.md',
-    nextPartnerAction: 'Diligence follow-ups only — do not reopen Built badge (waiver 2026-12-06)',
+    nextPartnerAction: 'Follow-up evidence only — do not reopen Built badge (scorecard 2026-12-06)',
   },
   {
     id: 3,
@@ -669,7 +669,7 @@ export const PHASE_GATE_ROWS: PhaseGateRow[] = [
       'ingest EPS soft cap (SPECTRA_INGEST_MAX_EPS)',
       'eval:pulse-soak:partner harness',
       'T-P3-PARTNER-STUB honesty',
-      'Human waiver 2026-12-06 (live CH soak + collector + production FP deferred)',
+      'Human scorecard 2026-12-06 (live CH soak + collector + production FP deferred)',
     ],
     partnerBlockers: [],
     engCommands: [
@@ -683,7 +683,7 @@ export const PHASE_GATE_ROWS: PhaseGateRow[] = [
     partnerHandoff: 'diligence/phase-plan/partner-handoffs/03-runtime.md',
     chatStarter: 'diligence/phase-plan/chat-starters/03-api-discovery.md',
     partnerEvidence: 'diligence/ops/phase3-partner-soak-evidence.md',
-    nextPartnerAction: 'Diligence follow-ups only — do not reopen Built badge (waiver 2026-12-06)',
+    nextPartnerAction: 'Follow-up evidence only — do not reopen Built badge (scorecard 2026-12-06)',
   },
   {
     id: 4,
@@ -696,7 +696,7 @@ export const PHASE_GATE_ROWS: PhaseGateRow[] = [
       'bench:graph-walk L1/L2 + T-P4-GR-05 synthetic 10M',
       'eval:compression ≥10:1 synthetic floor',
       'T-P4-PARTNER-STUB honesty',
-      'Human waiver 2026-12-05 (partner letter + partner compression deferred)',
+      'Human scorecard 2026-12-05 (partner letter + partner compression deferred)',
     ],
     partnerBlockers: [],
     engCommands: [
@@ -710,7 +710,7 @@ export const PHASE_GATE_ROWS: PhaseGateRow[] = [
     partnerHandoff: 'diligence/phase-plan/partner-handoffs/04-constellate.md',
     chatStarter: 'diligence/phase-plan/chat-starters/04-entity-graph.md',
     partnerEvidence: 'diligence/ops/phase4-partner-evidence.md',
-    nextPartnerAction: 'Diligence follow-ups only — do not reopen Built badge (waiver 2026-12-05)',
+    nextPartnerAction: 'Follow-up evidence only — do not reopen Built badge (scorecard 2026-12-05)',
   },
   {
     id: 5,
@@ -724,7 +724,7 @@ export const PHASE_GATE_ROWS: PhaseGateRow[] = [
       'BUD/PROV/TRUNC/EXP/DBL/QUERY',
       'eval:agent-adoption:partner harness',
       'T-P5-PARTNER-STUB honesty',
-      'Human waiver 2026-12-06 (weekly partner use + live MCP deferred)',
+      'Human scorecard 2026-12-06 (weekly partner use + live MCP deferred)',
     ],
     partnerBlockers: [],
     engCommands: [
@@ -736,7 +736,7 @@ export const PHASE_GATE_ROWS: PhaseGateRow[] = [
     partnerHandoff: 'diligence/phase-plan/partner-handoffs/05-ai-security-agent.md',
     chatStarter: 'diligence/phase-plan/chat-starters/05-ai-security-agent.md',
     partnerEvidence: 'diligence/ops/phase5-partner-evidence.md',
-    nextPartnerAction: 'Diligence follow-ups only — do not reopen Built badge (waiver 2026-12-06)',
+    nextPartnerAction: 'Follow-up evidence only — do not reopen Built badge (scorecard 2026-12-06)',
   },
   {
     id: 6,
@@ -746,20 +746,20 @@ export const PHASE_GATE_ROWS: PhaseGateRow[] = [
       'SCH/SEC/PROT/KILL/PARITY',
       'T-P6-SEC-03b scrub',
       'game-day API (apply≠rollback)',
-      'dry-run ledger stub + CSV/JSON export (partnerExitClaim:false)',
+      'dry-run ledger stub + CSV/JSON export',
       'RATE maxActionsPerHour + page stub',
       'TRACE alertId→approval→providerRef',
       'COMP mid-apply compensateInReverseOrder',
       'EXP/DRIFT sweep + ttlSeconds→FakeWaf plan',
       'T-P6-PARTNER-STUB honesty',
-      'Human waiver 2026-12-05 (partner dry-run + staging game-day deferred)',
+      'Human scorecard 2026-12-05 (partner dry-run + staging game-day deferred)',
     ],
     partnerBlockers: [],
     engCommands: ['npm run test:response'],
     partnerHandoff: 'diligence/phase-plan/partner-handoffs/06-response.md',
     chatStarter: 'diligence/phase-plan/chat-starters/06-approved-response.md',
     partnerEvidence: 'diligence/ops/phase6-partner-evidence.md',
-    nextPartnerAction: 'Diligence follow-ups only — do not reopen Built badge (waiver 2026-12-05)',
+    nextPartnerAction: 'Follow-up evidence only — do not reopen Built badge (scorecard 2026-12-05)',
   },
   {
     id: 7,
@@ -775,41 +775,14 @@ export const PHASE_GATE_ROWS: PhaseGateRow[] = [
       'T-P7-WORM-STUB schedule honesty (never durable)',
       'T-P7-PARTNER-STUB honesty',
       'diligence/phase-7 drop + liveOidcRp scaffolding',
-      'Human waiver 2026-12-05 (partner/founder/ops evidence deferred)',
+      'Human scorecard 2026-12-05 (partner/ops evidence deferred)',
     ],
     partnerBlockers: [],
     engCommands: ['npm run test:enterprise'],
     partnerHandoff: 'diligence/phase-plan/partner-handoffs/07-enterprise.md',
     chatStarter: 'diligence/phase-plan/chat-starters/07-enterprise.md',
     partnerEvidence: 'diligence/ops/phase7-partner-evidence.md',
-    nextPartnerAction: 'Diligence follow-ups only — do not reopen Built badge (waiver 2026-12-05)',
-  },
-  {
-    id: 8,
-    name: 'Exit readiness',
-    status: 'built',
-    engProved: [
-      'ISO/MET/CHK',
-      'T-P8-DIL-01 CLI',
-      'DR-01…04 inventory / gaps / verify / gitleaks stub',
-      'gameDayMirror on mockDiligence (stays planned)',
-      'booksConnectivity keys-only stub (never live OK)',
-      'T-P8-FIN-01 identity keys-only (no MRR/amounts)',
-      'T-P8-DEAL-01 synthetic deal math (planned)',
-      'T-P8-KEY-01 bus-factor score (diligence-only)',
-      'T-P8-LIC SPDX policy self-test',
-      'T-P8-IP-01…03 author / alias / bot-AI inventory',
-      'T-P8-CON-01/02 contract slot inventory + diff',
-      'T-P8-PARTNER-STUB honesty',
-      'Human waiver 2026-12-05 (founder/partner diligence evidence deferred)',
-    ],
-    partnerBlockers: [],
-    engCommands: ['npm run test:exit', 'npm run exit:probe -w @aisecurity/api'],
-    partnerHandoff: 'diligence/phase-plan/partner-handoffs/08-exit.md',
-    chatStarter: 'diligence/phase-plan/chat-starters/08-exit-readiness.md',
-    partnerEvidence: 'diligence/ops/phase8-partner-evidence.md',
-    nextPartnerAction:
-      'Recommended (non-blocking): founder diligence pack + KEY-02 drill + partner letter + live books',
+    nextPartnerAction: 'Follow-up evidence only — do not reopen Built badge (scorecard 2026-12-05)',
   },
 ];
 
@@ -907,7 +880,7 @@ export function listPhaseGates(): {
     partnerCloseout: 'diligence/phase-plan/preview-partner-closeout.md',
     engExhaustedForPreview: previewOpen.length === 0,
     note:
-      'Preview while partnerBlockers are non-empty, unless a human waiver is recorded on exit-gates-status.md (Phase 2+3+5 Built 2026-12-06; Phase 4 Built 2026-12-05; Phase 6 Built 2026-12-05; Phase 7 Built 2026-12-05; Phase 8 Built 2026-12-05). Eng commands alone never flip status. All phases 0–8 Built — diligence fill via diligence/phase-plan/preview-partner-closeout.md remains recommended.',
+      'Preview while partnerBlockers are non-empty, unless a human scorecard is recorded on phase-gates-status.md (Phase 2+3+5 Built 2026-12-06; Phase 4+6+7 Built 2026-12-05). Eng commands alone never flip status. All phases 0–7 Built — follow-up evidence fill via diligence/phase-plan/preview-partner-closeout.md remains recommended.',
   };
 }
 

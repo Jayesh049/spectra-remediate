@@ -74,7 +74,7 @@ const report = {
         ? 'npm run eval:blind:import && npm run eval:blind'
         : 'Fill judgment-template.json in evals/blind-review/out/worksheets/slot-*/',
   exitClaim: false,
-  note: 'Progress only — does not invent judgments; Phase 2 Built via waiver; partnerExitClaim stays false.',
+  note: 'Progress only — does not invent judgments; Phase 2 Built via scorecard; ops evidence not filed.',
 };
 
 if (!missingWorksheets) {

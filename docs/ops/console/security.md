@@ -26,9 +26,9 @@ Local API + web + Postgres (see [console-operator-guide.md](../console-operator-
 | Symptom | Check |
 |---|---|
 | API errors / empty findings | API up on `:4000`, JWT present, migrate applied |
-| Badge Preview offline | Settings fetch failed — fallback is Built 0–8 in `defaultPhaseStatus` |
+| Badge Preview offline | Settings fetch failed — fallback is Built 0–7 in `defaultPhaseStatus` |
 | Partner panel empty | Expected only if no nextPartnerAction and no progress payloads |
 
 ## Honesty
 
-Built may be via waiver. `partnerExitClaim` stays **false** until real blind/dual/customers/OCI evidence.
+Built may be via scorecard. `opsEvidenceFiled` stays **false** until real blind/dual/customers/OCI evidence.

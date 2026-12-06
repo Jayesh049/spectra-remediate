@@ -97,7 +97,7 @@ describe('T-P2-LLM gateway factory', () => {
 
   test('T-P2-LLM-08 GateCallRecord carries costMicros + retainUntil for zero-retention accounting', () => {
     const record: GateCallRecord = {
-      id: '00000000-0000-4000-8000-000000000001',
+      id: '00000000-0000-4000-7000-000000000001',
       kind: 'triage',
       provider: 'null',
       model: 'x',

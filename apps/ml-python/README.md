@@ -60,7 +60,7 @@ npm run dev:ml
 # POST /v1/train with synthetic labels → tenant-*.joblib under the ML data dir
 ```
 
-Full notes: [docs/ops/ml-train-smoke.md](../../docs/ops/ml-train-smoke.md). Training does **not** flip badges or `partnerExitClaim`.
+Full notes: [docs/ops/ml-train-smoke.md](../../docs/ops/ml-train-smoke.md). Training does **not** flip badges or `opsEvidenceFiled`.
 
 ## The LLM gate (`spectra_analysis/gate`, P1, 13 October 2026)
 

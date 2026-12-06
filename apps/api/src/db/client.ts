@@ -25,8 +25,6 @@ export {
   closePools,
   getAppPool,
   getAdminPool,
-  getFinancePool,
-  withFinanceClient,
   pgSettings,
 } from './pg';
 

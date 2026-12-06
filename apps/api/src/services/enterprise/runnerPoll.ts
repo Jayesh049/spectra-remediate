@@ -52,7 +52,7 @@ export function buildPollEnvelope(): RunnerPollEnvelope {
     honesty: {
       findingsOnly: true,
       executionRefused: true,
-      note: 'Empty queue is intentional eng stub — not a live hybrid dispatch. Phase 7 Built via waiver; partner soak / Ed25519 job JWT remain diligence-recommended.',
+      note: 'Empty queue is intentional eng stub — not a live hybrid dispatch. Phase 7 Built via scorecard; partner soak / Ed25519 job JWT remain follow-up evidence recommended.',
     },
   };
 }

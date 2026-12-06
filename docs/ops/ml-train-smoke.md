@@ -18,4 +18,4 @@ npm run bench:analysis
 
 Acceptance requires golden/fidelity/determinism/hard_failures green. Throughput vs `apps/ml-python/bench/baseline.json` may **FAIL** on a loaded host (20% regression tolerance) — treat as machine variance, not a phase badge flip. Do **not** rewrite baselines without a dedicated perf decision.
 
-Honesty: training / bench locally does not flip any phase badge or `partnerExitClaim`.
+Honesty: training / bench locally does not flip any phase badge or `opsEvidenceFiled`.

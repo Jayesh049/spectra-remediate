@@ -31,4 +31,4 @@ Rebuilds `samples/zips/*.zip` for upload/scan tests (zips may be gitignored).
 5. For agentic issues: open `vulnerable-ai-agent/` as a project folder and scan (see its README issue table).
 6. Fixtures: paste/import edgemap OpenAPI on `/edgemap`, alert pack on `/incidents`, playbook shape on `/response`.
 
-Peer pattern: Snyk/Semgrep “demo vulnerable apps” — local teaching corpora, not production evidence. Never treat sample scans as `partnerExitClaim`.
+Peer pattern: Snyk/Semgrep “demo vulnerable apps” — local teaching corpora, not production evidence. Never treat sample scans as filed ops evidence.

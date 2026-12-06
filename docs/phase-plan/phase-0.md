@@ -74,7 +74,7 @@ licence inventory.
 
 **By hand:** sign in as each demo tenant in two browsers and try to open the other one's findings by identifier.
 
-## Exit gate
+## Completion gate
 
 - Isolation tests green in CI, and proven to fail when the protection is removed.
 - Audit tests green, with the verifier scheduled to run daily.

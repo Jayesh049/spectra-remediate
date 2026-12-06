@@ -80,7 +80,7 @@ export function usePhaseStatus(phaseId: number, endpointStatus?: string | null):
   return status;
 }
 
-/** Partner/founder blockers for tooltip honesty (Preview blockers or Built diligence). */
+/** Partner/ops blockers for tooltip honesty (Preview blockers or Built follow-up evidence). */
 export function usePhasePartnerBlockers(phaseId: number): string[] {
   const [blockers, setBlockers] = useState<string[]>([]);
 

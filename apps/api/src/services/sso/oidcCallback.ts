@@ -31,7 +31,7 @@ export type SsoCallbackResult = {
   name: string;
   role: Role;
   sid: string;
-  /** mock | live | live-fixture — never implies partnerExitClaim / Built. */
+  /** mock | live | live-fixture — never implies opsEvidenceFiled / Built. */
   authMode: 'mock-oidc' | 'live-oidc' | 'live-oidc-fixture';
 };
 

@@ -67,7 +67,6 @@ const NAV: Array<{
       { href: '/audit', label: 'Audit', phaseId: 0 },
       { href: '/shield', label: 'Shield', phaseId: 3 },
       { href: '/enterprise', label: 'Enterprise', phaseId: 7 },
-      { href: '/exit', label: 'Exit', phaseId: 8 },
       { href: '/settings', label: 'Settings', phaseId: 2 },
     ],
   },

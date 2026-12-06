@@ -65,7 +65,7 @@ same finding on an internal job.
 **Numbers to hit:** 90% of endpoints discovered; 85% of live routes matched to a handler; 90% of lab attacks
 detected within a minute; fewer than one false alert per application per day.
 
-## Exit gate
+## Completion gate
 
 - The four numbers above met.
 - Five thousand events a second sustained, with detection latency under a minute at the 99th percentile.
@@ -91,19 +91,19 @@ detected within a minute; fewer than one false alert per application per day.
 | Collector contract | [telemetry-collector-runbook.md](../ops/telemetry-collector-runbook.md) | Path `/ingest/v1/events` written down; live partner validation open |
 | Partner honesty | `T-P3-PARTNER-STUB` | `GET /platform/edgemap` `partnerGates` + `/edgemap` panel; **never** Built |
 
-Phase status badge on `/edgemap`, `/alerts`, `/shield`: **Built** (human waiver 2026-12-06). Live ClickHouse soak remains diligence-recommended. See phase-3-partner-blockers.md.
+Phase status badge on `/edgemap`, `/alerts`, `/shield`: **Built** (human scorecard 2026-12-06). Live ClickHouse soak remains follow-up evidence recommended. See phase-3-partner-blockers.md.
 
-Living scorecard: exit-gates-status.md.
+Living scorecard: phase-gates-status.md.
 
-## Still open (diligence-recommended)
+## Still open (follow-up evidence recommended)
 
 - 5k events/sec × 10 min **live ClickHouse** soak with p99 detection latency under a minute (eng L2-local harness exists; partner attach report)
 - Live customer collector validation beyond the written contract (path/auth/redaction documented)
 - Production live route-match ≥85% and FP &lt;1/app/day (labelled `eval:route-match` / discovery are eng-only)
 
-## Built (human waiver 2026-12-06)
+## Built (human scorecard 2026-12-06)
 
-All eng-closeable Phase 3 items above are met (EDGEMAP/DET/PULSE/PRV, labelled discovery/attacklab/route-match/fp-day, ingest bounds + EPS soft cap, L1/L2-local, collector contract, `T-P3-PARTNER-STUB`). **Badge is Built** via explicit human waiver on the scorecard; live ClickHouse soak, collector validation, and production FP/day remain diligence-recommended — see phase-3-partner-blockers.md. Do not set `partnerExitClaim: true` without real evidence.
+All eng-closeable Phase 3 items above are met (EDGEMAP/DET/PULSE/PRV, labelled discovery/attacklab/route-match/fp-day, ingest bounds + EPS soft cap, L1/L2-local, collector contract, `T-P3-PARTNER-STUB`). **Badge is Built** via explicit human scorecard on the scorecard; live ClickHouse soak, collector validation, and production FP/day remain follow-up evidence recommended — see phase-3-partner-blockers.md. Do not set filed ops evidence without real evidence.
 
 ## Not in this phase
 

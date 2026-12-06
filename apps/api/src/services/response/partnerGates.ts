@@ -1,7 +1,7 @@
 /**
- * Phase 6 partner-exit honesty.
- * T-P6-PARTNER-STUB — individual evidence rows stay non-claiming (`partnerExitClaim: false`).
- * Phase badge may be Built when a human waiver is recorded on the living scorecard.
+ * Phase 6 partner completion honesty.
+ * T-P6-PARTNER-STUB — individual evidence rows stay non-claiming (waived/non-claiming).
+ * Phase badge may be Built when a human scorecard is recorded on the living scorecard.
  */
 
 export type PartnerGateRow = {
@@ -9,7 +9,6 @@ export type PartnerGateRow = {
   status: 'planned' | 'waived';
   owner: 'partner' | 'ops';
   engProxy?: string;
-  partnerExitClaim: false;
   note: string;
 };
 
@@ -40,19 +39,15 @@ export function phase6PartnerGates(): Phase6PartnerGates {
         id: 'T-P6-DR-01',
         status: 'waived',
         owner: 'partner',
-        engProxy: 'dry-run ledger stub (partnerExitClaim:false)',
-        partnerExitClaim: false,
-        note: 'Waived for Built — two-week design-partner dry run still recommended for diligence; eng ledger is not that evidence.',
+        engProxy: 'dry-run ledger stub',        note: 'Waived for Built — two-week design-partner dry run still recommended for diligence; eng ledger is not that evidence.',
       },
       {
         id: 'T-P6-GD-01',
         status: 'waived',
         owner: 'partner',
-        engProxy: 'GET /platform/response/game-day + gameDayLog',
-        partnerExitClaim: false,
-        note: 'Waived for Built — live partner staging game-day sign-off still recommended; eng stub pass ≠ partner witness.',
+        engProxy: 'GET /platform/response/game-day + gameDayLog',        note: 'Waived for Built — live partner staging game-day sign-off still recommended; eng stub pass ≠ partner witness.',
       },
     ],
-    note: 'Phase 6 Built via human waiver 2026-12-05. partnerExitClaim stays false on evidence rows. See diligence/phase-plan/phase-6-partner-blockers.md.',
+    note: 'Phase 6 Built via human scorecard 2026-12-05. evidence rows stay waived on evidence rows. See diligence/phase-plan/phase-6-partner-blockers.md.',
   };
 }

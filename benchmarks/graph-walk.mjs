@@ -156,7 +156,7 @@ function run10mStub() {
     status: 'planned',
     measured: false,
     exitClaim: false,
-    partnerExitClaim: false,
+    opsEvidenceFiled: false,
     engProxy: 'npm run bench:graph-walk -- --scale=10m',
     note: 'Stub only — use npm run bench:graph-walk-10m (or --scale=10m) for measured T-P4-GR-05.',
   };

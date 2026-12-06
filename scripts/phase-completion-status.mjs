@@ -77,10 +77,9 @@ const evidence = {
   5: 'diligence/ops/phase5-partner-evidence.md',
   6: 'diligence/ops/phase6-partner-evidence.md',
   7: 'diligence/ops/phase7-partner-evidence.md',
-  8: 'diligence/ops/phase8-partner-evidence.md',
 };
 
-const chatStarters = [2, 3, 4, 5, 6, 7, 8].map((n) => {
+const chatStarters = [2, 3, 4, 5, 6, 7].map((n) => {
   const rel = g(n).chatStarter;
   return { phase: n, path: rel, exists: rel ? fs.existsSync(path.join(root, rel)) : false };
 });
@@ -96,14 +95,14 @@ const report = {
   badges: {
     preview: gates.previewOpen,
     built: gates.built,
-    note: 'Phases 0–8 Built (2/3/5 waiver 2026-12-06; 4+6–8 waiver 2026-12-05); evidence rows stay non-claiming. Sourced from phaseGates.ts.',
+    note: 'Phases 0–7 Built (2/3/5 waiver 2026-12-06; 4+6+7 waiver 2026-12-05); evidence rows stay non-claiming. Sourced from phaseGates.ts.',
   },
   exitClaim: false,
-  note: 'All phases Built via eng Met + human waiver where noted. Diligence fill still recommended; partnerExitClaim stays false.',
+  note: 'All phases Built via eng Met + human waiver where noted. Diligence fill still recommended; waived gates stay non-claiming.',
   gatesNote: gates.note,
   phase2: {
     badge: g(2).status === 'built' ? 'built (human waiver 2026-12-06)' : g(2).status,
-    note: 'Evidence rows remain recommended; partnerExitClaim stays false.',
+    note: 'Evidence rows remain recommended; waived gates stay non-claiming.',
     blind: {
       ...blindSlots,
       exitClaim: blindRun.exitClaim,
@@ -147,7 +146,7 @@ const report = {
   },
   phase3: {
     badge: g(3).status === 'built' ? 'built (human waiver 2026-12-06)' : g(3).status,
-    note: 'Evidence rows remain recommended; partnerExitClaim stays false.',
+    note: 'Evidence rows remain recommended; waived gates stay non-claiming.',
     soakPartner: {
       exitClaim: pulseSoakPartner.exitClaim,
       complete: pulseSoakPartner.parsed?.complete === true,
@@ -186,7 +185,7 @@ const report = {
   },
   phase5: {
     badge: g(5).status === 'built' ? 'built (human waiver 2026-12-06)' : g(5).status,
-    note: 'Evidence rows remain recommended; partnerExitClaim stays false.',
+    note: 'Evidence rows remain recommended; waived gates stay non-claiming.',
     adoptionPartner: {
       exitClaim: agentAdoptionPartner.exitClaim,
       complete: agentAdoptionPartner.parsed?.complete === true,
@@ -208,7 +207,7 @@ const report = {
   phase6: {
     badge: g(6).status === 'built' ? 'built (human waiver 2026-12-05)' : g(6).status,
     evidence: evidence[6],
-    note: 'Evidence rows remain recommended; partnerExitClaim stays false.',
+    note: 'Evidence rows remain recommended; waived gates stay non-claiming.',
     handoff: g(6).partnerHandoff,
     chatStarter: g(6).chatStarter,
     partnerEvidence: g(6).partnerEvidence ?? evidence[6],
@@ -217,28 +216,18 @@ const report = {
   phase7: {
     badge: g(7).status === 'built' ? 'built (human waiver 2026-12-05)' : g(7).status,
     evidence: evidence[7],
-    note: 'Evidence rows remain recommended; partnerExitClaim stays false.',
+    note: 'Evidence rows remain recommended; waived gates stay non-claiming.',
     handoff: g(7).partnerHandoff,
     chatStarter: g(7).chatStarter,
     partnerEvidence: g(7).partnerEvidence ?? evidence[7],
     nextAction: g(7).nextPartnerAction,
-  },
-  phase8: {
-    badge: g(8).status === 'built' ? 'built (human waiver 2026-12-05)' : g(8).status,
-    evidence: evidence[8],
-    note: g(8).status === 'built' ? 'Evidence rows remain recommended; partnerExitClaim stays false.' : undefined,
-    open: g(8).partnerBlockers,
-    handoff: g(8).partnerHandoff,
-    chatStarter: g(8).chatStarter,
-    partnerEvidence: g(8).partnerEvidence ?? evidence[8],
-    nextAction: g(8).nextPartnerAction,
   },
   partnerEvidencePresent: Object.fromEntries(
     Object.entries(evidence).map(([k, rel]) => [k, fs.existsSync(path.join(root, rel))]),
   ),
   chatStarters,
   partnerBlockers: Object.fromEntries(
-    [2, 3, 4, 5, 6, 7, 8].map((id) => {
+    [2, 3, 4, 5, 6, 7].map((id) => {
       const waived = {
         2: ['waived for Built — blind/dual judgments + customers + OCI still recommended'],
         3: ['waived for Built — live CH soak / collector / production FP still recommended'],
@@ -246,7 +235,6 @@ const report = {
         5: ['waived for Built — weekly partner use / live MCP still recommended'],
         6: ['waived for Built — partner dry-run/game-day still recommended'],
         7: ['waived for Built — soak/letters/WORM still recommended'],
-        8: ['waived for Built — diligence/KEY-02/letter/books still recommended'],
       };
       if (!(g(id).partnerBlockers?.length) && waived[id]) return [id, waived[id]];
       return [id, g(id).partnerBlockers ?? []];
@@ -257,7 +245,7 @@ const report = {
   partnerCloseout: 'diligence/phase-plan/preview-partner-closeout.md',
   engExhaustedForPreview: true,
   noteEng:
-    'Phases 0–8 Built (2/3/5 waiver 2026-12-06; 4+6–8 waiver 2026-12-05). Diligence worksheets/soak/adoption still recommended — do not invent partnerExitClaim.',
+    'Phases 0–7 Built (2/3/5 waiver 2026-12-06; 4+6+7 waiver 2026-12-05). Diligence worksheets/soak/adoption still recommended — do not invent evidence.',
 };
 
 console.log(JSON.stringify(report, null, 2));

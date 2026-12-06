@@ -1,6 +1,6 @@
 # OTLP collector privacy checklist (Phase 3)
 
-Eng stub runbook. Phase 3 is **Built** via waiver; live collector / CH soak remain diligence-recommended (do not invent `partnerExitClaim: true`).
+Eng stub runbook. Phase 3 is **Built** via scorecard; live collector / CH soak remain follow-up evidence recommended (do not invent filed ops evidence).
 
 ## Before sending traffic to `/ingest/v1/events`
 
@@ -15,8 +15,8 @@ Eng stub runbook. Phase 3 is **Built** via waiver; live collector / CH soak rema
 - `npm run test -w @aisecurity/api -- test/traffic-ingest.test.ts` (T-P3-PRV-01)
 - `npm run lab:attack` (AttackLab detector gold + L1 pulse-load)
 - `npm run bench:pulse-load` (synthetic L1 only; optional `PULSE_LOAD_LEVEL=L2` for eng local soak)
-- Partner path: live 5k eps × 10 min remains diligence-recommended
+- Partner path: live 5k eps × 10 min remains follow-up evidence recommended
 
 ## AttackLab
 
-Labelled fixtures live under `labs/AttackLab/` (per-ruleId `detectEvents` gold). Full orchestration + partner soak remain diligence-open.
+Labelled fixtures live under `labs/AttackLab/` (per-ruleId `detectEvents` gold). Full orchestration + partner soak remain follow-up evidence-open.

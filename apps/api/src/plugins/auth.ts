@@ -245,9 +245,7 @@ export async function registerAuth(app: FastifyInstance) {
       liveRpConfigured: liveRpConfigured(),
       liveRp,
       liveRpStub: liveRp && liveRpStubMode(),
-      mockOidc,
-      partnerExitClaim: false as const,
-      samlReady: false,
+      mockOidc,      samlReady: false,
       oidc: envPresent
         ? {
             issuer: process.env.OIDC_ISSUER,
@@ -259,7 +257,7 @@ export async function registerAuth(app: FastifyInstance) {
       note: liveRp
         ? liveRpStubMode()
           ? 'Live RP stub URL builder on (SPECTRA_OIDC_LIVE_RP_STUB=1) — eng stub only, not a production soak.'
-          : 'Live OIDC RP authorize path enabled (SPECTRA_OIDC_LIVE_RP=1). Phase 7 Built via waiver.'
+          : 'Live OIDC RP authorize path enabled (SPECTRA_OIDC_LIVE_RP=1). Phase 7 Built via scorecard.'
         : envPresent
           ? 'OIDC_* env present, but live RP off until SPECTRA_OIDC_LIVE_RP=1 — still mock / out of eng.'
           : 'Mock OIDC: Sign in with SSO on /login (POST /auth/sso/mock-complete) or start+callback. Set OIDC_* + SPECTRA_OIDC_LIVE_RP=1 for live RP.',
@@ -285,18 +283,14 @@ export async function registerAuth(app: FastifyInstance) {
           redirectUri: started.redirectUri,
           mock: false,
           live: true,
-          stub: started.stub,
-          partnerExitClaim: false as const,
-          hint: started.stub
+          stub: started.stub,          hint: started.stub
             ? 'Live RP stub authorize URL (no IdP discovery). Eng stub only.'
             : 'Complete login at the IdP, then POST /auth/sso/callback with code/idToken + state + nonce.',
         };
       } catch (err) {
         return reply.code(503).send({
           error: err instanceof Error ? err.message : 'live_rp_failed',
-          code: 'live_rp_unreachable',
-          partnerExitClaim: false,
-        });
+          code: 'live_rp_unreachable',        });
       }
     }
 
@@ -309,9 +303,7 @@ export async function registerAuth(app: FastifyInstance) {
       authorizeUrl: started.authorizeUrl,
       redirectUri: started.redirectUri,
       mock: true,
-      live: false,
-      partnerExitClaim: false as const,
-      hint: 'For local tests: issue a mock id_token (services/sso/mockOidc) then POST /auth/sso/callback with { idToken, state, nonce }.',
+      live: false,      hint: 'For local tests: issue a mock id_token (services/sso/mockOidc) then POST /auth/sso/callback with { idToken, state, nonce }.',
     };
   });
 
@@ -324,9 +316,7 @@ export async function registerAuth(app: FastifyInstance) {
     if (await resolveLiveRpFlag()) {
       return reply.code(409).send({
         error: 'Live RP is enabled — use /auth/sso/start and the IdP, not mock-complete',
-        code: 'live_rp_required',
-        partnerExitClaim: false,
-      });
+        code: 'live_rp_required',      });
     }
     const body = (req.body ?? {}) as { email?: string };
     const email = String(body.email ?? '')
@@ -359,9 +349,7 @@ export async function registerAuth(app: FastifyInstance) {
         token,
         user: payload,
         authMode: 'mock-oidc',
-        mock: true,
-        partnerExitClaim: false as const,
-      };
+        mock: true,      };
     } catch (err) {
       if (err instanceof SsoCallbackError) {
         return reply.code(err.statusCode).send({ error: err.message, code: err.code });
@@ -393,9 +381,7 @@ export async function registerAuth(app: FastifyInstance) {
       return {
         token,
         user: payload,
-        authMode: user.authMode,
-        partnerExitClaim: false as const,
-      };
+        authMode: user.authMode,      };
     } catch (err) {
       if (err instanceof SsoCallbackError) {
         return reply.code(err.statusCode).send({ error: err.message, code: err.code });

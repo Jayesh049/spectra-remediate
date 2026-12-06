@@ -1,11 +1,11 @@
 # SPECTRA phase plan
 
-This folder turns the nine AI Security Engineer documents into a plan we can build from, one page per phase,
+This folder turns the eight AI Security Engineer documents into a plan we can build from, one page per phase,
 in plain words. The source documents and the tested starter kit live outside this repository:
 
 ```
 AI_Security_Engineer_Phase_Docs/
-  docs/          the nine documents (Phase 0 to Phase 8) and the overview
+  docs/          the eight documents (Phase 0 to Phase 7) and the overview
   starter-kit/   the code marked "tested" in the documents, with 192 passing tests
 ```
 
@@ -34,12 +34,11 @@ Operator consoles: [ops/console-operator-guide.md](../ops/console-operator-guide
 | 0 | Foundations | One customer can never see another one, every change is recorded, and scan quality is measured | [phase-0.md](phase-0.md) — **built** (AUD-01…06 tip-anchor) |
 | 1 | MVP scanner | It found real issues in our repository, and comments only on new ones in pull requests | [phase-1.md](phase-1.md) — **built** |
 | 2 | Noise reduction and verified fixes | We look at ten things instead of four hundred, and half arrive as a fix we can merge | [phase-2.md](phase-2.md) — **built** |
-| 3 | API discovery and runtime signals | We know which endpoints exist, which are exposed, and which are being hit | [phase-3.md](phase-3.md) — **built** (waiver 2026-12-06; EDGEMAP + DET + PRV-01 + PULSE + AttackLab + eval:discovery + L1/L2-local + collector contract; live soak diligence) |
+| 3 | API discovery and runtime signals | We know which endpoints exist, which are exposed, and which are being hit | [phase-3.md](phase-3.md) — **built** (scorecard 2026-12-06; EDGEMAP + DET + PRV-01 + PULSE + AttackLab + eval:discovery + L1/L2-local + collector contract; live soak diligence) |
 | 4 | Entity graph and correlation | Five hundred alerts became five incidents we can read in a minute | [phase-4.md](phase-4.md) — **built** |
-| 5 | AI security agent | It does the first hour of an investigation, and our coding agents check with it before committing | [phase-5.md](phase-5.md) — **built** (waiver 2026-12-06; eng Met; weekly/MCP adoption diligence) |
-| 6 | Approved response | Containment takes one click, expires on its own and is fully recorded | [phase-6.md](phase-6.md) — **built** (human waiver 2026-12-05; partner dry-run + staging game-day diligence recommended) |
-| 7 | Enterprise | SSO, SCIM, sessions, residency, hybrid runners | [phase-7.md](phase-7.md) — **built** (human waiver 2026-12-05; founderGates stay planned; soak/letters/WORM diligence recommended) |
-| 8 | Exit readiness | Metrics/legal isolation a buyer can re-prove | [phase-8.md](phase-8.md) — **built** (human waiver 2026-12-05; diligence follow-ups non-blocking) |
+| 5 | AI security agent | It does the first hour of an investigation, and our coding agents check with it before committing | [phase-5.md](phase-5.md) — **built** (scorecard 2026-12-06; eng Met; weekly/MCP adoption diligence) |
+| 6 | Approved response | Containment takes one click, expires on its own and is fully recorded | [phase-6.md](phase-6.md) — **built** (human scorecard 2026-12-05; partner dry-run + staging game-day follow-up evidence recommended) |
+| 7 | Enterprise | SSO, SCIM, sessions, residency, hybrid runners | [phase-7.md](phase-7.md) — **built** (human scorecard 2026-12-05; readinessGates stay planned; soak/letters/WORM follow-up evidence recommended) |
 
 ## How we work
 

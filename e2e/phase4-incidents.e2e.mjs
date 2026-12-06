@@ -80,7 +80,7 @@ describe('Phase 4: incidents graph', { skip: !enabled, concurrency: false }, () 
     const list = await app.inject({ method: 'GET', url: '/platform/incidents', headers: auth });
     assert.equal(list.statusCode, 200, list.body);
     assert.equal(list.json().phaseStatus, 'built');
-    assert.ok(list.json().partnerGates?.gates?.every((g) => g.partnerExitClaim === false));
+    assert.ok(list.json().partnerGates?.gates?.every((g) => g.status === 'waived'));
 
     // Omit narrative so CONSTELLATE / evidence-checked fallback authors it.
     const create = await app.inject({

@@ -50,8 +50,7 @@ describe('Phase 5: agent + ToolRegistry + SEAL park', { skip: !enabled, concurre
     assert.ok((tools.json().tools ?? []).some((t) => t.name === 'block_ip' && t.tier === 'ACT'));
     assert.equal(tools.json().phaseStatus, 'built');
     assert.ok(
-      tools.json().partnerGates?.partnerExitClaim === false ||
-        (tools.json().partnerGates?.gates ?? []).every((g) => g.partnerExitClaim === false),
+      (tools.json().partnerGates?.gates ?? []).every((g) => g.status === 'waived'),
     );
 
     const limits = tools.json().limits;
@@ -134,7 +133,7 @@ describe('Phase 5: agent + ToolRegistry + SEAL park', { skip: !enabled, concurre
           { toolName: 'list_findings', args: { limit: 3 } },
           {
             toolName: 'finish_investigation',
-            args: { narrative: 'e2e scripted investigate (Built honesty; partnerExitClaim false).' },
+            args: { narrative: 'e2e scripted investigate (Built honesty; ops evidence not filed).' },
           },
         ],
       },
