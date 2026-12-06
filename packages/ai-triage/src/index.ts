@@ -1,5 +1,5 @@
 import type { AiConfig, AiProvider } from '@aisecurity/ai-core';
-import { createAiProvider, loadAiConfig } from '@aisecurity/ai-core';
+import { createInnerAiProvider, loadAiConfig } from '@aisecurity/ai-core';
 import { explainSecurityChanges } from './explain';
 import { heuristicTriage } from './heuristicTriage';
 import { llmTriage } from './llmTriage';
@@ -43,7 +43,8 @@ export async function triageFindings(candidates: TriageCandidate[], opts?: AiCal
     if (py) return py;
   }
 
-  const provider = opts?.provider ?? createAiProvider(config);
+  // Prefer caller-supplied provider (AiGateway from gatedAi). Fallback is inner-only, not a public bypass.
+  const provider = opts?.provider ?? createInnerAiProvider(config);
   if (config.triageEnabled && provider.kind !== 'null') {
     return llmTriage(candidates, provider, {
       model: config.model,
@@ -57,6 +58,6 @@ export async function triageFindings(candidates: TriageCandidate[], opts?: AiCal
 export async function maybeExplainChanges(changes: ExplainChangeInput[], opts?: AiCallOptions): Promise<string | null> {
   const config = opts?.config ?? loadAiConfig();
   if (!config.explainEnabled) return null;
-  const provider = opts?.provider ?? createAiProvider(config);
+  const provider = opts?.provider ?? createInnerAiProvider(config);
   return explainSecurityChanges(changes, provider);
 }

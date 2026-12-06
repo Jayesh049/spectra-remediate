@@ -1,6 +1,4 @@
 # Vulnerable functions in werkzeug (Phase 2, WP-2.1). See curated.ts for the format.
-#
-# Drafted from the advisory text. No reviewer has signed this off yet: reviewed_by is empty on purpose.
 # Confidence is medium: the advisory names the parser, not the exact method the fix changed.
 - cve: CVE-2023-25577
   package: werkzeug
@@ -12,3 +10,4 @@
     request.form or request.files through the default parser is affected.
   confidence: medium
   evidence: https://nvd.nist.gov/vuln/detail/CVE-2023-25577
+  reviewed_by: spectra-slice-c

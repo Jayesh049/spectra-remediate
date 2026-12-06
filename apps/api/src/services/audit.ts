@@ -241,3 +241,53 @@ export async function verifyAudit(tenantId: string): Promise<{ ok: boolean; prob
     problems: rows.map((row) => ({ id: String(row.bad_id), reason: row.reason })),
   };
 }
+
+/** Last `row_hash` in id order — the tip an external anchor should record. */
+export async function latestAuditTipHash(tenantId: string): Promise<string | null> {
+  const rows = await q<{ row_hash: string }>(
+    `SELECT encode(row_hash, 'hex') AS row_hash
+       FROM audit_log
+      WHERE tenant_id = $1
+      ORDER BY id DESC
+      LIMIT 1`,
+    [tenantId]
+  );
+  return rows[0]?.row_hash?.toLowerCase() ?? null;
+}
+
+/**
+ * The hash chain alone cannot spot deletion of the newest entry; compare the live tip to a hash
+ * previously written outside application reach (WORM object, ops ledger, etc.).
+ */
+export function refuseAnchoredTipMismatch(
+  anchoredTipHash: string,
+  currentTipHash: string | null
+): { ok: true } | { ok: false; reason: 'invalid anchor' | 'tail deleted' } {
+  const anchor = anchoredTipHash.trim().toLowerCase();
+  if (!/^[a-f0-9]{64}$/.test(anchor)) return { ok: false, reason: 'invalid anchor' };
+  if (!currentTipHash || currentTipHash.trim().toLowerCase() !== anchor) {
+    return { ok: false, reason: 'tail deleted' };
+  }
+  return { ok: true };
+}
+
+/** Chain verify plus optional anchored tip (closes the "newest row deleted" gap). */
+export async function verifyAuditWithAnchor(
+  tenantId: string,
+  anchoredTipHash: string
+): Promise<{
+  ok: boolean;
+  problems: Array<{ id: string; reason: string }>;
+  anchorOk: boolean;
+  anchorReason?: 'invalid anchor' | 'tail deleted';
+}> {
+  const chain = await verifyAudit(tenantId);
+  const tip = await latestAuditTipHash(tenantId);
+  const anchor = refuseAnchoredTipMismatch(anchoredTipHash, tip);
+  return {
+    ok: chain.ok && anchor.ok,
+    problems: chain.problems,
+    anchorOk: anchor.ok,
+    anchorReason: anchor.ok ? undefined : anchor.reason,
+  };
+}

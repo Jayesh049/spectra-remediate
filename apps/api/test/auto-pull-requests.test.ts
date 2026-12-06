@@ -137,6 +137,10 @@ before(async () => {
   const { buildApp } = await import('../src/app');
   app = await buildApp({ logger: false });
   owner = await createTenant('autopr');
+  // Auto PR / per-finding PR require team plan entitlement for fix_pr.
+  const { withTenant } = await import('../src/db/client');
+  const { setBillingPlan } = await import('../src/services/billing/accounts');
+  await withTenant(owner.tenantId, owner.userId, () => setBillingPlan(owner.tenantId, 'team'));
   ownerToken = await signIn(owner);
   globalThis.fetch = fakeGithub as typeof fetch;
 

@@ -186,7 +186,7 @@ describe('T-P1-SCA dependencies', () => {
       projectName: 'demo',
       projectVersion: '1.0.0',
       timestamp: '2026-09-01T00:00:00.000Z',
-      serialNumber: 'urn:uuid:00000000-0000-4000-8000-000000000000',
+      serialNumber: 'urn:uuid:00000000-0000-4000-7000-000000000000',
     }) as {
       bomFormat: string;
       specVersion: string;

@@ -1,0 +1,11 @@
+--- a/app/views.py
++++ b/app/views.py
+@@ -1,4 +1,4 @@
+-import hashlib
+-def store_password(pw):
+-    return hashlib.md5(pw.encode()).hexdigest()
+-
++import bcrypt
++def store_password(pw):
++    return bcrypt.hashpw(pw.encode(), bcrypt.gensalt()).decode()
++

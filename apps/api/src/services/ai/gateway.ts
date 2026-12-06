@@ -1,26 +1,101 @@
 /**
- * The options the API passes to triage and explain (P1, QUARANTINE-GATE, 13 October 2026).
+ * The options the API passes to triage and explain (P1 / WP-2.4 QUARANTINE-GATE).
  *
- * With ALG_QUARANTINE_GATE_ENABLED off this returns undefined, and the callers run exactly as they
- * did before the gate existed: the same provider, the same requests, no records.
- *
- * With it on:
- *  - every model call goes through AiGateway, which asks the Python sidecar to prepare and judge it;
- *  - the sidecar's own scoring is asked to redact first, and is recorded;
- *  - a settings file that cannot be read turns the AI plane off for the call (heuristic triage, no
- *    changelog paragraph) and says why in the audit chain, rather than calling a model ungated.
+ * Product rule: every live model call goes through AiGateway when a provider would run.
+ * Tenant AI policy can refuse (`refused_by_policy`) without calling a model.
+ * When ALG_QUARANTINE_GATE_ENABLED is off, callers still get an inner provider only for
+ * NullAiProvider / heuristic paths — network providers require the gate flag on.
  */
 import crypto from 'node:crypto';
-import { AiGateway, createAiProvider, loadAiConfig, scrub } from '@aisecurity/ai-core';
+import { AiGateway, createInnerAiProvider, loadAiConfig, scrub } from '@aisecurity/ai-core';
 import type { AiCallOptions } from '@aisecurity/ai-triage';
+import { q1 } from '../../db/client';
 import { algorithmEnabled, loadQuarantineGateSettings, type QuarantineGateSettings } from '../algorithms/settings';
 import { callsToday, raisePromptInjectionFindings, recordCall, type GateContext } from './gateCalls';
 
 export type { GateContext } from './gateCalls';
 
+async function tenantLlmEnabled(tenantId: string): Promise<boolean> {
+  const row = await q1<{ llm_enabled: boolean }>(
+    `SELECT llm_enabled FROM tenant_ai_policy WHERE tenant_id = $1`,
+    [tenantId],
+  );
+  // No row → default allow (policy created on Settings save).
+  return row?.llm_enabled !== false;
+}
+
+export async function getTenantAiPolicy(tenantId: string) {
+  const row = await q1<{
+    llm_enabled: boolean;
+    debug_retain_prompts: boolean;
+    preferred_model_class: string;
+    updated_at: string;
+  }>(`SELECT * FROM tenant_ai_policy WHERE tenant_id = $1`, [tenantId]);
+  return (
+    row ?? {
+      llm_enabled: true,
+      debug_retain_prompts: false,
+      preferred_model_class: 'small',
+      updated_at: null as string | null,
+    }
+  );
+}
+
+export async function upsertTenantAiPolicy(input: {
+  tenantId: string;
+  llmEnabled?: boolean;
+  debugRetainPrompts?: boolean;
+  preferredModelClass?: 'small' | 'large';
+}) {
+  const { exec } = await import('../../db/client');
+  const now = new Date().toISOString();
+  const current = await getTenantAiPolicy(input.tenantId);
+  const llmEnabled = input.llmEnabled ?? current.llm_enabled ?? true;
+  const debugRetain = input.debugRetainPrompts ?? current.debug_retain_prompts ?? false;
+  const modelClass = input.preferredModelClass ?? (current.preferred_model_class as 'small' | 'large') ?? 'small';
+  await exec(
+    `INSERT INTO tenant_ai_policy (tenant_id, llm_enabled, debug_retain_prompts, preferred_model_class, updated_at)
+     VALUES ($1,$2,$3,$4,$5)
+     ON CONFLICT (tenant_id) DO UPDATE SET
+       llm_enabled = EXCLUDED.llm_enabled,
+       debug_retain_prompts = EXCLUDED.debug_retain_prompts,
+       preferred_model_class = EXCLUDED.preferred_model_class,
+       updated_at = EXCLUDED.updated_at`,
+    [input.tenantId, llmEnabled, debugRetain, modelClass, now],
+  );
+  return getTenantAiPolicy(input.tenantId);
+}
+
 export async function gatedAi(ctx: GateContext | undefined, env: NodeJS.ProcessEnv = process.env): Promise<AiCallOptions | undefined> {
-  if (!ctx || !algorithmEnabled('quarantine-gate', env)) return undefined;
+  if (!ctx) return undefined;
   const config = loadAiConfig(env);
+
+  if (!(await tenantLlmEnabled(ctx.tenantId))) {
+    await recordCall(ctx, {
+      id: crypto.randomUUID(),
+      kind: 'triage',
+      provider: config.provider,
+      model: config.model,
+      promptVersion: 'policy',
+      prompt: null,
+      reply: null,
+      tokensIn: null,
+      tokensOut: null,
+      latencyMs: 0,
+      outcome: 'refused_by_policy',
+      reason: 'tenant_ai_policy.llm_enabled is false',
+      spansFlagged: 0,
+    }).catch(() => undefined);
+    return {
+      config: { ...config, triageEnabled: false, explainEnabled: false, pythonEnabled: false },
+    };
+  }
+
+  if (!algorithmEnabled('quarantine-gate', env)) {
+    // Gate off: legacy ungated triage (no AiGateway wrap, no ai_calls rows). Tests and pre-gate installs rely on this.
+    const inner = createInnerAiProvider(config);
+    return { config, provider: inner };
+  }
 
   let settings: QuarantineGateSettings;
   try {
@@ -47,8 +122,14 @@ export async function gatedAi(ctx: GateContext | undefined, env: NodeJS.ProcessE
     return { config: off };
   }
 
-  const record = (call: Parameters<typeof recordCall>[1]) => recordCall(ctx, call);
-  const inner = createAiProvider(config);
+  const policy = await getTenantAiPolicy(ctx.tenantId);
+  const record = (call: Parameters<typeof recordCall>[1]) =>
+    recordCall(ctx, {
+      ...call,
+      modelClass: (policy.preferred_model_class as 'small' | 'large') ?? 'small',
+      retainUntil: policy.debug_retain_prompts ? new Date(Date.now() + 7 * 86400_000).toISOString() : null,
+    });
+  const inner = createInnerAiProvider(config);
   return {
     config,
     python: { redact: true, onCall: record },

@@ -1,0 +1,125 @@
+{
+  "id": "WP-2.2-dual-reach-packets",
+  "slots": [
+    {
+      "slot": 1,
+      "caseId": "REA-01",
+      "packet": "packets/REA-01",
+      "kind": "direct_route"
+    },
+    {
+      "slot": 2,
+      "caseId": "REA-02",
+      "packet": "packets/REA-02",
+      "kind": "direct_route"
+    },
+    {
+      "slot": 3,
+      "caseId": "REA-03",
+      "packet": "packets/REA-03",
+      "kind": "direct_route"
+    },
+    {
+      "slot": 4,
+      "caseId": "REA-04",
+      "packet": "packets/REA-04",
+      "kind": "direct_route"
+    },
+    {
+      "slot": 5,
+      "caseId": "REA-05",
+      "packet": "packets/REA-05",
+      "kind": "direct_route"
+    },
+    {
+      "slot": 6,
+      "caseId": "REA-06",
+      "packet": "packets/REA-06",
+      "kind": "direct_route"
+    },
+    {
+      "slot": 7,
+      "caseId": "REA-07",
+      "packet": "packets/REA-07",
+      "kind": "direct_route"
+    },
+    {
+      "slot": 8,
+      "caseId": "REA-08",
+      "packet": "packets/REA-08",
+      "kind": "direct_route"
+    },
+    {
+      "slot": 9,
+      "caseId": "REA-09",
+      "packet": "packets/REA-09",
+      "kind": "direct_route"
+    },
+    {
+      "slot": 10,
+      "caseId": "REA-10",
+      "packet": "packets/REA-10",
+      "kind": "direct_route"
+    },
+    {
+      "slot": 11,
+      "caseId": "REA-39",
+      "packet": "packets/REA-39",
+      "kind": "unused_helper"
+    },
+    {
+      "slot": 12,
+      "caseId": "REA-40",
+      "packet": "packets/REA-40",
+      "kind": "unused_helper"
+    },
+    {
+      "slot": 13,
+      "caseId": "REA-41",
+      "packet": "packets/REA-41",
+      "kind": "unused_helper"
+    },
+    {
+      "slot": 14,
+      "caseId": "REA-42",
+      "packet": "packets/REA-42",
+      "kind": "unused_helper"
+    },
+    {
+      "slot": 15,
+      "caseId": "REA-43",
+      "packet": "packets/REA-43",
+      "kind": "unused_helper"
+    },
+    {
+      "slot": 16,
+      "caseId": "REA-44",
+      "packet": "packets/REA-44",
+      "kind": "unused_helper"
+    },
+    {
+      "slot": 17,
+      "caseId": "REA-45",
+      "packet": "packets/REA-45",
+      "kind": "unused_helper"
+    },
+    {
+      "slot": 18,
+      "caseId": "REA-46",
+      "packet": "packets/REA-46",
+      "kind": "unused_helper"
+    },
+    {
+      "slot": 19,
+      "caseId": "REA-47",
+      "packet": "packets/REA-47",
+      "kind": "test_only_call"
+    },
+    {
+      "slot": 20,
+      "caseId": "REA-48",
+      "packet": "packets/REA-48",
+      "kind": "test_only_call"
+    }
+  ]
+}

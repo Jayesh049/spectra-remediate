@@ -100,10 +100,24 @@ describe('the catalogue of checks', () => {
 
   test('a technology whose wave has not come yet shows as planned for it', () => {
     const crypto = m.catalogue.buildCatalogue().targets.find((t) => t.code === 'A04:2025')!;
-    assert.equal(crypto.planned.find((p) => p.technology === 'PHP')?.wave, 3);
-    assert.equal(crypto.planned.find((p) => p.technology === 'Ruby')?.wave, 3);
+    // Wave 3 shared crypto packs: A04 no longer lists PHP, Go or Ruby as planned.
+    assert.equal(crypto.planned.find((p) => p.technology === 'PHP'), undefined);
+    assert.equal(crypto.planned.find((p) => p.technology === 'Ruby'), undefined);
+    assert.equal(crypto.planned.find((p) => p.technology === 'Go'), undefined);
     // Wave 2 is done: Java/Kotlin and Python have every crypto check the other stacks have.
     assert.equal(crypto.planned.find((p) => p.technology === 'Java / Kotlin'), undefined);
     assert.equal(crypto.planned.find((p) => p.technology === 'Python'), undefined);
+  });
+
+  test('wave 4–5: infra pack + language parity (CURRENT_WAVE = 5)', () => {
+    const { technologies, rules, currentWave, targets } = m.catalogue.buildCatalogue();
+    assert.equal(currentWave, 5);
+    const infra = technologies.find((t) => t.name === 'Configuration and infrastructure');
+    assert.ok(infra, 'infra technology listed');
+    assert.equal(infra!.wave, 4);
+    assert.ok(infra!.rules >= 15, `expected ≥15 infra rules, got ${infra!.rules}`);
+    assert.ok(rules.some((r) => r.id.startsWith('aise.infra.')));
+    const plannedRows = targets.reduce((n, t) => n + (t.planned?.length ?? 0), 0);
+    assert.equal(plannedRows, 0, `wave-5 parity: expected 0 planned technology gaps, got ${plannedRows}`);
   });
 });

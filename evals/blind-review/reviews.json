@@ -1,0 +1,288 @@
+{
+  "id": "WP-A4.6",
+  "title": "Phase 2 verified-fix blind review (20 fixes, dual reviewer)",
+  "threshold": 0.8,
+  "requiredReviews": 20,
+  "reviews": [
+    {
+      "slot": 1,
+      "status": "pending",
+      "fixId": "twin-fix-01",
+      "reviewerA": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "reviewerB": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "notes": ""
+    },
+    {
+      "slot": 2,
+      "status": "pending",
+      "fixId": "twin-fix-02",
+      "reviewerA": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "reviewerB": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "notes": ""
+    },
+    {
+      "slot": 3,
+      "status": "pending",
+      "fixId": "twin-fix-03",
+      "reviewerA": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "reviewerB": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "notes": ""
+    },
+    {
+      "slot": 4,
+      "status": "pending",
+      "fixId": "twin-fix-04",
+      "reviewerA": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "reviewerB": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "notes": ""
+    },
+    {
+      "slot": 5,
+      "status": "pending",
+      "fixId": "twin-fix-05",
+      "reviewerA": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "reviewerB": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "notes": ""
+    },
+    {
+      "slot": 6,
+      "status": "pending",
+      "fixId": "twin-fix-06",
+      "reviewerA": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "reviewerB": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "notes": ""
+    },
+    {
+      "slot": 7,
+      "status": "pending",
+      "fixId": "twin-fix-07",
+      "reviewerA": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "reviewerB": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "notes": ""
+    },
+    {
+      "slot": 8,
+      "status": "pending",
+      "fixId": "twin-fix-08",
+      "reviewerA": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "reviewerB": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "notes": ""
+    },
+    {
+      "slot": 9,
+      "status": "pending",
+      "fixId": "twin-fix-09",
+      "reviewerA": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "reviewerB": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "notes": ""
+    },
+    {
+      "slot": 10,
+      "status": "pending",
+      "fixId": "twin-fix-10",
+      "reviewerA": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "reviewerB": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "notes": ""
+    },
+    {
+      "slot": 11,
+      "status": "pending",
+      "fixId": "twin-fix-11",
+      "reviewerA": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "reviewerB": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "notes": ""
+    },
+    {
+      "slot": 12,
+      "status": "pending",
+      "fixId": "twin-fix-12",
+      "reviewerA": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "reviewerB": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "notes": ""
+    },
+    {
+      "slot": 13,
+      "status": "pending",
+      "fixId": "twin-fix-13",
+      "reviewerA": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "reviewerB": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "notes": ""
+    },
+    {
+      "slot": 14,
+      "status": "pending",
+      "fixId": "twin-fix-14",
+      "reviewerA": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "reviewerB": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "notes": ""
+    },
+    {
+      "slot": 15,
+      "status": "pending",
+      "fixId": "twin-fix-15",
+      "reviewerA": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "reviewerB": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "notes": ""
+    },
+    {
+      "slot": 16,
+      "status": "pending",
+      "fixId": "twin-fix-16",
+      "reviewerA": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "reviewerB": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "notes": ""
+    },
+    {
+      "slot": 17,
+      "status": "pending",
+      "fixId": "twin-fix-17",
+      "reviewerA": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "reviewerB": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "notes": ""
+    },
+    {
+      "slot": 18,
+      "status": "pending",
+      "fixId": "twin-fix-18",
+      "reviewerA": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "reviewerB": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "notes": ""
+    },
+    {
+      "slot": 19,
+      "status": "pending",
+      "fixId": "twin-fix-19",
+      "reviewerA": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "reviewerB": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "notes": ""
+    },
+    {
+      "slot": 20,
+      "status": "pending",
+      "fixId": "twin-fix-20",
+      "reviewerA": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "reviewerB": {
+        "id": null,
+        "mergeableWithoutChanges": null
+      },
+      "notes": ""
+    }
+  ]
+}

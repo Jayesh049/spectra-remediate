@@ -1,0 +1,28 @@
+{
+  "id": "T-P5-ADOPT-partner",
+  "title": "Partner MCP + weekly investigation agent adoption",
+  "note": "Partner fills live adoption fields. Eng eval:agent / test:mcp / samples/spectra-mcp are not adoption evidence.",
+  "mcp": {
+    "client": "",
+    "firstLiveInvokeUtc": "",
+    "toolUsed": "",
+    "workspaceOrPrRef": "",
+    "artifactPath": "",
+    "tokenConfiguredNonDemo": false,
+    "successfulToolCall": false
+  },
+  "weeklyUse": {
+    "weeks": [
+      {
+        "weekUtc": "",
+        "incidentsOrRuns": null,
+        "notes": ""
+      }
+    ],
+    "unpromptedWeeklyUse": false
+  },
+  "signOff": {
+    "partner": "",
+    "dateUtc": ""
+  }
+}

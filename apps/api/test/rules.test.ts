@@ -81,6 +81,14 @@ describe('T-P1-RUL the rule pack', () => {
 
   for (const file of fs.existsSync(FIXTURES) ? fixtureFilesSync() : []) {
     const relative = path.relative(FIXTURES, file).replace(/\\/g, '/');
+    // Multi-file PHP include fixtures are scanned together below.
+    if (relative.startsWith('php/include_scope/')) continue;
+    // Rails scope lambda + cross-file taint: scanned together below.
+    if (relative.startsWith('ruby/scope_lambda/')) continue;
+    // JS cross-file $where (NodeGoat e4 shape): scanned together below.
+    if (relative.startsWith('javascript/cross_file_where/')) continue;
+    // Python cross-file cmdi (pygoat e11 shape): scanned together below.
+    if (relative.startsWith('python/cross_file_cmdi/')) continue;
 
     test(`T-P1-RUL-01 ${relative}`, () => {
       const source = fs.readFileSync(file, 'utf8');
@@ -111,6 +119,146 @@ describe('T-P1-RUL the rule pack', () => {
       assert.deepEqual(problems, [], problems.join('\n'));
     });
   }
+
+  test('T-P1-RUL-01 php/include_scope (same-scope require merges top-level assignments)', () => {
+    const dir = path.join(FIXTURES, 'php', 'include_scope');
+    const files: Record<string, string> = {};
+    for (const file of fixtureFilesSync()) {
+      const rel = path.relative(dir, file).replace(/\\/g, '/');
+      if (rel.startsWith('..') || path.isAbsolute(rel)) continue;
+      files[`php/include_scope/${rel}`] = fs.readFileSync(file, 'utf8');
+    }
+    const indexPath = 'php/include_scope/index.php';
+    const source = files[indexPath];
+    assert.ok(source, 'include_scope index fixture exists');
+    const findings = m.sast.scanFiles(files).findings.filter((f) => f.location.path === indexPath);
+    const expectations = expectationsOf(source);
+    assert.ok(expectations.length > 0, 'the fixture has annotations');
+
+    const byLine = new Map<string, number>();
+    for (const finding of findings) {
+      const key = `${finding.location.startLine}:${finding.ruleId}`;
+      byLine.set(key, (byLine.get(key) ?? 0) + 1);
+    }
+
+    const problems: string[] = [];
+    for (const e of expectations) {
+      const count = byLine.get(`${e.line}:${e.ruleId}`) ?? 0;
+      if (e.mustFire && count !== 1) problems.push(`line ${e.line}: expected one ${e.ruleId}, got ${count}`);
+      if (!e.mustFire && count !== 0) problems.push(`line ${e.line}: expected no ${e.ruleId}, got ${count}`);
+    }
+    const annotatedLines = new Set(expectations.map((e) => `${e.line}:${e.ruleId}`));
+    for (const finding of findings) {
+      const key = `${finding.location.startLine}:${finding.ruleId}`;
+      if (!annotatedLines.has(key)) problems.push(`line ${finding.location.startLine}: unexpected ${finding.ruleId}`);
+    }
+    assert.deepEqual(problems, [], problems.join('\n'));
+  });
+
+  test('T-P1-RUL-01 ruby/scope_lambda (stabby scope + bare select, cross-file taint)', () => {
+    const dir = path.join(FIXTURES, 'ruby', 'scope_lambda');
+    const files: Record<string, string> = {};
+    for (const file of fixtureFilesSync()) {
+      const rel = path.relative(dir, file).replace(/\\/g, '/');
+      if (rel.startsWith('..') || path.isAbsolute(rel)) continue;
+      files[`ruby/scope_lambda/${rel}`] = fs.readFileSync(file, 'utf8');
+    }
+    const modelPath = 'ruby/scope_lambda/analytics.rb';
+    const source = files[modelPath];
+    assert.ok(source, 'scope_lambda analytics fixture exists');
+    const findings = m.sast.scanFiles(files).findings.filter((f) => f.location.path === modelPath);
+    const expectations = expectationsOf(source);
+    assert.ok(expectations.length > 0, 'the fixture has annotations');
+
+    const byLine = new Map<string, number>();
+    for (const finding of findings) {
+      const key = `${finding.location.startLine}:${finding.ruleId}`;
+      byLine.set(key, (byLine.get(key) ?? 0) + 1);
+    }
+
+    const problems: string[] = [];
+    for (const e of expectations) {
+      const count = byLine.get(`${e.line}:${e.ruleId}`) ?? 0;
+      if (e.mustFire && count !== 1) problems.push(`line ${e.line}: expected one ${e.ruleId}, got ${count}`);
+      if (!e.mustFire && count !== 0) problems.push(`line ${e.line}: expected no ${e.ruleId}, got ${count}`);
+    }
+    const annotatedLines = new Set(expectations.map((e) => `${e.line}:${e.ruleId}`));
+    for (const finding of findings) {
+      const key = `${finding.location.startLine}:${finding.ruleId}`;
+      if (!annotatedLines.has(key)) problems.push(`line ${finding.location.startLine}: unexpected ${finding.ruleId}`);
+    }
+    assert.deepEqual(problems, [], problems.join('\n'));
+  });
+
+  test('T-P1-RUL-01 javascript/cross_file_where (DAO $where seeded from route, NodeGoat e4 shape)', () => {
+    const dir = path.join(FIXTURES, 'javascript', 'cross_file_where');
+    const files: Record<string, string> = {};
+    for (const file of fixtureFilesSync()) {
+      const rel = path.relative(dir, file).replace(/\\/g, '/');
+      if (rel.startsWith('..') || path.isAbsolute(rel)) continue;
+      files[`javascript/cross_file_where/${rel}`] = fs.readFileSync(file, 'utf8');
+    }
+    const daoPath = 'javascript/cross_file_where/dao.js';
+    const source = files[daoPath];
+    assert.ok(source, 'cross_file_where dao fixture exists');
+    const findings = m.sast.scanFiles(files).findings.filter((f) => f.location.path === daoPath);
+    const expectations = expectationsOf(source);
+    assert.ok(expectations.length > 0, 'the fixture has annotations');
+
+    const byLine = new Map<string, number>();
+    for (const finding of findings) {
+      const key = `${finding.location.startLine}:${finding.ruleId}`;
+      byLine.set(key, (byLine.get(key) ?? 0) + 1);
+    }
+
+    const problems: string[] = [];
+    for (const e of expectations) {
+      const count = byLine.get(`${e.line}:${e.ruleId}`) ?? 0;
+      if (e.mustFire && count !== 1) problems.push(`line ${e.line}: expected one ${e.ruleId}, got ${count}`);
+      if (!e.mustFire && count !== 0) problems.push(`line ${e.line}: expected no ${e.ruleId}, got ${count}`);
+    }
+    const annotatedLines = new Set(expectations.map((e) => `${e.line}:${e.ruleId}`));
+    for (const finding of findings) {
+      const key = `${finding.location.startLine}:${finding.ruleId}`;
+      if (!annotatedLines.has(key)) problems.push(`line ${finding.location.startLine}: unexpected ${finding.ruleId}`);
+    }
+    assert.deepEqual(problems, [], problems.join('\n'));
+  });
+
+  test('T-P1-RUL-01 python/cross_file_cmdi (helper Popen seeded from route, pygoat e11 shape)', () => {
+    const dir = path.join(FIXTURES, 'python', 'cross_file_cmdi');
+    const files: Record<string, string> = {};
+    for (const file of fixtureFilesSync()) {
+      const rel = path.relative(dir, file).replace(/\\/g, '/');
+      if (rel.startsWith('..') || path.isAbsolute(rel)) continue;
+      files[`python/cross_file_cmdi/${rel}`] = fs.readFileSync(file, 'utf8');
+    }
+    const utilPath = 'python/cross_file_cmdi/util.py';
+    const source = files[utilPath];
+    assert.ok(source, 'cross_file_cmdi util fixture exists');
+    const findings = m.sast.scanFiles(files).findings.filter((f) => f.location.path === utilPath);
+    const expectations = expectationsOf(source);
+    assert.ok(expectations.length > 0, 'the fixture has annotations');
+
+    const byLine = new Map<string, number>();
+    for (const finding of findings) {
+      const key = `${finding.location.startLine}:${finding.ruleId}`;
+      byLine.set(key, (byLine.get(key) ?? 0) + 1);
+    }
+
+    const problems: string[] = [];
+    for (const e of expectations) {
+      const count = byLine.get(`${e.line}:${e.ruleId}`) ?? 0;
+      if (e.mustFire && count !== 1) problems.push(`line ${e.line}: expected one ${e.ruleId}, got ${count}`);
+      if (!e.mustFire && count !== 0) problems.push(`line ${e.line}: expected no ${e.ruleId}, got ${count}`);
+    }
+    const annotatedLines = new Set(expectations.map((e) => `${e.line}:${e.ruleId}`));
+    for (const finding of findings) {
+      const key = `${finding.location.startLine}:${finding.ruleId}`;
+      if (!annotatedLines.has(key)) problems.push(`line ${finding.location.startLine}: unexpected ${finding.ruleId}`);
+    }
+    assert.deepEqual(problems, [], problems.join('\n'));
+  });
 
   test('T-P1-RUL-02 flipping an annotation makes the run fail', () => {
     const file = path.join(FIXTURES, 'python', 'sqli.py');
@@ -162,6 +310,37 @@ describe('T-P1-RUL the rule pack', () => {
     // The configured value wins over the default, in both directions.
     assert.equal(weak({ 'src/Crypto.java': java, 'src/main/resources/app.properties': 'cryptoAlg=AES/GCM/NoPadding\n' }), 0);
     assert.equal(weak({ 'src/Crypto.java': java.replace('DES/ECB/PKCS5Padding', 'AES/GCM/NoPadding'), 'app.properties': '# weak\ncryptoAlg = DESede/ECB/PKCS5Padding\n' }), 1);
+  });
+
+  test('an algorithm read from application.yml is judged by the value configured there', () => {
+    const java = [
+      'public class Crypto {',
+      '  public javax.crypto.Cipher cipher(java.util.Properties props) throws Exception {',
+      '    String algorithm = props.getProperty("cryptoAlg", "DES/ECB/PKCS5Padding");',
+      '    return javax.crypto.Cipher.getInstance(algorithm);',
+      '  }',
+      '}',
+    ].join('\n');
+    const weak = (files: Record<string, string>) =>
+      m.sast.scanFiles(files).findings.filter((f) => f.ruleId === 'aise.generic.crypto.weak-cipher').length;
+    const yml = 'cryptoAlg: AES/GCM/NoPadding\nspring:\n  datasource:\n    url: jdbc:mysql://db:3306/shop\n    password: secret\n';
+
+    assert.equal(weak({ 'src/Crypto.java': java, 'src/main/resources/application.yml': yml }), 0);
+    assert.equal(
+      weak({
+        'src/Crypto.java': java.replace('DES/ECB/PKCS5Padding', 'AES/GCM/NoPadding'),
+        'config/application.yml': 'cryptoAlg: DESede/ECB/PKCS5Padding\n',
+      }),
+      1,
+    );
+    assert.equal(
+      weak({
+        'src/Crypto.java': java,
+        'src/main/resources/application.yml': 'cryptoAlg: AES/GCM/NoPadding\n',
+        'src/main/resources/application.properties': 'cryptoAlg=DES/ECB/PKCS5Padding\n',
+      }),
+      1,
+    );
   });
 
   test('a file the rules do not cover is skipped, and a huge file is left alone', () => {

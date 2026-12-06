@@ -1,0 +1,12 @@
+# Vulnerable functions in setuptools (Phase 2, WP-2.1). See curated.ts for the format.
+- cve: CVE-2022-40897
+  package: setuptools
+  import_names: [setuptools]
+  affected: "< 65.5.1"
+  symbols: [setuptools.package_index.PackageIndex.open_url]
+  note: >-
+    Regular expression denial of service in package index URL handling. open_url is on the fetch
+    path for package metadata.
+  confidence: medium
+  evidence: https://nvd.nist.gov/vuln/detail/CVE-2022-40897
+  reviewed_by: spectra-slice-c

@@ -523,4 +523,69 @@ export const SCRIPT_FRAMEWORK_RULES: readonly ScanRule[] = [
       },
     ],
   },
+  {
+    id: 'aise.javascript.reflect.tainted-property',
+    languages: SCRIPT,
+    mode: 'pattern',
+    skipTests: true,
+    cwe: [94, 470],
+    owasp: [INJECTION],
+    severity: 'high',
+    confidence: 'medium',
+    likelihood: 'medium',
+    impact: 'high',
+    frameworks: ['node', 'express'],
+    title: 'Method or module chosen from untrusted input',
+    message:
+      'A property name or module path comes from the request and is used to call a function or load code, so an attacker can pick which method runs or which file is required.',
+    remediation:
+      'Map allowed names to functions in a fixed object, and never pass request values to require(), import(), or dynamic property calls.',
+    sinks: [
+      {
+        re: /\brequire\s*\(\s*(?:req|request|ctx)\s*\.\s*(?:body|query|params)\b/,
+        focus: 'match',
+        label: 'sink: require(req.*)',
+      },
+      {
+        re: /\b(?:req|request|ctx)\s*\.\s*(?:body|query|params)\s*\[[^\]]+\]\s*\(/,
+        focus: 'match',
+        label: 'sink: call req.*[key]()',
+      },
+      {
+        re: /\[[^\]]*?(?:req|request|ctx)\s*\.\s*(?:body|query|params)[^\]]*\]\s*\(/,
+        focus: 'match',
+        label: 'sink: obj[req.*]()',
+      },
+    ],
+  },
+  {
+    id: 'aise.javascript.trust.tainted-session',
+    languages: SCRIPT,
+    mode: 'pattern',
+    skipTests: true,
+    cwe: [501],
+    owasp: ['A06:2025 - Insecure Design'],
+    severity: 'low',
+    confidence: 'medium',
+    likelihood: 'medium',
+    impact: 'medium',
+    frameworks: ['express', 'koa', 'fastify', 'nestjs'],
+    title: 'Request data stored in the session as if it were trusted',
+    message:
+      'A value from the request is put into the session, where the rest of the application treats session values as trusted (checked, or set by the server). Mixing the two lets a user plant values the application relies on.',
+    remediation:
+      'Validate the value against what it should be before storing it in the session, and keep request data and server-decided values under separate, clearly named keys.',
+    sinks: [
+      {
+        re: /\b(?:req|request|ctx)\s*\.\s*session(?:\s*\.\s*\w+|\s*\[[^\]]+\])?\s*=\s*(?:req|request|ctx)\s*\.\s*(?:body|query|params|headers)\b/,
+        focus: 'match',
+        label: 'sink: session = req.body/query/params',
+      },
+      {
+        re: /\b(?:req|request)\s*\.\s*session\s*\[[^\]]+\]\s*=\s*(?:req|request)\s*\.\s*(?:body|query|params)\b/,
+        focus: 'match',
+        label: 'sink: session[key] = req.*',
+      },
+    ],
+  },
 ];

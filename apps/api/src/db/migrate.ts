@@ -20,7 +20,7 @@ import { closePools, pgSettings, withAdmin } from './pg';
 export async function setAppRolePassword(client: Pick<PoolClient, 'query' | 'escapeLiteral'>, password: string): Promise<void> {
   await client.query('BEGIN');
   try {
-    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['spectra.app_role_password']);
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['spectra.app_role_lock']);
     await client.query(`ALTER ROLE aise_app PASSWORD ${client.escapeLiteral(password)}`);
     await client.query('COMMIT');
   } catch (error) {
@@ -46,7 +46,9 @@ export async function migrate(): Promise<{ applied: string[]; skipped: string[] 
   const applied: string[] = [];
   const skipped: string[] = [];
 
-  const { appPassword } = pgSettings();
+  const { appPassword, host } = pgSettings();
+  const syncAppPassword =
+    host === '127.0.0.1' || host === 'localhost' || host === '::1';
 
   await withAdmin(async (client) => {
     await client.query('SELECT pg_advisory_lock(hashtext($1))', ['spectra.migrate']);
@@ -77,9 +79,19 @@ export async function migrate(): Promise<{ applied: string[]; skipped: string[] 
         }
       }
 
-      // Role is created only once in 0001; keep Neon password aligned with env on every boot.
-      // PASSWORD cannot be a bind parameter in Postgres — use the driver's literal escape.
-      await setAppRolePassword(client, appPassword);
+      if (syncAppPassword && appPassword) {
+        // Role is created only once in 0001; keep local password aligned with env on boot.
+        try {
+          await setAppRolePassword(client, appPassword);
+        } catch (error) {
+          const msg = (error as Error).message || String(error);
+          if (/insecure password/i.test(msg)) {
+            console.warn(`role password sync skipped (hosted policy): ${msg}`);
+          } else {
+            throw error;
+          }
+        }
+      }
     } finally {
       await client.query('SELECT pg_advisory_unlock(hashtext($1))', ['spectra.migrate']).catch(() => undefined);
     }

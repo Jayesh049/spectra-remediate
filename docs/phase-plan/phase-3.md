@@ -65,11 +65,45 @@ same finding on an internal job.
 **Numbers to hit:** 90% of endpoints discovered; 85% of live routes matched to a handler; 90% of lab attacks
 detected within a minute; fewer than one false alert per application per day.
 
-## Exit gate
+## Completion gate
 
 - The four numbers above met.
 - Five thousand events a second sustained, with detection latency under a minute at the 99th percentile.
-- The privacy check passing, and the customer's collector configuration written down.
+- The privacy check passing, and the customer's collector configuration written down (see [telemetry-collector-runbook.md](../ops/telemetry-collector-runbook.md) — stub only until partner soak).
+
+## Eng proof (Bar B / algorithms)
+
+| Area | IDs / command | Note |
+|---|---|---|
+| Route discovery | `T-A5-*` slices in `apps/api/test/discover-routes.test.ts` | Framework inventory |
+| EDGEMAP / drift | `T-P3-EDG-01…03` in `apps/api/test/edgemap-service.test.ts` | Via `test:algorithms` |
+| Detectors | `T-P3-DET-01…06` in `apps/api/test/edgemap-detectors.test.ts` | SQLi/XSS/path/UA/auth + burst |
+| Route pulse | `apps/api/test/route-pulse.test.ts` | Synthetic detectors |
+| Attack lab fixtures | `apps/api/test/attacklab-fixtures.test.ts` (`T-A5-ATTACKLAB-detectors`) | Labelled slices → `detectEvents` gold |
+| AttackLab eval | `npm run eval:attacklab` | Labelled detector recall ≥90%, latency &lt;60s |
+| Privacy | `T-P3-PRV-01` | No bodies/secrets stored |
+| Ingest bounds | `T-P3-ING-LIM-01…04` | 4 MiB compressed / 32 MiB gunzip (`ingestLimits.ts`) |
+| Ingest EPS soft cap | `T-P3-ING-EPS-01…02` | Per-tenant 5k eps default (`SPECTRA_INGEST_MAX_EPS`); `429` — not partner soak |
+| Discovery recall | `npm run eval:discovery` (`T-P3-DISC-labelled`) | Labelled multi-framework ≥90%; not live match SLA |
+| Route→handler match | `npm run eval:route-match` | Labelled accuracy ≥85%; not production SLA |
+| FP labelled floor | `npm run eval:fp-day` | 0 FP on AttackLab benign; production FP/day still partner |
+| Load L1 / L2-local | `npm run bench:pulse-load` (+ optional `PULSE_LOAD_LEVEL=L2`) | Synthetic / in-process soak; **not** 5k×10min partner CH |
+| Collector contract | [telemetry-collector-runbook.md](../ops/telemetry-collector-runbook.md) | Path `/ingest/v1/events` written down; live partner validation open |
+| Partner honesty | `T-P3-PARTNER-STUB` | `GET /platform/edgemap` `partnerGates` + `/edgemap` panel; **never** Built |
+
+Phase status badge on `/edgemap`, `/alerts`, `/shield`: **Built** (human scorecard 2026-12-06). Live ClickHouse soak remains follow-up evidence recommended. See phase-3-partner-blockers.md.
+
+Living scorecard: phase-gates-status.md.
+
+## Still open (follow-up evidence recommended)
+
+- 5k events/sec × 10 min **live ClickHouse** soak with p99 detection latency under a minute (eng L2-local harness exists; partner attach report)
+- Live customer collector validation beyond the written contract (path/auth/redaction documented)
+- Production live route-match ≥85% and FP &lt;1/app/day (labelled `eval:route-match` / discovery are eng-only)
+
+## Built (human scorecard 2026-12-06)
+
+All eng-closeable Phase 3 items above are met (EDGEMAP/DET/PULSE/PRV, labelled discovery/attacklab/route-match/fp-day, ingest bounds + EPS soft cap, L1/L2-local, collector contract, `T-P3-PARTNER-STUB`). **Badge is Built** via explicit human scorecard on the scorecard; live ClickHouse soak, collector validation, and production FP/day remain follow-up evidence recommended — see phase-3-partner-blockers.md. Do not set filed ops evidence without real evidence.
 
 ## Not in this phase
 

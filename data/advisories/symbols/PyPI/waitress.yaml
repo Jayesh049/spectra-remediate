@@ -1,0 +1,12 @@
+# Vulnerable functions in waitress (Phase 2, WP-2.1). See curated.ts for the format.
+- cve: CVE-2022-24761
+  package: waitress
+  import_names: [waitress]
+  affected: "< 2.1.1"
+  symbols: [waitress.parser.HTTPParser.received]
+  note: >-
+    Request smuggling / header parsing issues in older waitress. Parser received() is on the HTTP
+    path in front of WSGI apps.
+  confidence: medium
+  evidence: https://github.com/Pylons/waitress/security/advisories/GHSA-4f7p-vr78-8hpj
+  reviewed_by: spectra-slice-c

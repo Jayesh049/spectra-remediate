@@ -1,0 +1,15 @@
+--- a/src/handler.js
++++ b/src/handler.js
+@@ -1,4 +1,8 @@
+-app.get('/dl', (req, res) => {
+-  res.sendFile('/data/' + req.query.file);
+-});
+-
++import path from 'node:path';
++app.get('/dl', (req, res) => {
++  const root = '/data';
++  const target = path.resolve(root, String(req.query.file || ''));
++  if (!target.startsWith(root + path.sep)) return res.status(400).end();
++  res.sendFile(target);
++});
++

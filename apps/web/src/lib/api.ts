@@ -1,4 +1,4 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
 export function getToken(): string | null {
   if (typeof window === 'undefined') return null;
@@ -26,6 +26,16 @@ function failureMessage(body: unknown, fallback: string): string {
   return fallback;
 }
 
+function clearStaleSessionAndSendToLogin() {
+  if (typeof window === 'undefined') return;
+  // Stale JWT in localStorage leaves pages on "Unauthorized" instead of login.
+  setToken(null);
+  const path = window.location.pathname || '';
+  if (path === '/login' || path === '/signup') return;
+  const next = `${path}${window.location.search || ''}`;
+  window.location.assign(`/login?next=${encodeURIComponent(next || '/')}`);
+}
+
 export async function api<T = any>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
   const token = getToken();
@@ -35,6 +45,9 @@ export async function api<T = any>(path: string, init: RequestInit = {}): Promis
   }
   const res = await fetch(`${API_URL}${path}`, { ...init, headers });
   if (!res.ok) {
+    if (res.status === 401 && token) {
+      clearStaleSessionAndSendToLogin();
+    }
     const err = await res.json().catch(() => null);
     throw new Error(failureMessage(err, res.statusText || `HTTP ${res.status}`));
   }
@@ -83,5 +96,3 @@ export function apiUpload<T = any>(path: string, form: FormData, onProgress?: (s
     xhr.send(form);
   });
 }
-
-export { API_URL };

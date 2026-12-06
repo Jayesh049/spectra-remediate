@@ -140,6 +140,8 @@ export function lifecycleForStatus(status: FindingStatus): LifecycleState {
       return 'accepted_risk';
     case 'fixed':
       return 'fixed';
+    case 'fixed_pending_verification':
+      return 'fixed';
     default:
       return 'analyzed';
   }

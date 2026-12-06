@@ -14,9 +14,13 @@ import { createAiTriagePhaseReviewer, runFindingTriage } from '../services/ai/tr
 import { createFixBundle, createPrDescriptors, openFindingPullRequest } from '../services/remediate';
 import { decideFinding, reopenFinding } from '../services/findingDecisions';
 import { WorkflowError } from '../services/remediation/errors';
+import { EntitlementError, requireEntitlement } from '../services/billing/entitlements';
 
 /** A refusal with its own status and words; anything else is a plain 400 as before. */
 function sendFindingError(reply: FastifyReply, e: unknown) {
+  if (e instanceof EntitlementError) {
+    return reply.code(e.status).send({ error: e.message, code: e.code, plan: e.plan, feature: e.feature });
+  }
   if (e instanceof WorkflowError) return reply.code(e.status).send({ error: e.message, code: e.code });
   return reply.code(400).send({ error: e instanceof Error ? e.message : String(e) });
 }
@@ -35,6 +39,7 @@ import { deleteProject, freeProjectSpace, removalSummary, RemovalError } from '.
 import { hostRunSetting, setHostRun } from '../services/projects/hostRun';
 import { ProjectWorkspace } from '../services/remediation/workspace';
 import { findIisTools, frameworkWebApp } from '../verification/iisExpressRunner';
+import { registerScimRoutes } from './scim';
 
 /** A removal refusal is an answer the console shows; anything else stays a server error. */
 async function handleRemoval(reply: FastifyReply, fn: () => Promise<unknown>) {
@@ -575,6 +580,7 @@ export async function registerRoutes(app: FastifyInstance) {
   app.post('/findings/:id/pull-request', { preHandler: [app.authenticate, app.authorize('remediation.run')] }, async (req, reply) => {
     const { id } = req.params as { id: string };
     try {
+      await requireEntitlement(req.user.tenantId, 'fix_pr');
       const result = await openFindingPullRequest(req.user.tenantId, req.user.id, id);
       return reply.code(result.mode === 'pull_request' && !result.reused ? 201 : 200).send(result);
     } catch (e: any) {
@@ -906,4 +912,6 @@ export async function registerRoutes(app: FastifyInstance) {
     story: 'When live traffic has thousands of safe IPs and one malicious IP, only that IP is blocked at the Cloudflare Worker edge — others pass (TC-SHIELD-001).',
     testCases: ['TC-SHIELD-001', 'TC-SHIELD-002', 'TC-SHIELD-003', 'TC-SHIELD-004'],
   }));
+
+  await registerScimRoutes(app);
 }

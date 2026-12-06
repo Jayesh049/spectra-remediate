@@ -1,0 +1,31 @@
+# LLM model routing (Phase 2 Slice D, WP-2.4).
+#
+# `small` handles triage and short explanations. `large` is reserved for fix drafts and long
+# narratives. Providers are placeholders until tenant keys are configured; AiGateway falls back to
+# NullAiProvider when no key is present.
+
+version: 1
+classes:
+  small:
+    description: Fast, cheap calls for triage and short explanations
+    providers:
+      - id: openai
+        model: gpt-4o-mini
+        max_output_tokens: 1024
+      - id: anthropic
+        model: claude-3-5-haiku-latest
+        max_output_tokens: 1024
+  large:
+    description: Higher-capacity calls for fix drafts and grounded narratives
+    providers:
+      - id: openai
+        model: gpt-4o
+        max_output_tokens: 4096
+      - id: anthropic
+        model: claude-sonnet-4-20250514
+        max_output_tokens: 4096
+
+defaults:
+  model_class: small
+  zero_retention: true
+  single_repair_retry: true

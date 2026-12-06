@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { api, getToken } from '@/lib/api';
+import { API_URL, api, getToken } from '@/lib/api';
 
 type AuditEvent = {
   id: string;
@@ -17,6 +17,22 @@ type AuditEvent = {
 type AuditPage = { events: AuditEvent[]; total: number; facets: { actions: string[]; resourceTypes: string[] } };
 type Member = { id: string; name: string; email: string; role: string };
 
+type ComplianceControl = {
+  framework: string;
+  controlId: string;
+  title: string;
+  evidenceKeys: string[];
+  artifacts?: string[];
+};
+
+type ComplianceSummary = {
+  disclaimer?: string;
+  generatedAt?: string;
+  auditChain?: { ok: boolean; totalEntries: number; brokenEntries: number };
+  evidence?: Record<string, number>;
+  controls?: ComplianceControl[];
+};
+
 const PAGE_SIZE = 50;
 
 /** The reason first, because it is what makes a decision useful later; then the rest, short. */
@@ -27,6 +43,11 @@ function detailsText(metadata: Record<string, unknown>): { reason: string | null
     .map(([k, v]) => `${k}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`);
   const text = parts.join(' · ');
   return { reason: typeof reason === 'string' && reason ? reason : null, rest: text.length > 160 ? `${text.slice(0, 157)}...` : text };
+}
+
+function evidencePresentCount(control: ComplianceControl, evidence: Record<string, number> | undefined): number {
+  if (!evidence) return 0;
+  return control.evidenceKeys.filter((key) => Number(evidence[key] ?? 0) > 0).length;
 }
 
 function AuditInner() {
@@ -47,6 +68,8 @@ function AuditInner() {
   const [sso, setSso] = useState<any>(null);
   const [auditProblem, setAuditProblem] = useState('');
   const [loading, setLoading] = useState(true);
+  const [compliance, setCompliance] = useState<ComplianceSummary | null>(null);
+  const [exportNote, setExportNote] = useState('');
 
   const setParams = (changes: Record<string, string>) => {
     const params = new URLSearchParams(search.toString());
@@ -70,6 +93,9 @@ function AuditInner() {
     api('/auth/sso/config')
       .then(setSso)
       .catch(() => setSso(null));
+    api('/audit/compliance-summary')
+      .then((r) => setCompliance(r as ComplianceSummary))
+      .catch(() => setCompliance(null));
   }, [router]);
 
   useEffect(() => {
@@ -107,10 +133,111 @@ function AuditInner() {
 
   return (
     <div className="stack-gap">
-      <div>
-        <h1 className="h1">Audit & Access</h1>
-        <p className="muted">Append-only, hash-chained audit stream · RBAC · SSO-ready</p>
+      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
+        <div>
+          <h1 className="h1">Audit & Access</h1>
+          <p className="muted">Append-only, hash-chained audit stream · RBAC · SSO-ready</p>
+        </div>
+        <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+          <button
+            type="button"
+            className="ghost-btn btn-small"
+            data-testid="audit-export-json"
+            onClick={async () => {
+              setExportNote('');
+              try {
+                const r = await api<{ events?: unknown[]; nextCursor?: string | null }>('/audit/export?format=json&limit=500');
+                setExportNote(`Exported ${Array.isArray(r.events) ? r.events.length : 0} events (JSON).`);
+              } catch (e) {
+                setExportNote(e instanceof Error ? e.message : 'Export failed');
+              }
+            }}
+          >
+            Export JSON
+          </button>
+          <button
+            type="button"
+            className="ghost-btn btn-small"
+            data-testid="audit-export-csv"
+            onClick={async () => {
+              setExportNote('');
+              try {
+                const token = getToken();
+                const res = await fetch(`${API_URL}/audit/export?format=csv&limit=500`, {
+                  headers: token ? { Authorization: `Bearer ${token}` } : {},
+                });
+                if (!res.ok) throw new Error(`Export failed (${res.status})`);
+                const blob = await res.blob();
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'audit-export.csv';
+                a.click();
+                URL.revokeObjectURL(url);
+                setExportNote('CSV download started.');
+              } catch (e) {
+                setExportNote(e instanceof Error ? e.message : 'CSV export failed');
+              }
+            }}
+          >
+            Export CSV
+          </button>
+        </div>
       </div>
+      {exportNote && (
+        <p className="muted" data-testid="audit-export-note" style={{ margin: 0 }}>
+          {exportNote}
+        </p>
+      )}
+      {compliance && (
+        <div className="panel stack-gap" data-testid="audit-compliance">
+          <div className="metric-label">Compliance summary</div>
+          {compliance.disclaimer ? (
+            <p className="muted" style={{ margin: 0 }} data-testid="audit-compliance-disclaimer">
+              {compliance.disclaimer}
+            </p>
+          ) : null}
+          {Array.isArray(compliance.controls) && compliance.controls.length > 0 ? (
+            <div className="table-wrap">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Control</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {compliance.controls.slice(0, 12).map((c, i) => {
+                    const present = evidencePresentCount(c, compliance.evidence);
+                    const totalKeys = c.evidenceKeys.length;
+                    return (
+                      <tr key={`${c.framework}-${c.controlId}-${i}`}>
+                        <td>
+                          <div>
+                            {c.framework} {c.controlId}
+                          </div>
+                          <div className="muted" style={{ fontSize: 13 }}>
+                            {c.title}
+                          </div>
+                        </td>
+                        <td>
+                          <span className="badge">
+                            {present} of {totalKeys} evidence items
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+              No control rows in summary.
+            </p>
+          )}
+        </div>
+      )}
       <div className="grid grid-2">
         <div className="panel">
           <div className="metric-label" style={{ marginBottom: 12 }}>
@@ -137,9 +264,59 @@ function AuditInner() {
             </tbody>
           </table>
         </div>
-        <div className="panel stack-gap">
+        <div className="panel stack-gap" data-testid="audit-sso">
           <div className="metric-label">SSO config</div>
-          <pre className="pre">{JSON.stringify(sso, null, 2)}</pre>
+          {sso ? (
+            <>
+              <div className="row" style={{ gap: 24, flexWrap: 'wrap' }}>
+                <div className="stack-gap">
+                  <div className="metric-label">Auth mode</div>
+                  <p style={{ margin: 0 }} data-testid="sso-mode">
+                    {String(sso.mode ?? '—')}
+                  </p>
+                </div>
+                <div className="stack-gap">
+                  <div className="metric-label">OIDC ready</div>
+                  <p style={{ margin: 0 }} data-testid="sso-oidc-ready">
+                    {sso.oidcReady ? 'yes' : 'no'}
+                  </p>
+                </div>
+                <div className="stack-gap">
+                  <div className="metric-label">Mock OIDC</div>
+                  <p style={{ margin: 0 }} data-testid="sso-mock">
+                    {sso.mockOidc ? 'available' : 'off'}
+                  </p>
+                </div>
+                <div className="stack-gap">
+                  <div className="metric-label">SAML</div>
+                  <p style={{ margin: 0 }} data-testid="sso-saml">
+                    {sso.samlReady ? 'ready' : 'not configured'}
+                  </p>
+                </div>
+                <div className="stack-gap">
+                  <div className="metric-label">Start path</div>
+                  <p style={{ margin: 0, fontFamily: 'monospace', fontSize: 12 }} data-testid="sso-start">
+                    {String(sso.startPath ?? '/auth/sso/start')}
+                  </p>
+                </div>
+              </div>
+              {sso.oidc?.issuer ? (
+                <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+                  Issuer: <span style={{ fontFamily: 'monospace' }}>{String(sso.oidc.issuer)}</span>
+                </p>
+              ) : null}
+              {sso.note && !/opsEvidenceFiled|follow-up evidence/i.test(String(sso.note)) ? (
+                <p className="muted" style={{ margin: 0 }}>{String(sso.note)}</p>
+              ) : null}
+              <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+                Domain enforce lives on <a href="/enterprise">Enterprise</a>.
+              </p>
+            </>
+          ) : (
+            <p className="muted" style={{ margin: 0 }}>
+              SSO config unavailable.
+            </p>
+          )}
         </div>
       </div>
       <div className="panel stack-gap">

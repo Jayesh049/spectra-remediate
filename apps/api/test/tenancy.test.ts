@@ -83,6 +83,59 @@ const TENANT_TABLES = [
   'verdict_labels',
   // Phase 2 Slice C: whether a vulnerable symbol is reachable from an entry point, per finding per scan.
   'reachability_result',
+  // Phase 2 Slice D (migrations 0027–0030).
+  'tenant_data_keys',
+  'tenant_ai_policy',
+  'triage_suggestion',
+  'fix_attempt',
+  'twin_run_reports',
+  'repository_commits',
+  'finding_ownership',
+  'sla_policy',
+  'sla_alert_deliveries',
+  'tenant_integrations',
+  'jira_issue_links',
+  'slack_notification_deliveries',
+  'billing_accounts',
+  'developer_aliases',
+  'billing_mrr_snapshots',
+  // Phases 3–8 (migrations 0031–0038).
+  'openapi_specs',
+  'edgemap_verdicts',
+  'edgemap_drift_events',
+  'ingest_keys',
+  'runtime_alerts',
+  'alert_entities',
+  'alert_suppressions',
+  'route_pulse_baselines',
+  'entities',
+  'entity_edges',
+  'incidents',
+  'incident_alerts',
+  'incident_feedback',
+  'entity_anti_edges',
+  'agent_runs',
+  'tool_calls',
+  'approval_requests',
+  'playbook_versions',
+  'playbook_executions',
+  'change_records',
+  'protected_targets',
+  'response_settings',
+  'sessions',
+  'user_mfa',
+  'verified_domains',
+  'identity_providers',
+  'scim_tokens',
+  'teams',
+  'team_members',
+  'custom_roles',
+  'role_bindings',
+  'partner_delegations',
+  'audit_exports',
+  'audit_anchors',
+  'runners',
+  'runner_tokens',
 ];
 
 /** Phase 2 reference data: the same for every tenant, read by the application and never written by it. */
@@ -267,7 +320,7 @@ describe('T-P0-TEN-01 the database is set up to keep tenants apart', () => {
         await client.query<{ relname: string; relrowsecurity: boolean; relforcerowsecurity: boolean }>(
           `SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity
              FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-            WHERE n.nspname = 'spectra' AND c.relkind = 'r'`
+            WHERE n.nspname = 'spectra' AND c.relkind IN ('r', 'p')`
         )
       ).rows
     );
@@ -659,8 +712,8 @@ describe('T-P0-TEN-04 credentials carry the tenant', () => {
     await dropTenant(doomed.tenantId);
 
     const res = await app.inject({ method: 'GET', url: '/findings', headers: { authorization: `Bearer ${session}` } });
-    assert.equal(res.statusCode, 200, 'a valid signature still parses');
-    assert.deepEqual(JSON.parse(res.body).findings, [], 'but there is nothing left to see');
+    // Phase 7 session binding: deleted tenant cascades sessions → JWT sid is inactive → 401.
+    assert.equal(res.statusCode, 401, 'deleted-tenant session must not keep reading');
   });
 
   test('a tampered session is refused', async () => {

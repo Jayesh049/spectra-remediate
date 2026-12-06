@@ -1,0 +1,12 @@
+# Vulnerable functions in sqlalchemy (Phase 2, WP-2.1). See curated.ts for the format.
+- cve: CVE-2019-7164
+  package: sqlalchemy
+  import_names: [sqlalchemy]
+  affected: "< 1.2.19"
+  symbols: [sqlalchemy.sql.expression.text]
+  note: >-
+    text() with string interpolation of user input is SQL injection. Call sites that build text()
+    from request data are the reach target.
+  confidence: high
+  evidence: https://nvd.nist.gov/vuln/detail/CVE-2019-7164
+  reviewed_by: spectra-slice-c

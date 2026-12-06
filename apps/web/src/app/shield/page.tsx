@@ -3,31 +3,86 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, getToken } from '@/lib/api';
+import { PhaseStatusBadge } from '@/components/platform/PhaseStatusBadge';
+import { PartnerBlockersPanel } from '@/components/platform/PartnerBlockersPanel';
+import {
+  PartnerGatesPanel,
+  type PartnerGatesPayload,
+} from '@/components/platform/PartnerGatesPanel';
+
+type ShieldStatus = {
+  enabled?: boolean;
+  mode?: string;
+  worker?: string;
+  note?: string;
+  blockedIps?: number;
+  [key: string]: unknown;
+};
 
 export default function ShieldPage() {
   const router = useRouter();
-  const [status, setStatus] = useState<any>(null);
+  const [status, setStatus] = useState<ShieldStatus | null>(null);
+  const [partnerGates, setPartnerGates] = useState<PartnerGatesPayload | null>(null);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     if (!getToken()) {
       router.replace('/login');
       return;
     }
-    api('/shield/status').then(setStatus);
+    api<ShieldStatus>('/shield/status')
+      .then((s) => {
+        setStatus(s);
+        setError('');
+      })
+      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load shield status'));
+    api<{ partnerGateStubs?: Record<string, PartnerGatesPayload> }>('/platform/phase-gates')
+      .then((r) => setPartnerGates(r.partnerGateStubs?.['3'] ?? null))
+      .catch(() => setPartnerGates(null));
   }, [router]);
 
   return (
     <div className="stack-gap">
-      <div>
-        <h1 className="h1">Shield</h1>
-        <p className="muted">Coming free with your plan · Cloudflare Workers edge</p>
+      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
+        <div>
+          <div className="muted" style={{ fontSize: 12, letterSpacing: '0.04em', textTransform: 'uppercase' }}>
+            Edge
+          </div>
+          <h1 className="h1">Shield</h1>
+          <p className="muted">Included with your plan · Cloudflare Workers edge</p>
+        </div>
+        <PhaseStatusBadge phaseId={3} endpointStatus={partnerGates?.phaseStatus} />
       </div>
-      <div className="panel stack-gap">
+      <PartnerBlockersPanel phaseId={3} />
+      <PartnerGatesPanel gates={partnerGates} testId="shield-partner-gates" />
+      <div className="panel stack-gap" data-testid="shield-status">
         <div className="badge badge-success">$0 — non-chargeable</div>
         <p>
           When live traffic contains thousands of safe IPs and <strong>one</strong> malicious IP, that IP
           is blocked at the edge before origin. Legitimate traffic is uninterrupted.
         </p>
+        <div className="row" style={{ gap: 24, flexWrap: 'wrap' }}>
+          <div className="stack-gap">
+            <div className="metric-label">Enabled</div>
+            <p style={{ margin: 0 }} data-testid="shield-enabled">
+              {status?.enabled == null ? '—' : status.enabled ? 'yes' : 'no'}
+            </p>
+          </div>
+          <div className="stack-gap">
+            <div className="metric-label">Mode</div>
+            <p style={{ margin: 0 }} data-testid="shield-mode">
+              {String(status?.mode ?? status?.worker ?? '—')}
+            </p>
+          </div>
+          <div className="stack-gap">
+            <div className="metric-label">Blocked IPs (window)</div>
+            <p style={{ margin: 0 }} data-testid="shield-blocked">
+              {typeof status?.blockedIps === 'number' ? status.blockedIps : '—'}
+            </p>
+          </div>
+        </div>
+        {status?.note && <p className="muted">{String(status.note)}</p>}
+        {error && <div className="error">{error}</div>}
         <div className="metric-label">TC-SHIELD-001 — Needle in haystack</div>
         <ol className="muted">
           <li>~1000+ benign clients succeed — none blocked</li>
@@ -36,10 +91,9 @@ export default function ShieldPage() {
           <li>Blocked IP stays denied until TTL / manual unblock</li>
           <li>Visible in UI + audit event <code>ip_blocked</code></li>
         </ol>
-        <pre className="pre">{JSON.stringify(status, null, 2)}</pre>
         <p className="muted">
-          Implementation lives in <code>apps/shield-worker</code> (Durable Object per tenant+IP). Deferred
-          until Remediate loop is proven.
+          Implementation lives in <code>apps/shield-worker</code> (Durable Object per tenant+IP). Phase badge is
+          Cloudflare Workers edge protection for your plan.
         </p>
       </div>
     </div>

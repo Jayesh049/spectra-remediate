@@ -207,7 +207,10 @@ The additions are new sources, new rules and two new sinks; the three new JavaSc
 variables by token, so a name that only appears inside a string does not count.
 
 Known limits, measured in step 7: data is followed inside one function; C# minimal-API lambdas and Kotlin
-expression lambdas are not yet treated as handlers; Razor, ERB and Blade templates are not read.
+expression lambdas are not yet treated as handlers.
+
+> **STALE (2026-12-05):** Earlier step-7 text said Razor / ERB / Blade “are not read.” They are scanned via
+> `templates.ts` (`aise.*.xss.{razor,blade,erb}-raw`).
 
 Tests: 242 in the suite, all passing. `test/rules.test.ts` runs every fixture; `test/languages.test.ts` (27)
 covers reading, statements, scopes, assignments, parameters, loops and identity in the six new languages.
@@ -356,14 +359,21 @@ What is still wrong, from the lists above:
   includes, and 3 are reflected XSS through `$_GET`, two of them behind filters that can be bypassed. 2 false:
   the "impossible" command level checks each octet with `is_numeric` and rebuilds the address, which the engine
   does not recognise as validation.
-- Mutillidae, 5 false and 2 missed: 3 of the false are output on the protected security level, where the value
-  is encoded or validated on a branch the engine cannot tell apart from the unprotected one; the other 2 print
-  an error message built from the input through the app's own error formatter, and the contents of a file the
-  user picked. The misses are a curl SSRF and user XML echoed raw.
-- NodeGoat, 2 missed: a MongoDB `$where` built from a value the route takes from the query in another file, and
-  `needle.get` of a URL joined from two query values. pygoat, 4 missed: two `raw()` queries, a blog post written
-  into a template, and `Popen(..., shell=True)` whose callers are in another file. JavaScript and Python follow
-  data across files in Phase 2.
+- Mutillidae residual: user XML echoed raw (and FP noise on protected security-level branches). Curl SSRF is
+  covered (PHP shell-curl sink, 2026-12-05).
+- NodeGoat e4 (`$where` from `req.query.threshold` into the DAO) closed by Phase 2 JS cross-file MVP
+  (2026-12-05): index `this.method = (…) => {}`, re-analyse callee with the param seeded. Follow-ups: class
+  methods. Phase 2 MVPs now include return-taint, class-method indexing, object-shape seed for
+  `requiresRawValue`, JS require-graph path preference for `require`/`import`, Python
+  `from … import` / `import … as` module-path preference, and one-hop JS/Python barrel re-exports
+  (`export { x } from` / `module.exports = require(...)` / package `__init__` `from .mod import`),
+  plus same-file `const mod = './x'; require(mod)`, `require('./lib/' + name)` when
+  `name` is a string constant, `await import('./x')`, multi-hop barrels (up to 3), and
+  Python `from .mod import` / `from ..mod import`.
+  `needle.get` SSRF is covered (JS needle sink, 2026-12-05).
+- pygoat: same-function `sql_query = "…"+name+…` → `.raw(sql_query)` is covered (Phase-1 constructed taint,
+  2026-12-05). Remaining misses stay design limits: stored blog→template SSTI, and `Popen(..., shell=True)`
+  whose callers are in another file (Phase 2).
 
 Scan time for a whole upload: 81 s for the 2,770-file OWASP Benchmark (about 29 ms a file), 18 s for Mutillidae's
 184 large PHP pages, under 3 s for every other app. Worth watching as projects grow; it is well inside the

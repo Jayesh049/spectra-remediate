@@ -15,7 +15,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { api, getToken } from '@/lib/api';
-import { KIND_LABEL, STATUS_LABEL, traceOf, when, type Finding } from '@/lib/security';
+import { KIND_LABEL, STATUS_LABEL, traceOf, when, type Finding, type Status } from '@/lib/security';
 import {
   LIFECYCLE_LABEL,
   ORIGIN_LABEL,
@@ -49,12 +49,19 @@ import {
   WhereSection,
 } from '@/components/security/FindingIntelligence';
 import { BucketPill, RiskDetailSection } from '@/components/security/RiskPanel';
+import { TriagePanel } from '@/components/security/TriagePanel';
+import { OwnershipPanel } from '@/components/security/OwnershipPanel';
+import { VerdictSuggestion, type AppliedSuggestion } from '@/components/security/VerdictSuggestion';
 
 export default function SecurityFindingPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [data, setData] = useState<FindingDetailResponse | null>(null);
   const [error, setError] = useState('');
+  const [reason, setReason] = useState('');
+  const [acceptedUntil, setAcceptedUntil] = useState('');
+  const [decisionNote, setDecisionNote] = useState('');
+  const [saving, setSaving] = useState(false);
 
   const load = useCallback(() => {
     api<FindingDetailResponse>(`/security/findings/${encodeURIComponent(id)}`)
@@ -64,6 +71,42 @@ export default function SecurityFindingPage() {
       })
       .catch((e) => setError(e instanceof Error ? e.message : 'Could not load the finding.'));
   }, [id]);
+
+  async function changeStatus(next: Status, applying?: AppliedSuggestion) {
+    const needsReason = next === 'false_positive' || next === 'accepted_risk';
+    const why = applying ? (applying.reason ?? '') : reason.trim();
+    const until = applying ? (applying.acceptedUntil ?? '') : acceptedUntil;
+    if (needsReason && why.length < 5) {
+      setDecisionNote('Say why, in a sentence.');
+      return;
+    }
+    if (next === 'accepted_risk' && !until) {
+      setDecisionNote('An accepted risk needs a date it comes back.');
+      return;
+    }
+    setSaving(true);
+    setDecisionNote('');
+    try {
+      const body: Record<string, unknown> = { status: next };
+      if (needsReason) body.reason = why;
+      if (next === 'accepted_risk') body.acceptedUntil = new Date(until).toISOString();
+      if (applying) body.suggestionId = applying.id;
+      await api(`/security/findings/${encodeURIComponent(id)}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify(body),
+      });
+      setReason('');
+      setAcceptedUntil('');
+      setDecisionNote(
+        applying ? `Marked as ${STATUS_LABEL[next].toLowerCase()}, as decided before.` : `Marked as ${STATUS_LABEL[next].toLowerCase()}.`,
+      );
+      load();
+    } catch (e) {
+      setDecisionNote(e instanceof Error ? e.message : 'Decision failed');
+    } finally {
+      setSaving(false);
+    }
+  }
 
   useEffect(() => {
     if (!getToken()) {
@@ -140,6 +183,62 @@ export default function SecurityFindingPage() {
 
       <Section id="priority" title="Priority" hint="Which bucket to act on, and every input behind it">
         <RiskDetailSection findingId={finding.id} projectId={finding.projectId} />
+      </Section>
+
+      <Section id="triage" title="Triage advice" hint="WP-2.5 · never changes status">
+        <TriagePanel findingId={finding.id} />
+        <OwnershipPanel findingId={finding.id} />
+      </Section>
+
+      <Section id="decision" title="Decision" hint="Same PATCH as the list drawer">
+        <div className="panel stack-gap" data-testid="finding-decision">
+          <VerdictSuggestion
+            findingId={finding.id}
+            status={finding.status}
+            saving={saving}
+            onApply={(s) => changeStatus(s.status, s)}
+          />
+          <label className="field">
+            <span>Reason, needed to dismiss or accept</span>
+            <input
+              className="input"
+              type="text"
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder="What did you check, and what did you conclude?"
+              data-testid="finding-decision-reason"
+            />
+          </label>
+          <label className="field">
+            <span>Accepted until</span>
+            <input
+              className="input"
+              type="date"
+              value={acceptedUntil}
+              onChange={(e) => setAcceptedUntil(e.target.value)}
+              data-testid="finding-decision-until"
+            />
+          </label>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button type="button" className="btn btn-primary btn-small" disabled={saving} onClick={() => changeStatus('confirmed')}>
+              Confirm
+            </button>
+            <button type="button" className="btn btn-small" disabled={saving} onClick={() => changeStatus('false_positive')}>
+              Not a problem
+            </button>
+            <button type="button" className="btn btn-small" disabled={saving} onClick={() => changeStatus('accepted_risk')}>
+              Accept for now
+            </button>
+            <button type="button" className="btn btn-small" disabled={saving} onClick={() => changeStatus('open')}>
+              Reopen
+            </button>
+          </div>
+          {decisionNote && (
+            <p className="muted" style={{ margin: 0 }} data-testid="finding-decision-note">
+              {decisionNote}
+            </p>
+          )}
+        </div>
       </Section>
 
       <Section id="finding" title="Finding">

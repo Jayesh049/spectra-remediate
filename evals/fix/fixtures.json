@@ -1,0 +1,53 @@
+{
+  "description": "WP-2.6 / WP-2.7 decideTwinOutcome + assertCanApply contract (no DB). Mirrors T-P2-FIX-01..02 / T-A4-TWIN-01..02 expectations.",
+  "gates": {
+    "verified": "buildOk && benignPass && attackNeutralized",
+    "builds_but_unverified": "buildOk && !(benignPass && attackNeutralized)",
+    "failed": "!buildOk",
+    "apply": "only when outcome is verified (never failed / builds_but_unverified / queued / rejected_guards)"
+  },
+  "twinCases": [
+    {
+      "id": "both-true",
+      "gateIds": ["T-P2-FIX-01", "T-A4-TWIN-01"],
+      "buildOk": true,
+      "benignPass": true,
+      "attackNeutralized": true,
+      "expectOutcome": "verified",
+      "canApply": true
+    },
+    {
+      "id": "hostile-attack",
+      "gateIds": ["T-P2-FIX-02", "T-A4-TWIN-02"],
+      "buildOk": true,
+      "benignPass": true,
+      "attackNeutralized": false,
+      "expectOutcome": "builds_but_unverified",
+      "canApply": false
+    },
+    {
+      "id": "benign-break",
+      "gateIds": ["T-P2-FIX-01", "T-A4-TWIN-01"],
+      "buildOk": true,
+      "benignPass": false,
+      "attackNeutralized": true,
+      "expectOutcome": "builds_but_unverified",
+      "canApply": false
+    },
+    {
+      "id": "build-failed",
+      "gateIds": ["T-P2-FIX-01", "T-A4-TWIN-01"],
+      "buildOk": false,
+      "benignPass": true,
+      "attackNeutralized": true,
+      "expectOutcome": "failed",
+      "canApply": false
+    }
+  ],
+  "refuseApplyStates": ["failed", "builds_but_unverified", "rejected_guards", "queued"],
+  "fullSuite": {
+    "note": "FakeSandbox + worker path, markApplied, list/idempotent — requires Postgres",
+    "command": "npm run test:phase2 -w @aisecurity/api",
+    "file": "apps/api/test/fix-attempt-twin.test.ts"
+  }
+}

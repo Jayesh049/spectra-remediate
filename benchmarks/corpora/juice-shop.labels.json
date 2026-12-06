@@ -229,7 +229,7 @@
       "end": 65,
       "cwe": 95,
       "mustDetect": true,
-      "why": "eval of the stored username between #{ } (SSTI challenge)"
+      "why": "eval of the stored username between #{ } (SSTI challenge). Request-taint only: the username is read from the DB, so Phase-1 taint mode misses it by design (same family as j18/j20)."
     },
     {
       "id": "j20",

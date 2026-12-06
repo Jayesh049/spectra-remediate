@@ -1,0 +1,15 @@
+{
+  "fixId": "twin-fix-14",
+  "slot": 14,
+  "title": "Rails strong params",
+  "cwe": "CWE-915",
+  "language": "rb",
+  "twin": {
+    "beforeFindings": 1,
+    "afterFindings": 0,
+    "note": "Synthetic twin counts for blind review packet"
+  },
+  "filesChanged": [
+    "app/controllers/users_controller.rb"
+  ]
+}

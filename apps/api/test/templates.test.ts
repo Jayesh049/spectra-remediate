@@ -32,7 +32,7 @@ function expectationsOf(source: string): Array<{ line: number; ruleId: string; m
   const lines = source.split('\n');
   const out: Array<{ line: number; ruleId: string; mustFire: boolean }> = [];
   for (let i = 0; i < lines.length; i++) {
-    const match = /(?:#|\/\/-?)\s*(ruleid|ok):\s*([\w.-]+)/.exec(lines[i]);
+    const match = /(?:#|\/\/-?|\{\{--|<%#)\s*(ruleid|ok):\s*([\w.-]+)/.exec(lines[i]);
     if (!match) continue;
     out.push({ line: i + 2, ruleId: match[2], mustFire: match[1] === 'ruleid' });
   }
@@ -70,7 +70,15 @@ describe('T-P1B-TPL templates', () => {
   }
 
   test('templates count as analysed in the coverage report, under their own name', () => {
-    for (const [file, name] of [['views/a.ejs', 'EJS'], ['views/a.pug', 'Pug'], ['views/a.hbs', 'Handlebars'], ['Views/Home/Index.cshtml', 'Razor'], ['Pages/Bio.razor', 'Razor']]) {
+    for (const [file, name] of [
+      ['views/a.ejs', 'EJS'],
+      ['views/a.pug', 'Pug'],
+      ['views/a.hbs', 'Handlebars'],
+      ['Views/Home/Index.cshtml', 'Razor'],
+      ['Pages/Bio.razor', 'Razor'],
+      ['views/a.blade.php', 'Blade'],
+      ['views/a.html.erb', 'ERB'],
+    ]) {
       assert.deepEqual(inventory.classifyPath(file), { kind: 'code', language: name, analysed: true }, file);
     }
   });

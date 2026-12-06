@@ -84,7 +84,7 @@ const MULTI_PUNCT: Record<Phase1bLanguage, readonly string[]> = {
   csharp: ['?.', '=>', '::', '->'],
   go: [],
   php: ['?->', '->', '::', '=>'],
-  ruby: ['&.', '::', '=>'],
+  ruby: ['&.', '::', '=>', '->'],
 };
 
 const IDENT_START = /[A-Za-z_¡-￿]/;

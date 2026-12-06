@@ -81,7 +81,7 @@ export interface SemEndpoint {
   calls: string[];
 }
 
-export type SinkCategory = 'sql' | 'command' | 'path' | 'ssrf' | 'redirect' | 'deserialization' | 'xss' | 'ldap' | 'xpath' | 'crypto' | 'upload' | 'xxe' | 'eval' | 'ssti' | 'nosql';
+export type SinkCategory = 'sql' | 'command' | 'path' | 'ssrf' | 'redirect' | 'deserialization' | 'xss' | 'ldap' | 'xpath' | 'crypto' | 'upload' | 'xxe' | 'eval' | 'ssti' | 'nosql' | 'trust';
 
 export interface SemArgument {
   kind: string;
@@ -340,7 +340,7 @@ interface TextSink {
   category: SinkCategory;
   api: string;
   pattern: RegExp;
-  argument?: 'first' | 'all' | 'none';
+  argument?: 'first' | 'all' | 'none' | 'second';
   unsafeWhen?: RegExp;
   safeWhen?: RegExp;
   /** For `.Filter =` style assignments, the right-hand side is the argument. */
@@ -373,6 +373,9 @@ const OTHER_SINKS: TextSink[] = [
   { category: 'eval', api: 'CSharpScript', pattern: /\bCSharpScript\.(?:EvaluateAsync|RunAsync|Create)\s*(?:<[^>]*>)?\s*\(/ },
   { category: 'ssti', api: 'RunCompile', pattern: /\.(?:RunCompile|Compile)\s*\(/ },
   { category: 'nosql', api: 'Find', pattern: /\.(?:Find|FindAsync|FindOne|DeleteMany|DeleteOne|UpdateMany|UpdateOne|CountDocuments)\s*\((?=\s*(?:BsonDocument\.Parse|Builders<))/, unsafeWhen: /^\s*BsonDocument\.Parse\s*\(\s*\w/, safeWhen: /^\s*Builders</ },
+  // Session trust: value arg (2nd) or RHS of Session[key] = …
+  { category: 'trust', api: 'Session.SetString', pattern: /\b\w*[Ss]ession\.Set(?:String|Int32|Object)\s*\(/, argument: 'second' },
+  { category: 'trust', api: 'Session[]', pattern: /\b\w*[Ss]ession\s*\[[^\]]+\]\s*=\s*(?!=)/, assignment: true },
 ];
 
 const SANITIZERS: Record<string, RegExp> = {
@@ -911,7 +914,14 @@ export function fallbackSemantics(files: Record<string, string>): SemanticsDocum
         const open = body.indexOf('(', m.index);
         const args = open >= 0 ? argumentText(body, open) : '';
         if (!args.trim() && other.api !== 'Process.Start') continue;
-        push(other.category, other.api, m.index, other.argument === 'all' ? args : splitTopLevel(args)[0] ?? '', other);
+        const parts = splitTopLevel(args);
+        const picked =
+          other.argument === 'all'
+            ? args
+            : other.argument === 'second'
+              ? (parts[1] ?? '')
+              : (parts[0] ?? '');
+        push(other.category, other.api, m.index, picked, other);
       }
     }
   };

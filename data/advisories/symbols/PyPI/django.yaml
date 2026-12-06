@@ -1,0 +1,12 @@
+# Vulnerable functions in django (Phase 2, WP-2.1). See curated.ts for the format.
+- cve: CVE-2024-27351
+  package: django
+  import_names: [django]
+  affected: ">= 5.0a1, < 5.0.3"
+  symbols: [django.utils.text.Truncator.chars]
+  note: >-
+    Truncator.chars could be quadratic on crafted HTML. Reachability is interesting when user text
+    is truncated for display.
+  confidence: medium
+  evidence: https://www.djangoproject.com/weblog/2024/mar/04/security-releases/
+  reviewed_by: spectra-slice-c

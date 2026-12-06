@@ -28,4 +28,6 @@ app.get('/api/user-by-name', async (req, res) => {
   res.json({ q, users });
 });
 
+app.get('/api/health', (_req, res) => res.json({ ok: true }));
+
 app.listen(5050);

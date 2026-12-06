@@ -25,7 +25,13 @@ import type { DependencyFinding } from './osv';
 import type { Dependency } from './dependencies';
 import type { BucketName } from '../risk/engine';
 
-export type FindingStatus = 'open' | 'confirmed' | 'false_positive' | 'accepted_risk' | 'fixed';
+export type FindingStatus =
+  | 'open'
+  | 'confirmed'
+  | 'false_positive'
+  | 'accepted_risk'
+  | 'fixed'
+  | 'fixed_pending_verification';
 export type ScanTrigger = 'push' | 'pull_request' | 'manual' | 'schedule' | 'onboarding';
 export type ScanStatus = 'queued' | 'fetching' | 'analysing' | 'normalising' | 'completed' | 'failed' | 'cancelled';
 

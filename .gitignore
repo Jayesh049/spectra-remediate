@@ -19,6 +19,12 @@ artifacts/
 *.log
 .wrangler/
 apps/web/out/
+evals/blind-review/out/
+evals/dual-reach/out/
+# Partner-filled measurements (commercial/ops/adoption) — never commit filled copies
+evals/**/partner-measurements.json
+evals/**/MISSING.md
+evals/**/out/worksheets/PROGRESS.md
 packages/*/dist/
 apps/*/dist/
 samples/**/node_modules/
@@ -50,3 +56,9 @@ data/osv/osv-snapshot.json
 # personal notes and material, not part of the product
 /private/
 /Recruiter_Showcase_Kit_*.pdf
+
+# Local planning / research artifacts — keep on disk, never commit
+/reports/
+/research_notes/
+docs/phase-plan/chat-starters/
+/diligence/

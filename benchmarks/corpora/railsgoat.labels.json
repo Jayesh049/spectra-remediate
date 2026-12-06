@@ -13,7 +13,8 @@
     502,
     611,
     295,
-    916
+    916,
+    328
   ],
   "fullyLabelled": [
     "app/controllers/admin_controller.rb",
@@ -163,6 +164,33 @@
       "cwe": 94,
       "mustDetect": true,
       "why": "self.try(params[:graph])"
+    },
+    {
+      "id": "e14",
+      "file": "app/controllers/api/v1/users_controller.rb",
+      "start": 42,
+      "end": 42,
+      "cwe": 328,
+      "mustDetect": true,
+      "why": "OpenSSL::Digest::SHA1.hexdigest for API access-token check"
+    },
+    {
+      "id": "e15",
+      "file": "app/controllers/password_resets_controller.rb",
+      "start": 48,
+      "end": 48,
+      "cwe": 328,
+      "mustDetect": true,
+      "why": "Digest::MD5.hexdigest(email) as password-reset token material"
+    },
+    {
+      "id": "e16",
+      "file": "app/controllers/password_resets_controller.rb",
+      "start": 57,
+      "end": 57,
+      "cwe": 328,
+      "mustDetect": true,
+      "why": "Digest::MD5.hexdigest(@user.email) validates the reset token"
     }
   ]
 }

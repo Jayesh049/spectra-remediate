@@ -11,7 +11,7 @@
     "BUG-010 PASS: verify button disabled without URL",
     "SCREENSHOT 14-bug010-fixed-disabled.png",
     "SCREENSHOT 15-surface-round2.png",
-    "BUG-011 PASS: surface shows 6 remediation graph(s)",
+    "BUG-011 PASS: surface shows 1 remediation graph(s)",
     "SCREENSHOT 15-bug011-graphs-ok.png",
     "BUG-012 PASS: copyright footer persists",
     "SCREENSHOT 16-api-auth-check-context.png",

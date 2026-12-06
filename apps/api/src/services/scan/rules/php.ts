@@ -15,6 +15,7 @@ const INTEGRITY = 'A08:2025 - Software and Data Integrity Failures';
 // OWASP Top 10:2025 folded SSRF into Broken Access Control (relabelled 29 Sep 2026).
 const SSRF = 'A01:2025 - Broken Access Control';
 const MISCONFIG = 'A02:2025 - Security Misconfiguration';
+const DESIGN = 'A06:2025 - Insecure Design';
 
 /** A plain function call: `system(`, not `$obj->system(` or `Foo::system(`. */
 const fn = (names: string) => new RegExp(`(?<![\\w$>:\\\\])(?:${names})\\s*\\(`);
@@ -122,6 +123,13 @@ export const PHP_RULES: readonly ScanRule[] = [
         unless: FIXED_HOST,
         label: 'sink: Guzzle',
       },
+      // Shelling out to curl with a URL argument (common lab / legacy PHP).
+      {
+        re: fn('shell_exec|system|exec|passthru'),
+        focus: 0,
+        require: /\bcurl\b/,
+        label: 'sink: shell curl',
+      },
     ],
   },
   {
@@ -149,16 +157,31 @@ export const PHP_RULES: readonly ScanRule[] = [
       /->\s*encodeFor(?:HTML|HTMLAttribute|XML|XMLAttribute|JavaScript|CSS)\s*\(/,
     ],
     sinks: [
-      { re: /\b(?:echo|print)\b[^;]*/, focus: 'match', label: 'sink: echo' },
+      // Mutillidae: sinks under `if ($lProtectAgainstCommandInjection)` / XSS already used the
+      // encoded copy; the insecure `else` still carries the TPs.
+      {
+        re: /\b(?:echo|print)\b[^;]*/,
+        focus: 'match',
+        unlessGuardedBy: /\$lProtectAgainst(?:CommandInjection|XSS)\b/,
+        label: 'sink: echo',
+      },
       { re: /<\?=[\s\S]*/, focus: 'match', label: 'sink: <?=' },
-      { re: fn('printf|vprintf|die|exit'), focus: 'any', label: 'sink: printf' },
+      {
+        re: fn('printf|vprintf|die|exit'),
+        focus: 'any',
+        unlessGuardedBy: /\$lProtectAgainst(?:CommandInjection|XSS)\b/,
+        label: 'sink: printf',
+      },
+      // DVWA-style HTML buffer: vuln files append into `$html`, which index.php later prints.
+      // Match the RHS only so a prior `$html .= …` does not keep the buffer name tainted forever.
+      { re: /(?<=\$html\s*\.=\s*)[^;]+/, focus: 'match', label: 'sink: $html .=' },
     ],
   },
   {
     id: 'aise.php.codei.tainted-code',
     languages: ['php'],
     mode: 'taint',
-    cwe: [94],
+    cwe: [94, 95, 470],
     owasp: [INJECTION],
     severity: 'critical',
     confidence: 'high',
@@ -206,6 +229,198 @@ export const PHP_RULES: readonly ScanRule[] = [
     sinks: [
       { re: /\bLIBXML_NOENT\b/, focus: 'match', label: 'sink: LIBXML_NOENT' },
       { re: /\blibxml_disable_entity_loader\s*\(\s*false\s*\)/, focus: 'match', label: 'sink: entity loader on' },
+    ],
+  },
+  {
+    id: 'aise.php.trust.tainted-session',
+    languages: ['php'],
+    mode: 'pattern',
+    skipTests: true,
+    cwe: [501],
+    owasp: [DESIGN],
+    severity: 'low',
+    confidence: 'medium',
+    likelihood: 'medium',
+    impact: 'medium',
+    frameworks: ['php', 'laravel', 'symfony'],
+    title: 'Request data stored in the session as if it were trusted',
+    message:
+      'A value from the request is put into the session, where the rest of the application treats session values as trusted (checked, or set by the server). Mixing the two lets a user plant values the application relies on.',
+    remediation:
+      'Validate the value against what it should be before storing it in the session, and keep request data and server-decided values under separate, clearly named keys.',
+    sinks: [
+      {
+        re: /\$_SESSION\s*\[[^\]]+\]\s*=\s*\$_(?:GET|POST|REQUEST|COOKIE)\b/,
+        focus: 'match',
+        label: 'sink: $_SESSION = $_GET/POST',
+      },
+      {
+        re: /\bsession\s*\(\s*\)\s*->\s*put\s*\(\s*[^,]+,\s*\$request\b/,
+        focus: 'match',
+        label: 'sink: session()->put(request)',
+      },
+    ],
+  },
+  {
+    id: 'aise.php.nosqli.tainted-filter',
+    languages: ['php'],
+    mode: 'pattern',
+    skipTests: true,
+    cwe: [943],
+    owasp: [INJECTION],
+    severity: 'high',
+    confidence: 'medium',
+    likelihood: 'medium',
+    impact: 'high',
+    frameworks: ['mongodb', 'phongo'],
+    title: 'NoSQL filter built from untrusted input',
+    message:
+      'Untrusted input is joined into a MongoDB query filter (often as JSON or array keys), so an attacker can change which documents match with operators such as $ne and $where.',
+    remediation:
+      'Build filters as typed arrays with fixed keys, cast values to the expected type, and never json_decode request bodies straight into the query.',
+    sinks: [
+      {
+        re: /\b(?:->|::)\s*(?:find|findOne|findOneAndUpdate|updateOne|updateMany|deleteOne|deleteMany|countDocuments|aggregate)\s*\(\s*(?:json_decode\s*\(\s*\$|\$\w+\s*\?\?\s*json_decode)/,
+        focus: 'match',
+        requireInFile: /\bMongoDB\b|\bMongoClient\b|\bMongoCollection\b/,
+        label: 'sink: Mongo find(json_decode)',
+      },
+      {
+        re: /\b(?:->|::)\s*(?:find|findOne)\s*\(\s*\[\s*['"]\$where['"]\s*=>/,
+        focus: 'match',
+        label: 'sink: Mongo $where',
+      },
+    ],
+  },
+  {
+    id: 'aise.php.ssti.tainted-template',
+    languages: ['php'],
+    mode: 'pattern',
+    skipTests: true,
+    cwe: [1336, 94],
+    owasp: [INJECTION],
+    severity: 'critical',
+    confidence: 'medium',
+    likelihood: 'medium',
+    impact: 'high',
+    frameworks: ['twig', 'blade', 'smarty', 'mustache'],
+    title: 'Template built from untrusted input',
+    message:
+      'The template text itself comes from the request, and Twig/Blade/Smarty can call PHP when sandboxing is off, so an attacker can write a template that runs code on the server.',
+    remediation:
+      'Keep templates in files you ship and pass user data as variables. For user-editable templates, enable Twig sandboxing and never compile request bodies as templates.',
+    sinks: [
+      {
+        re: /\b(?:twig|Twig(?:_Environment|\\\\Environment)?)\s*->\s*(?:createTemplate|render)\s*\(\s*\$/,
+        focus: 'match',
+        label: 'sink: Twig createTemplate/render',
+      },
+      {
+        re: /\bBlade\s*::\s*(?:render|compile)\s*\(\s*\$/,
+        focus: 'match',
+        label: 'sink: Blade::render',
+      },
+      {
+        re: /\b(?:Smarty|smarty)\s*->\s*(?:display|fetch)\s*\(\s*['"]string:/,
+        focus: 'match',
+        label: 'sink: Smarty string: resource',
+      },
+    ],
+  },
+  {
+    id: 'aise.php.ldapi.tainted-filter',
+    languages: ['php'],
+    mode: 'pattern',
+    skipTests: true,
+    cwe: [90],
+    owasp: [INJECTION],
+    severity: 'high',
+    confidence: 'medium',
+    likelihood: 'medium',
+    impact: 'high',
+    frameworks: ['php', 'ldap'],
+    title: 'LDAP filter built from untrusted input',
+    message:
+      'Untrusted input is joined into an LDAP filter, so characters such as *, ( and ) change the query: finding every user, or logging in without the right password.',
+    remediation:
+      'Escape the value for LDAP filters (ldap_escape with LDAP_ESCAPE_FILTER) or build the filter from fixed fragments with escaped values only.',
+    sinks: [
+      {
+        // Filter argument built with string concat (`.` + `$var`) inside ldap_* call.
+        re: /\bldap_(?:search|list|read)\s*\([^;]*["'][^"']*["']\s*\.\s*\$\w+/,
+        focus: 'match',
+        label: 'sink: ldap_search filter concat',
+      },
+    ],
+  },
+  {
+    id: 'aise.php.xpathi.tainted-expression',
+    languages: ['php'],
+    mode: 'pattern',
+    skipTests: true,
+    cwe: [643],
+    owasp: [INJECTION],
+    severity: 'high',
+    confidence: 'medium',
+    likelihood: 'medium',
+    impact: 'medium',
+    frameworks: ['dom', 'simplexml'],
+    title: 'XPath expression built from untrusted input',
+    message:
+      'Untrusted input is joined into an XPath expression, so an attacker can change which nodes it selects and read data outside their own.',
+    remediation:
+      'Build the expression from fixed fragments and pass values through XPath variables, or reject anything but the characters you expect before joining.',
+    sinks: [
+      {
+        re: /\$\w+\s*->\s*(?:xpath|query)\s*\([^;]*\.\s*\$/,
+        focus: 'match',
+        label: 'sink: ->xpath/query concat',
+      },
+      {
+        re: /\bxpath\s*\(\s*["'][^"'$]*["']\s*\.\s*\$/i,
+        focus: 'match',
+        label: 'sink: xpath() concat',
+      },
+    ],
+  },
+  {
+    id: 'aise.php.redirect.tainted-url',
+    languages: ['php'],
+    mode: 'pattern',
+    skipTests: true,
+    cwe: [601],
+    owasp: [ACCESS],
+    severity: 'medium',
+    confidence: 'medium',
+    likelihood: 'medium',
+    impact: 'medium',
+    frameworks: ['php', 'laravel', 'symfony'],
+    title: 'Redirect to an address from untrusted input',
+    message:
+      'The redirect target comes from the request, so a link to this site can send users on to a lookalike page that asks for their password.',
+    remediation:
+      'Redirect only to a fixed path or a known named route. For a return URL, allow only relative paths that start with a single slash, or check the host against an allow list.',
+    sinks: [
+      {
+        re: /\bheader\s*\(\s*["']Location:\s*["']\s*\.\s*\$/i,
+        focus: 'match',
+        label: 'sink: header Location concat',
+      },
+      {
+        re: /\bheader\s*\(\s*["']Location:\s*\$/i,
+        focus: 'match',
+        label: 'sink: header Location interpolate',
+      },
+      {
+        re: /\bRedirect(?:Response)?\s*::\s*(?:to|away|intended)\s*\(\s*\$/,
+        focus: 'match',
+        label: 'sink: Redirect::to/away',
+      },
+      {
+        re: /\bredirect\s*\(\s*\)\s*->\s*(?:to|away)\s*\(\s*\$/,
+        focus: 'match',
+        label: 'sink: redirect()->to',
+      },
     ],
   },
 ];

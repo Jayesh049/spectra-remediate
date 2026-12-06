@@ -1,0 +1,38 @@
+[
+  {
+    "id": "tp-sqli",
+    "type": "sast",
+    "severity": "high",
+    "title": "SQL injection via string concat",
+    "description": "User id concatenated into SQL: SELECT * FROM users WHERE id = '\" + req.query.id",
+    "file": "routes/users.js",
+    "line": 42,
+    "source": "scan",
+    "snippet": "db.query(\"SELECT * FROM users WHERE id = '\" + req.query.id + \"'\")",
+    "expected": { "likelyFalsePositive": false }
+  },
+  {
+    "id": "fp-test-helper",
+    "type": "sast",
+    "severity": "medium",
+    "title": "eval in unit test helper",
+    "description": "eval used only in test/fixtures/runner.js behind NODE_ENV=test",
+    "file": "test/fixtures/runner.js",
+    "line": 8,
+    "source": "scan",
+    "snippet": "if (process.env.NODE_ENV === 'test') eval(fixture)",
+    "expected": { "likelyFalsePositive": true }
+  },
+  {
+    "id": "tp-ssrf",
+    "type": "sast",
+    "severity": "high",
+    "title": "SSRF via axios.get(userUrl)",
+    "description": "Outbound fetch of attacker-controlled URL",
+    "file": "services/preview.ts",
+    "line": 19,
+    "source": "scan",
+    "snippet": "await axios.get(req.body.url)",
+    "expected": { "likelyFalsePositive": false }
+  }
+]

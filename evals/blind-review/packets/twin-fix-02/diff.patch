@@ -1,0 +1,12 @@
+--- a/src/handler.js
++++ b/src/handler.js
+@@ -1,4 +1,5 @@
+-app.get('/search', (req, res) => {
+-  res.send('<h1>Results for ' + req.query.q + '</h1>');
+-});
+-
++import { escapeHtml } from './html.js';
++app.get('/search', (req, res) => {
++  res.send('<h1>Results for ' + escapeHtml(req.query.q) + '</h1>');
++});
++

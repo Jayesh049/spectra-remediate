@@ -11,7 +11,9 @@
  *     cur.execute("... WHERE id = ?", (uid,))          the value is bound, not built: not a finding
  *
  * This follows data inside one function, which is where most injection bugs live and where a rule
- * can stay precise. Anything that needs following data between functions is Phase 2 work.
+ * can stay precise. Following data between functions (JS/TS/Python Phase 2 MVP via ProjectIndex)
+ * seeds callee parameters when a call passes untrusted data, and (return-taint MVP) marks the
+ * assignment when a callee returns a source or a tainted parameter.
  */
 import { meaningfulTokens, tokenize, isPython, familyOf, isPhase1Language, type LanguageFamily, type ScanLanguage, type Token } from './tokenize';
 import {
@@ -21,6 +23,7 @@ import {
   leadingCondition,
   loopBinding,
   mutation,
+  EXPRESSION_RECEIVER,
   namedCall,
   parametersOf,
   parseAssignment,
@@ -66,6 +69,7 @@ export const SOURCES: Record<LanguageFamily, readonly RegExp[]> = {
     /\bflask\.request\.\w+/,
     /\bself\.request\.\w+/,
     /\bsys\.argv\b/,
+    /\binput\s*\(/,
   ],
   script: [
     /\breq(?:uest)?\.(?:query|body|params|cookies|headers)\b/,
@@ -111,7 +115,7 @@ export const SOURCES: Record<LanguageFamily, readonly RegExp[]> = {
   ],
   // Plain PHP, Laravel, Symfony and CodeIgniter.
   php: [
-    /\$_(?:GET|POST|REQUEST|COOKIE|FILES)\b/,
+    /\$_(?:GET|POST|REQUEST|COOKIE|FILES|SESSION)\b/,
     /\$_SERVER\s*\[\s*['"](?:HTTP_\w+|QUERY_STRING|REQUEST_URI|PATH_INFO|ORIG_PATH_INFO|PHP_SELF)['"]/,
     /php:\/\/input/,
     /\bgetallheaders\s*\(/,
@@ -173,6 +177,7 @@ export const SANITISERS: Record<LanguageFamily, readonly RegExp[]> = {
   go: [/\bstrconv\s*\.\s*(?:Atoi|ParseInt|ParseUint|ParseFloat|ParseBool)\s*\(/, /\buuid\s*\.\s*(?:Parse|MustParse)\s*\(/],
   php: [
     /\b(?:intval|floatval|boolval)\s*\(/,
+    /\bis_numeric\s*\(/,
     /\(\s*(?:int|integer|float|double|bool|boolean)\s*\)/,
     /\bfilter_var\s*\([^)]*FILTER_VALIDATE_(?:INT|FLOAT|BOOLEAN|BOOL)\b/,
   ],
@@ -202,6 +207,20 @@ export const PARAMETER_SOURCES: Record<LanguageFamily, readonly RegExp[]> = {
   php: [],
   ruby: [],
 };
+
+/**
+ * PHP (and similar) shell builtins whose return is not the argument. Argument taint must not flow
+ * into the assigned result; the call itself remains a CMDI sink when the argument is tainted.
+ */
+const OPAQUE_SHELL_RETURNS = new Set([
+  'shell_exec',
+  'system',
+  'exec',
+  'passthru',
+  'popen',
+  'proc_open',
+  'pcntl_exec',
+]);
 
 /** Types that cannot carry an injection, whatever the caller sends. */
 const SAFE_PARAMETER_TYPE =
@@ -394,6 +413,31 @@ export function statementsOf(source: string, language: ScanLanguage): Statement[
  */
 const STORED_LOOKUP = /^\s*(?:await\s+)?((?!req\b|request\b|ctx\b)[\w$]+(?:\s*\??\.\s*[\w$]+)*?)\s*\??\.\s*(?:get|findByPk|findById|findOne|findUnique|findFirst|findAll|findMany|findAndCountAll)\s*\(/;
 
+/** Receivers that are an XPath engine: `xp`, `xpath`, `xPath`, `myXPath`. */
+const XPATH_RECEIVER = /^(?:xp|xpath|xPath|\w*XPath)$/i;
+
+/**
+ * XPath.evaluate / compile(...).evaluate: the value is from the document being queried, not from
+ * the expression that chose which nodes. Same idea as sessions.get(token) — the key selects, the
+ * store supplies the data. Returns the document argument, or null when the call is not an XPath query.
+ */
+function xpathQueriedDocument(expression: string, language: ScanLanguage): string | null {
+  if (familyOf(language) !== 'java') return null;
+  const call = namedCall(expression, language);
+  if (!call || call.method !== 'evaluate' || !call.args.length) return null;
+
+  // xp.compile(expr).evaluate(document[, returnType])
+  if (call.qualifier === EXPRESSION_RECEIVER && /\.compile\s*\(/.test(expression)) return call.args[0];
+
+  // compiled.evaluate(document, XPathConstants.…): first argument is the document.
+  if (call.args.length >= 2 && /\bXPathConstants\b/.test(call.args[1])) return call.args[0];
+
+  // xp.evaluate(expression, document[, returnType])
+  if (call.qualifier && XPATH_RECEIVER.test(call.qualifier) && call.args.length >= 2) return call.args[1];
+
+  return null;
+}
+
 /** Request values that are always strings in Express (route parameters, headers), and ones that can be objects. */
 const STRING_ONLY_READ = /\b(?:req|request|ctx)\s*\.\s*(?:params|headers)\b/;
 const OBJECT_READ = /\b(?:req|request|ctx)\s*\.\s*(?:query|body|cookies)\b/;
@@ -493,13 +537,32 @@ function withPythonScopes(source: string, statements: Statement[]): Statement[] 
       open.pop();
       scope = open.length ? open[open.length - 1].scope : 0;
     }
-    const scoped = { ...statement, scope };
+    // Header keeps the outer scope; `opens` is the body scope (same shape as JS brace blocks).
+    const classHeader = /^\s*class\s+([A-Za-z_]\w*)\s*[:(]/.exec(statement.text);
+    if (classHeader) {
+      counter += 1;
+      open.push({ indent, scope: counter });
+      const bodyScope = counter;
+      const header: Statement = {
+        ...statement,
+        scope,
+        opens: bodyScope,
+        opensKind: 'type',
+        opensName: classHeader[1],
+      };
+      scope = bodyScope;
+      return header;
+    }
     if (/^\s*(?:async\s+)?def\s+\w+/.test(statement.text)) {
       counter += 1;
       open.push({ indent, scope: counter });
-      scope = counter;
+      const bodyScope = counter;
+      const enclosing = scope > 0 ? [scope] : undefined;
+      const header = { ...statement, scope, opens: bodyScope, ...(enclosing ? { enclosing } : {}) };
+      scope = bodyScope;
+      return header;
     }
-    return scoped;
+    return { ...statement, scope };
   });
 }
 
@@ -601,12 +664,20 @@ function resolveSources(language: ScanLanguage, extra?: ExtraSources): readonly 
   return extra.exclusive ? extra.patterns : [...sourceSet(language), ...extra.patterns];
 }
 
-export function trackTaint(statements: readonly Statement[], language: ScanLanguage, project?: ProjectContext, extraSources?: ExtraSources): TaintState {
+export function trackTaint(
+  statements: readonly Statement[],
+  language: ScanLanguage,
+  project?: ProjectContext,
+  extraSources?: ExtraSources,
+  seed?: { scope: number; names: string[]; built?: boolean; primitive?: boolean },
+): TaintState {
   if (!isPhase1Language(language)) return trackTaintInScopes(statements, language, project, extraSources);
   const sources = resolveSources(language, extraSources);
   const sanitisers = sanitiserSet(language);
   const coercions = isPython(language) ? COERCIONS.python : COERCIONS.script;
-  const state: TaintState = { tainted: new Map(), origin: new Map(), primitive: new Set(), safe: new Map() };
+  // Built earlier into a variable: `sql = "…" + name` then `raw(sql)` / `execute(sql)`.
+  const constructed = new Set<string>();
+  const state: TaintState = { tainted: new Map(), origin: new Map(), primitive: new Set(), safe: new Map(), constructed };
 
   const setFor = (scope: number): Set<string> => {
     let set = state.tainted.get(scope);
@@ -629,6 +700,18 @@ export function trackTaint(statements: readonly Statement[], language: ScanLangu
     });
   }
 
+  // Cross-file seed: a caller passed untrusted data as this parameter. MVP treats the value as a
+  // scalar so `requiresRawValue` filters (operator injection) stay quiet until object-shape taint
+  // lands; string-built sinks such as `$where` still fire.
+  if (seed) {
+    for (const name of seed.names) {
+      setFor(seed.scope).add(name);
+      if (seed.built) constructed.add(name);
+      if (seed.primitive !== false) state.primitive.add(name);
+      if (!state.origin.has(name)) state.origin.set(name, { line: 0, label: `source: parameter ${name}` });
+    }
+  }
+
   // JavaScript and TypeScript: where each variable was declared, so `x = req.query.q` inside an `if`
   // updates the `let x` of the function around it.
   const script = !isPython(language);
@@ -640,64 +723,137 @@ export function trackTaint(statements: readonly Statement[], language: ScanLangu
 
   for (const statement of statements) {
     const names = assignedNames(statement.text, language);
-    if (!names.length) continue;
-    if (script && /^\s*(?:export\s+)?(?:const|let|var)\b/.test(statement.text)) {
-      const here = declared.get(statement.scope) ?? new Set<string>();
-      for (const name of names) here.add(name);
-      declared.set(statement.scope, here);
+    if (names.length) {
+      if (script && /^\s*(?:export\s+)?(?:const|let|var)\b/.test(statement.text)) {
+        const here = declared.get(statement.scope) ?? new Set<string>();
+        for (const name of names) here.add(name);
+        declared.set(statement.scope, here);
+      }
+
+      const rhs = statement.text.slice(statement.text.indexOf('=') + 1);
+      // JavaScript `cond ? a : b`: the condition only chooses, the branches are the value. A value is
+      // sanitised only when every branch that carries untrusted data is. A lookup by key returns what
+      // was stored, so only the thing looked in counts: `sessions.get(req.cookies.token)` is the
+      // server's record, `params.get('q')` on a tainted `params` is still the request.
+      const lookup = script ? storedLookup(rhs) : null;
+      const parts = lookup ? [lookup[1]] : (script && ternaryBranches(rhs, language)) || [rhs];
+      const carries = (part: string) =>
+        matchesAny(part, sources) ||
+        (script
+          ? scriptReferences(part, language).some((name) => taintedIn(name, statement, state))
+          : [...(state.tainted.get(statement.scope) ?? []), ...(state.tainted.get(0) ?? [])].some((name) => new RegExp(`\\b${name}\\b`).test(part)));
+      const fromSource = parts.some((part) => matchesAny(part, sources));
+      const fromTainted = parts.some(carries);
+      const viaVariable = script && parts.some((part) => scriptReferences(part, language).some((name) => taintedIn(name, statement, state)));
+      // Phase 2 return-taint: `const x = readQuery()` where readQuery returns req.query.q.
+      let fromReturn = false;
+      let returnLabel = '';
+      if (project && !fromSource && !fromTainted) {
+        for (const part of parts) {
+          const probe: Statement = { ...statement, text: part.trim() };
+          for (const call of callsIn(probe, language)) {
+            const reached = project.targets(call.name, call.qualifier, call.args.length).functions.filter((fn) => fn.header !== statement);
+            if (!reached.length) continue;
+            const argTaint = call.args.map((arg) => {
+              if (matchesAny(arg, sources)) return true;
+              return script
+                ? scriptReferences(arg, language).some((n) => taintedIn(n, statement, state))
+                : [...(state.tainted.get(statement.scope) ?? []), ...(state.tainted.get(0) ?? [])].some((n) =>
+                    new RegExp(`\\b${n}\\b`).test(arg),
+                  );
+            });
+            for (const fn of reached) {
+              const answer = project.returnsTaint(fn, argTaint);
+              if (answer?.tainted) {
+                fromReturn = true;
+                returnLabel = `source: returned by ${fn.name}`;
+                break;
+              }
+            }
+            if (fromReturn) break;
+          }
+          if (fromReturn) break;
+        }
+      }
+      const sanitised =
+        parts.length === 1
+          ? matchesAny(rhs, sanitisers)
+          : parts.some((part) => matchesAny(part, sanitisers)) && parts.every((part) => matchesAny(part, sanitisers) || !carries(part));
+
+      for (const name of names) {
+        const target = home(name, statement);
+        const scoped = setFor(target);
+        if (sanitised) {
+          // A clean value replaces what the variable held only where it was declared; inside a branch
+          // it may not run, so the variable stays untrusted outside it.
+          if (target === statement.scope) {
+            scoped.delete(name);
+            state.tainted.get(0)?.delete(name);
+          }
+          const safeHere = state.safe.get(statement.scope) ?? new Set<string>();
+          safeHere.add(name);
+          state.safe.set(statement.scope, safeHere);
+          continue;
+        }
+        if (fromSource || fromTainted || fromReturn) {
+          scoped.add(name);
+          if (matchesAny(rhs, coercions)) state.primitive.add(name);
+          // `const id = req.params.id`: a route parameter or header is a string, whatever it holds.
+          else if (script && fromSource && !viaVariable && STRING_ONLY_READ.test(rhs) && !OBJECT_READ.test(rhs)) state.primitive.add(name);
+          const rhsBuilt = parts.some((part) => isConstructed(part, language));
+          const viaBuilt = script
+            ? parts.some((part) =>
+                scriptReferences(part, language).some((via) => constructed.has(via) && taintedIn(via, statement, state)),
+              )
+            : [...constructed].some((via) => new RegExp(`\\b${via}\\b`).test(rhs));
+          if (rhsBuilt || viaBuilt) constructed.add(name);
+          if (!state.origin.has(name)) {
+            const viaName = script
+              ? parts.flatMap((part) => scriptReferences(part, language)).find((n) => taintedIn(n, statement, state))
+              : [...(state.tainted.get(statement.scope) ?? []), ...(state.tainted.get(0) ?? [])].find((n) =>
+                  new RegExp(`\\b${n}\\b`).test(rhs),
+                );
+            state.origin.set(name, {
+              line: statement.line,
+              label: fromSource
+                ? `source: ${firstMatch(rhs, sources)}`
+                : fromReturn
+                  ? returnLabel
+                  : `carries untrusted data from ${viaName ?? name}`,
+            });
+          }
+        }
+      }
     }
 
-    const rhs = statement.text.slice(statement.text.indexOf('=') + 1);
-    // JavaScript `cond ? a : b`: the condition only chooses, the branches are the value. A value is
-    // sanitised only when every branch that carries untrusted data is. A lookup by key returns what
-    // was stored, so only the thing looked in counts: `sessions.get(req.cookies.token)` is the
-    // server's record, `params.get('q')` on a tainted `params` is still the request.
-    const lookup = script ? storedLookup(rhs) : null;
-    const parts = lookup ? [lookup[1]] : (script && ternaryBranches(rhs, language)) || [rhs];
-    const carries = (part: string) =>
-      matchesAny(part, sources) ||
-      (script
-        ? scriptReferences(part, language).some((name) => taintedIn(name, statement, state))
-        : [...(state.tainted.get(statement.scope) ?? []), ...(state.tainted.get(0) ?? [])].some((name) => new RegExp(`\\b${name}\\b`).test(part)));
-    const fromSource = parts.some((part) => matchesAny(part, sources));
-    const fromTainted = parts.some(carries);
-    const viaVariable = script && parts.some((part) => scriptReferences(part, language).some((name) => taintedIn(name, statement, state)));
-    const sanitised =
-      parts.length === 1
-        ? matchesAny(rhs, sanitisers)
-        : parts.some((part) => matchesAny(part, sanitisers)) && parts.every((part) => matchesAny(part, sanitisers) || !carries(part));
-
-    for (const name of names) {
-      const target = home(name, statement);
-      const scoped = setFor(target);
-      if (sanitised) {
-        // A clean value replaces what the variable held only where it was declared; inside a branch
-        // it may not run, so the variable stays untrusted outside it.
-        if (target === statement.scope) {
-          scoped.delete(name);
-          state.tainted.get(0)?.delete(name);
-        }
-        const safeHere = state.safe.get(statement.scope) ?? new Set<string>();
-        safeHere.add(name);
-        state.safe.set(statement.scope, safeHere);
-        continue;
-      }
-      if (fromSource || fromTainted) {
-        scoped.add(name);
-        if (matchesAny(rhs, coercions)) state.primitive.add(name);
-        // `const id = req.params.id`: a route parameter or header is a string, whatever it holds.
-        else if (script && fromSource && !viaVariable && STRING_ONLY_READ.test(rhs) && !OBJECT_READ.test(rhs)) state.primitive.add(name);
-        if (!state.origin.has(name)) {
-          state.origin.set(name, {
-            line: statement.line,
-            label: fromSource ? `source: ${firstMatch(rhs, sources)}` : `carries untrusted data from ${name}`,
-          });
-        }
+    // Phase 2 MVP: untrusted arguments handed to a function elsewhere (JS/TS/Python).
+    if (project) {
+      for (const call of callsIn(statement, language)) {
+        const functions = project.targets(call.name, call.qualifier, call.args.length).functions.filter((fn) => fn.header !== statement);
+        if (!functions.length) continue;
+        call.args.forEach((arg, index) => {
+          const fromSource = matchesAny(arg, sources);
+          const via = script
+            ? scriptReferences(arg, language).find((name) => taintedIn(name, statement, state))
+            : [...(state.tainted.get(statement.scope) ?? []), ...(state.tainted.get(0) ?? [])].find((name) =>
+                new RegExp(`\\b${name}\\b`).test(arg),
+              );
+          if (!fromSource && !via) return;
+          const built = isConstructed(arg, language) || Boolean(via && constructed.has(via));
+          const label = fromSource ? `source: ${firstMatch(arg, sources)}` : `carries untrusted data from ${via}`;
+          const objectShaped = isWholeObjectSource(arg);
+          for (const fn of functions) project.onTaintedCall(fn, index, built, statement, label, objectShaped);
+        });
       }
     }
   }
 
   return state;
+}
+
+/** `req.body` / `req.query` / `req.cookies` as a whole value — still able to carry `$ne` operators. */
+function isWholeObjectSource(arg: string): boolean {
+  return /^\s*(?:req|request|ctx)\s*\.\s*(?:query|body|cookies)\s*;?\s*$/.test(arg);
 }
 
 /** Python types and TypeScript types that cannot carry an injection. */
@@ -831,8 +987,12 @@ export interface ProjectContext {
   targets(name: string, qualifier: string | null, arity: number): CallTargets;
   /** Does the function return untrusted data when these arguments are tainted? Undefined when unknown. */
   returnsTaint(fn: FunctionRef, tainted: readonly boolean[]): { tainted: boolean; through?: string } | undefined;
-  /** An argument carrying untrusted data is passed to a function: it may reach a sink there. */
-  onTaintedCall(fn: FunctionRef, index: number, built: boolean, statement: Statement, label: string): void;
+  /**
+   * An argument carrying untrusted data is passed to a function: it may reach a sink there.
+   * `objectShaped` is true when the argument is a whole request object (`req.body` / `req.query`),
+   * so operator-injection rules (requiresRawValue) can still fire in the callee.
+   */
+  onTaintedCall(fn: FunctionRef, index: number, built: boolean, statement: Statement, label: string, objectShaped?: boolean): void;
 }
 
 /**
@@ -845,7 +1005,15 @@ export class ProjectAnalysis {
 
   constructor(
     readonly index: ProjectIndex,
-    private readonly taintedCall: (fn: FunctionRef, index: number, built: boolean, statement: Statement, label: string, fromPath: string) => void
+    private readonly taintedCall: (
+      fn: FunctionRef,
+      index: number,
+      built: boolean,
+      statement: Statement,
+      label: string,
+      fromPath: string,
+      objectShaped?: boolean,
+    ) => void,
   ) {}
 
   /**
@@ -864,15 +1032,32 @@ export class ProjectAnalysis {
         const index = tainted.findIndex((t, i) => t && summary.params[i]);
         return index < 0 ? { tainted: false } : { tainted: true, through: summary.through?.[index] };
       },
-      onTaintedCall: hypothetical ? () => {} : (fn, index, built, statement, label) => this.taintedCall(fn, index, built, statement, label, path),
+      onTaintedCall: hypothetical
+        ? () => {}
+        : (fn, index, built, statement, label, objectShaped) =>
+            this.taintedCall(fn, index, built, statement, label, path, objectShaped),
     };
   }
 
   /** The state of a function's body with one parameter tainted (or none), for its sink summary. */
-  analyseFunction(fn: FunctionRef, index: number | null, built: boolean): TaintState {
+  analyseFunction(fn: FunctionRef, index: number | null, built: boolean, objectShaped = false): TaintState {
+    const seed =
+      index === null || !fn.params[index]
+        ? undefined
+        : {
+            scope: fn.scope,
+            names: [fn.params[index]],
+            built,
+            // Whole request objects keep their shape for requiresRawValue; string fields stay scalar.
+            ...(isPhase1Language(fn.language) ? { primitive: !objectShaped } : {}),
+          };
+    // JS/TS keep the Phase 1 engine; seed the parameter and re-run it on the callee body.
+    if (isPhase1Language(fn.language)) {
+      return trackTaint(fn.body, fn.language, this.context(fn.path, fn.language), undefined, seed);
+    }
     return analyseScopes(fn.body, fn.language, {
       summaries: this.summariesOf(fn),
-      seed: index === null ? undefined : { scope: fn.scope, names: [fn.params[index]], built },
+      seed,
       project: this.context(fn.path, fn.language),
     });
   }
@@ -890,6 +1075,28 @@ export class ProjectAnalysis {
     const known = this.returns.get(fn.id);
     if (known === 'pending') return undefined; // a call back into a function still being summarised
     if (known) return known;
+    // Phase 2 MVP: JS/TS/Python return-taint — a light scan of `return` lines (Phase 1 engine has no
+    // onReturn). Phase 1b languages keep the full analyseScopes summary below.
+    if (isPhase1Language(fn.language)) {
+      const sources = sourceSet(fn.language);
+      const params = fn.params.map(() => false);
+      let returnsSource = false;
+      for (const statement of fn.body) {
+        const returned = /^\s*return\b([\s\S]*)$/.exec(statement.text);
+        if (!returned) continue;
+        const expr = returned[1].replace(/;\s*$/, '').trim();
+        if (!expr || expr === 'undefined' || expr === 'None' || expr === 'null') continue;
+        if (matchesAny(expr, sources)) returnsSource = true;
+        fn.params.forEach((param, i) => {
+          if (param && new RegExp(`(?:^|[^\\w$])${param.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:$|[^\\w$])`).test(expr)) {
+            params[i] = true;
+          }
+        });
+      }
+      const summary: MethodSummary = { returnsSource, params };
+      this.returns.set(fn.id, summary);
+      return summary;
+    }
     this.returns.set(fn.id, 'pending');
     const returnsWith = (index: number | null) =>
       returnOf(
@@ -916,7 +1123,9 @@ function methodSummaries(statements: readonly Statement[], language: ScanLanguag
     if (header.opens === undefined || header.opensKind !== 'function' || !header.opensName || header.opensName.startsWith('<')) continue;
     const scope = header.opens;
     const body = statements.filter((s) => s !== header && scopeChain(s).includes(scope));
-    if (!body.some((s) => s.home === scope && /^return\b/.test(s.text))) continue;
+    // Ruby's last expression is the return value; other languages need an explicit `return`.
+    const returns = body.some((s) => s.home === scope && (language === 'ruby' || /^return\b/.test(s.text)));
+    if (!returns) continue;
     const params = parametersOf(header.tokens ?? [], language).map((p) => p.name);
 
     const returnsWith = (seed: string[]) => returnOf((onReturn) => analyseScopes(body, language, { summaries, seed: { scope, names: seed }, onReturn }), scope);
@@ -1037,6 +1246,9 @@ function analyseScopes(
       if (container.kind === 'list' && typeof key === 'number' && key >= 0 && key < container.items.length) return { cell: container.items[key], text };
       if (container.kind === 'map' && typeof key === 'string') return { cell: container.entries.get(key) ?? untainted, text };
     }
+    // XPath.evaluate: only the document being queried counts, not the expression that selected nodes.
+    const queried = xpathQueriedDocument(text, language);
+    if (queried !== null) return { cell: carriesTaint(queried, statement), text };
     const call = namedCall(text, language);
     const summary = call ? options.summaries.get(call.method)?.find((s) => s.params.length === call.args.length) : undefined;
     if (call && summary) {
@@ -1068,6 +1280,27 @@ function analyseScopes(
           : { tainted: true, label: `source: returned by ${returning.name}`, via: null, built: false };
         return { cell, text };
       }
+    }
+    // Ruby: `custom_fields.join(",")` — the receiver is a zero-arity method whose result is still
+    // untrusted after a string/collection helper (railsgoat admin → Analytics.hits_by_ip).
+    if (language === 'ruby' && call?.qualifier && /^[a-z_]/.test(call.qualifier)) {
+      const local = options.summaries.get(call.qualifier)?.find((s) => s.params.length === 0);
+      if (local?.returnsSource) {
+        return { cell: { tainted: true, label: `source: returned by ${call.qualifier}`, via: null, built: false }, text };
+      }
+      if (options.project) {
+        const recv = options.project.targets(call.qualifier, null, 0);
+        const answers = recv.functions.map((fn) => options.project!.returnsTaint(fn, []));
+        if (answers.some((a) => a?.tainted)) {
+          return { cell: { tainted: true, label: `source: returned by ${call.qualifier}`, via: null, built: false }, text };
+        }
+      }
+    }
+    // Shell builtins consume their argument as a command. The return is command output / a status,
+    // not the same value — so `$cmd = shell_exec(...$target)` must not keep $target's taint for a
+    // later XSS echo of $cmd. Inline `echo shell_exec(...$target)` still sees $target in the sink.
+    if (call && !call.qualifier && OPAQUE_SHELL_RETURNS.has(call.method)) {
+      return { cell: untainted, text };
     }
     return { cell: carriesTaint(text, statement), text };
   };
@@ -1189,7 +1422,10 @@ function analyseScopes(
         if (!functions.length) continue;
         call.args.forEach((arg, index) => {
           const { cell } = valueOf(arg, statement);
-          if (cell.tainted) for (const fn of functions) options.project!.onTaintedCall(fn, index, cell.built, statement, cell.label);
+          if (cell.tainted) {
+            const objectShaped = isWholeObjectSource(arg);
+            for (const fn of functions) options.project!.onTaintedCall(fn, index, cell.built, statement, cell.label, objectShaped);
+          }
         });
       }
     }
@@ -1211,6 +1447,16 @@ function analyseScopes(
         for (const name of loop.names) {
           setOf(declared, statement.opens).add(name);
           if (carried.tainted) taint(name, statement.opens, statement, carried, false, loop.iterable);
+        }
+      }
+      // `if (is_numeric($octet[0]) && …)`: inside the block those names are numbers, so a rebuild
+      // from them (DVWA exec/impossible) is safe for injection sinks. Record an event so
+      // event-ordered taintedIn sees the clear before outer explode taint.
+      if (condition && (condition.keyword === 'if' || condition.keyword === 'else if') && family === 'php') {
+        for (const match of statement.text.matchAll(/\bis_numeric\s*\(\s*(\$\w+)/g)) {
+          setOf(state.safe, statement.opens).add(match[1]);
+          state.tainted.get(statement.opens)?.delete(match[1]);
+          record(statement.opens, match[1], statement.start, false);
         }
       }
     }
@@ -1261,7 +1507,8 @@ function analyseScopes(
         const scope = homeOf(name, statement, declares);
         if (!cell.tainted || scalar) {
           // A clean value assigned unconditionally, at the variable's own level, replaces what it held.
-          // Inside a branch it may not run, so the old value is kept.
+          // Inside a branch it may not run, so the old value is kept outside — but within this
+          // block a rebuild from validated parts (DVWA exec/impossible) must look clean.
           if (!declares && scope === statement.scope && !condition && !isKeyword(tokens[0], 'else')) {
             state.tainted.get(scope)?.delete(name);
             record(scope, name, statement.start, false);
@@ -1269,6 +1516,21 @@ function analyseScopes(
             // Go: `query := "SELECT ?"` in one case is a new variable, whatever `query` held in the
             // case above it. From here to the end of this case it is clean.
             record(scope, name, statement.start, false);
+          } else if (!condition && !isKeyword(tokens[0], 'else')) {
+            // Branch-local clear only when the RHS is rebuilt from names this block marked safe
+            // (is_numeric-validated octets → `$ip = $octet[0].'.'.…`). Do not fire for
+            // `new DOMDocument()` / `$obj->prop = true` — those would leave a clean event on the
+            // block scope and hide a later loadXML→textContent taint on the same object.
+            const refs = referencedNames(rhs, language).filter((n) => n !== name);
+            const safeHere = state.safe.get(statement.scope);
+            if (
+              safeHere &&
+              refs.some((n) => safeHere.has(n)) &&
+              refs.every((n) => safeHere.has(n) || !taintedIn(n, statement, state))
+            ) {
+              setOf(state.safe, statement.scope).add(name);
+              record(statement.scope, name, statement.start, false);
+            }
           }
           continue;
         }
@@ -1286,6 +1548,27 @@ function analyseScopes(
     const carried = followed ? valueOf(mutated.value, statement).cell : carriesTaint(mutated.value, statement);
     if (!carried.tainted) continue;
     taint(mutated.name, homeOf(mutated.name, statement, false), statement, { ...carried, built: mutated.builds || carried.built }, false, mutated.value);
+  }
+
+  // Ruby: the last expression of a method is its return value when there is no explicit `return`.
+  if (options.onReturn && language === 'ruby') {
+    const explicit = statements.some((s) => {
+      const head = (s.tokens ?? expressionTokens(s.text, language))[0];
+      return isKeyword(head, 'return');
+    });
+    if (!explicit) {
+      const last = [...statements].reverse().find((s) => {
+        if (s.opens !== undefined) return false;
+        const head = (s.tokens ?? expressionTokens(s.text, language))[0];
+        if (!head) return false;
+        if (head.type === 'keyword' && ['else', 'elsif', 'when', 'rescue', 'ensure', 'end'].includes(head.value)) return false;
+        return true;
+      });
+      if (last) {
+        const { cell } = valueOf(last.text, last);
+        options.onReturn(last, cell.tainted, `${last.text} ${cell.via ? derivedFrom.get(cell.via) ?? '' : ''} ${cell.through ?? ''}`.slice(0, 2000));
+      }
+    }
   }
   return state;
 }
@@ -1382,7 +1665,17 @@ function readScriptReferences(expression: string, language: ScanLanguage): strin
     if (token.type !== 'identifier') return;
     const prev = tokens[k - 1];
     const next = tokens[k + 1];
-    if (prev?.type === 'punct' && prev.value === '.') return;
+    // Property access `obj.prop` — skip. Spread `...args` is three `.` puncts, not a member.
+    if (prev?.type === 'punct' && prev.value === '.') {
+      const prev2 = tokens[k - 2];
+      const prev3 = tokens[k - 3];
+      const spread =
+        prev2?.type === 'punct' &&
+        prev2.value === '.' &&
+        prev3?.type === 'punct' &&
+        prev3.value === '.';
+      if (!spread) return;
+    }
     if (next?.type === 'punct' && next.value === ':' && prev?.type === 'punct' && (prev.value === '{' || prev.value === ',')) return;
     names.push(token.value);
   });

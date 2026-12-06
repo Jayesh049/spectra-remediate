@@ -1,0 +1,14 @@
+--- a/app/controllers/users_controller.rb
++++ b/app/controllers/users_controller.rb
+@@ -1,4 +1,7 @@
+-def authed?
+-  request.headers['X-Token'] == ENV['API_TOKEN']
+-end
+-
++def authed?
++  ActiveSupport::SecurityUtils.secure_compare(
++    request.headers['X-Token'].to_s,
++    ENV.fetch('API_TOKEN')
++  )
++end
++

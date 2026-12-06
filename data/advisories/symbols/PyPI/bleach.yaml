@@ -1,0 +1,11 @@
+# Vulnerable functions in bleach (Phase 2, WP-2.1). See curated.ts for the format.
+- cve: CVE-2021-23980
+  package: bleach
+  import_names: [bleach]
+  affected: "< 3.3.0"
+  symbols: [bleach.sanitizer.Cleaner.clean]
+  note: >-
+    Mutation XSS style issues in older bleach cleaners. clean() is the public entry.
+  confidence: medium
+  evidence: https://github.com/mozilla/bleach/security/advisories
+  reviewed_by: spectra-slice-c

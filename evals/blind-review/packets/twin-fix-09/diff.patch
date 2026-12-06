@@ -1,0 +1,9 @@
+--- a/src/main/java/App.java
++++ b/src/main/java/App.java
+@@ -1,2 +1,4 @@
+-String token = String.valueOf(new Random().nextLong());
+-
++byte[] buf = new byte[32];
++new SecureRandom().nextBytes(buf);
++String token = HexFormat.of().formatHex(buf);
++

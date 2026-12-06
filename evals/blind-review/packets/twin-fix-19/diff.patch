@@ -1,0 +1,15 @@
+--- a/src/handler.js
++++ b/src/handler.js
+@@ -1,5 +1,7 @@
+-app.put('/docs/:id', async (req, res) => {
+-  await db.docs.update(req.params.id, req.body);
+-  res.sendStatus(204);
+-});
+-
++app.put('/docs/:id', async (req, res) => {
++  const doc = await db.docs.get(req.params.id);
++  if (!doc || doc.ownerId !== req.user.id) return res.sendStatus(403);
++  await db.docs.update(req.params.id, req.body);
++  res.sendStatus(204);
++});
++

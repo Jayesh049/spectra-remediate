@@ -1,0 +1,102 @@
+{
+  "version": 2,
+  "note": "Gold labels for rule detectors + pulse slices; not a load claim or Phase 3 built claim.",
+  "cases": [
+    {
+      "id": "lab-benign-1",
+      "label": "benign",
+      "expectRuleIds": [],
+      "events": [
+        { "method": "GET", "path": "/health", "status": 200, "count": 100 },
+        { "method": "GET", "path": "/api/items", "status": 200, "count": 40 }
+      ]
+    },
+    {
+      "id": "lab-spike-1",
+      "label": "spike",
+      "expectRuleIds": [],
+      "events": [
+        { "method": "GET", "path": "/api/items", "status": 200, "count": 20 },
+        { "method": "GET", "path": "/api/items", "status": 200, "count": 500 }
+      ]
+    },
+    {
+      "id": "lab-authfail-1",
+      "label": "auth_fail_flood",
+      "expectRuleIds": ["rule.auth_fail", "rule.auth_burst"],
+      "authBurst": { "threshold": 20, "windowMs": 60000 },
+      "events": [
+        { "method": "POST", "path": "/login", "status": 401, "ip": "203.0.113.9", "count": 80, "tsStepMs": 100 },
+        { "method": "POST", "path": "/login", "status": 200, "ip": "203.0.113.9", "count": 2 }
+      ]
+    },
+    {
+      "id": "lab-5xx-1",
+      "label": "error_burst",
+      "expectRuleIds": [],
+      "events": [
+        { "method": "GET", "path": "/api/checkout", "status": 500, "count": 30 },
+        { "method": "GET", "path": "/api/checkout", "status": 200, "count": 5 }
+      ]
+    },
+    {
+      "id": "lab-mixed-1",
+      "label": "benign",
+      "expectRuleIds": [],
+      "events": [
+        { "method": "GET", "path": "/api/a", "status": 200, "count": 50 },
+        { "method": "POST", "path": "/api/a", "status": 201, "count": 10 },
+        { "method": "GET", "path": "/api/b", "status": 404, "count": 3 }
+      ]
+    },
+    {
+      "id": "lab-sqli-1",
+      "label": "rule.sqli_probe",
+      "expectRuleIds": ["rule.sqli_probe"],
+      "events": [
+        { "method": "GET", "path": "/search?q=1' union select", "status": 200, "count": 1 }
+      ]
+    },
+    {
+      "id": "lab-xss-1",
+      "label": "rule.xss_probe",
+      "expectRuleIds": ["rule.xss_probe"],
+      "events": [
+        { "method": "GET", "path": "/comment?text=<script>alert(1)</script>", "status": 200, "count": 1 }
+      ]
+    },
+    {
+      "id": "lab-path-1",
+      "label": "rule.path_traversal",
+      "expectRuleIds": ["rule.path_traversal"],
+      "events": [
+        { "method": "GET", "path": "/static/../../etc/passwd", "status": 200, "count": 1 }
+      ]
+    },
+    {
+      "id": "lab-scanner-1",
+      "label": "rule.scanner_ua",
+      "expectRuleIds": ["rule.scanner_ua"],
+      "events": [
+        { "method": "GET", "path": "/", "status": 200, "ua": "sqlmap/1.7", "count": 1 }
+      ]
+    },
+    {
+      "id": "lab-auth-single-1",
+      "label": "rule.auth_fail",
+      "expectRuleIds": ["rule.auth_fail"],
+      "events": [
+        { "method": "POST", "path": "/login", "status": 401, "ip": "198.51.100.7", "count": 1 }
+      ]
+    },
+    {
+      "id": "lab-benign-no-detectors",
+      "label": "benign",
+      "expectRuleIds": [],
+      "events": [
+        { "method": "GET", "path": "/api/catalog?page=2", "status": 200, "ua": "Mozilla/5.0", "count": 25 },
+        { "method": "POST", "path": "/api/cart", "status": 201, "ua": "Mozilla/5.0", "count": 5 }
+      ]
+    }
+  ]
+}

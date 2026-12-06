@@ -25,3 +25,5 @@ readilyExploitableCwes:
   - 643   # XPath injection
   - 1336  # template injection
   - 470   # unsafe reflection
+  - 88    # argument injection / improper neutralization of argument delimiters
+  - 917   # expression language injection

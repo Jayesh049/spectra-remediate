@@ -1,0 +1,7 @@
+--- a/app/views.py
++++ b/app/views.py
+@@ -1,2 +1,2 @@
+-subprocess.call('convert ' + user_path, shell=True)
+-
++subprocess.call(['convert', user_path], shell=False)
++

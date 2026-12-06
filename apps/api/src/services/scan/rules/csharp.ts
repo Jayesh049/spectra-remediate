@@ -12,6 +12,7 @@ const INTEGRITY = 'A08:2025 - Software and Data Integrity Failures';
 // OWASP Top 10:2025 folded SSRF into Broken Access Control (relabelled 29 Sep 2026).
 const SSRF = 'A01:2025 - Broken Access Control';
 const MISCONFIG = 'A02:2025 - Security Misconfiguration';
+const DESIGN = 'A06:2025 - Insecure Design';
 
 /** `new SqlCommand(`, with or without a namespace in front. */
 const construct = (names: string) => new RegExp(`\\bnew\\s+(?:[\\w]+\\.)*(?:${names})\\s*\\(`);
@@ -343,6 +344,36 @@ export const CSHARP_RULES: readonly ScanRule[] = [
       { re: /\.\s*(?:SelectNodes|SelectSingleNode)\s*\(/, focus: 0, label: 'sink: SelectNodes' },
       { re: /\b\w*(?:[nN]av|[nN]avigator)\w*\s*\.\s*(?:Select|Evaluate|Compile|SelectSingleNode|Matches)\s*\(/, focus: 0, label: 'sink: XPathNavigator.Select' },
       { re: /\bXPathExpression\s*\.\s*Compile\s*\(/, focus: 0, label: 'sink: XPathExpression.Compile' },
+    ],
+  },
+  {
+    id: 'aise.csharp.trust.tainted-session',
+    languages: ['csharp'],
+    mode: 'pattern',
+    skipTests: true,
+    cwe: [501],
+    owasp: [DESIGN],
+    severity: 'low',
+    confidence: 'medium',
+    likelihood: 'medium',
+    impact: 'medium',
+    frameworks: ['aspnet', 'aspnetcore'],
+    title: 'Request data stored in the session as if it were trusted',
+    message:
+      'A value from the request is put into the session, where the rest of the application treats session values as trusted (checked, or set by the server). Mixing the two lets a user plant values the application relies on.',
+    remediation:
+      'Validate the value against what it should be before storing it in the session, and keep request data and server-decided values under separate, clearly named keys.',
+    sinks: [
+      {
+        re: /\b(?:HttpContext\s*\.\s*)?Session\s*\.\s*(?:Set(?:String|Int32)?|SetObject)\s*\(\s*[^,]+,\s*(?:Request|req)\b/,
+        focus: 'match',
+        label: 'sink: Session.Set from Request',
+      },
+      {
+        re: /\bSession\s*\[\s*[^\]]+\]\s*=\s*(?:Request|req)\b/,
+        focus: 'match',
+        label: 'sink: Session[key] = Request',
+      },
     ],
   },
 ];

@@ -1,0 +1,586 @@
+[
+  {
+    "id": "session-login-chain",
+    "gold": { "a1": "g1", "a2": "g1", "a3": "g2" },
+    "alerts": [
+      {
+        "id": "a1",
+        "ts": 1000,
+        "ruleId": "rule.scanner_ua",
+        "entities": [
+          { "kind": "session", "value": "s1" },
+          { "kind": "ip", "value": "1.1.1.1" }
+        ]
+      },
+      {
+        "id": "a2",
+        "ts": 2000,
+        "ruleId": "rule.auth_fail",
+        "entities": [
+          { "kind": "session", "value": "s1" },
+          { "kind": "route", "value": "/login" }
+        ]
+      },
+      {
+        "id": "a3",
+        "ts": 3000,
+        "ruleId": "rule.xss_probe",
+        "entities": [
+          { "kind": "ip", "value": "9.9.9.9" },
+          { "kind": "route", "value": "/other" }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "shared-user-account",
+    "gold": { "b1": "g1", "b2": "g1", "b3": "g1" },
+    "alerts": [
+      {
+        "id": "b1",
+        "ts": 10,
+        "ruleId": "rule.auth_fail",
+        "entities": [
+          { "kind": "user", "value": "alice" },
+          { "kind": "ip", "value": "2.2.2.2" }
+        ]
+      },
+      {
+        "id": "b2",
+        "ts": 20,
+        "ruleId": "rule.auth_fail",
+        "entities": [
+          { "kind": "user", "value": "alice" },
+          { "kind": "route", "value": "/admin" }
+        ]
+      },
+      {
+        "id": "b3",
+        "ts": 30,
+        "ruleId": "rule.sqli_probe",
+        "entities": [
+          { "kind": "user", "value": "alice" },
+          { "kind": "route", "value": "/admin" }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "anti-edge-split",
+    "gold": { "c1": "g1", "c2": "g2" },
+    "antiEdges": [{ "a": "ip:8.8.8.8", "b": "ip:8.8.4.4" }],
+    "alerts": [
+      {
+        "id": "c1",
+        "ts": 1,
+        "ruleId": "rule.scanner_ua",
+        "entities": [{ "kind": "ip", "value": "8.8.8.8" }]
+      },
+      {
+        "id": "c2",
+        "ts": 2,
+        "ruleId": "rule.scanner_ua",
+        "entities": [{ "kind": "ip", "value": "8.8.4.4" }]
+      }
+    ]
+  },
+  {
+    "id": "route-burst",
+    "gold": { "d1": "g1", "d2": "g1", "d3": "g2" },
+    "alerts": [
+      {
+        "id": "d1",
+        "ts": 100,
+        "ruleId": "rule.path_traversal",
+        "entities": [
+          { "kind": "session", "value": "sx" },
+          { "kind": "route", "value": "/api/files" }
+        ]
+      },
+      {
+        "id": "d2",
+        "ts": 200,
+        "ruleId": "rule.xss_probe",
+        "entities": [
+          { "kind": "session", "value": "sx" },
+          { "kind": "route", "value": "/api/files" }
+        ]
+      },
+      {
+        "id": "d3",
+        "ts": 9000,
+        "ruleId": "rule.auth_fail",
+        "entities": [
+          { "kind": "ip", "value": "5.5.5.5" },
+          { "kind": "route", "value": "/login" }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "session-token-bridge",
+    "gold": { "e1": "g1", "e2": "g1" },
+    "alerts": [
+      {
+        "id": "e1",
+        "ts": 1,
+        "ruleId": "rule.auth_fail",
+        "entities": [
+          { "kind": "session", "value": "sess-aa" },
+          { "kind": "ip", "value": "3.3.3.3" }
+        ]
+      },
+      {
+        "id": "e2",
+        "ts": 2,
+        "ruleId": "rule.scanner_ua",
+        "entities": [
+          { "kind": "session", "value": "sess-aa" },
+          { "kind": "route", "value": "/graphql" }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "nat-shared-ip-stop",
+    "gold": { "n1": "g1", "n2": "g2" },
+    "stopEntities": ["ip:203.0.113.50"],
+    "alerts": [
+      {
+        "id": "n1",
+        "ts": 10,
+        "ruleId": "rule.auth_fail",
+        "entities": [
+          { "kind": "ip", "value": "203.0.113.50" },
+          { "kind": "user", "value": "alice" },
+          { "kind": "route", "value": "/login" }
+        ]
+      },
+      {
+        "id": "n2",
+        "ts": 20,
+        "ruleId": "rule.xss_probe",
+        "entities": [
+          { "kind": "ip", "value": "203.0.113.50" },
+          { "kind": "user", "value": "bob" },
+          { "kind": "route", "value": "/search" }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "actor-session-chain",
+    "gold": { "h1": "g1", "h2": "g1" },
+    "alerts": [
+      {
+        "id": "h1",
+        "ts": 1,
+        "ruleId": "rule.scanner_ua",
+        "entities": [
+          { "kind": "actor", "value": "act-9" },
+          { "kind": "session", "value": "sess-9" }
+        ]
+      },
+      {
+        "id": "h2",
+        "ts": 2,
+        "ruleId": "rule.path_traversal",
+        "entities": [
+          { "kind": "session", "value": "sess-9" },
+          { "kind": "route", "value": "/admin" }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "device-user-chain",
+    "gold": { "f1": "g1", "f2": "g1", "f3": "g2" },
+    "alerts": [
+      {
+        "id": "f1",
+        "ts": 10,
+        "ruleId": "rule.auth_fail",
+        "entities": [
+          { "kind": "device", "value": "fp-aa11" },
+          { "kind": "user", "value": "carol" },
+          { "kind": "ip", "value": "198.51.100.10" }
+        ]
+      },
+      {
+        "id": "f2",
+        "ts": 20,
+        "ruleId": "rule.sqli_probe",
+        "entities": [
+          { "kind": "device", "value": "fp-aa11" },
+          { "kind": "user", "value": "carol" },
+          { "kind": "route", "value": "/api/query" }
+        ]
+      },
+      {
+        "id": "f3",
+        "ts": 30,
+        "ruleId": "rule.scanner_ua",
+        "entities": [
+          { "kind": "device", "value": "fp-bb22" },
+          { "kind": "user", "value": "dave" },
+          { "kind": "ip", "value": "198.51.100.99" }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "api-key-bridge",
+    "gold": { "k1": "g1", "k2": "g1" },
+    "alerts": [
+      {
+        "id": "k1",
+        "ts": 1,
+        "ruleId": "rule.auth_fail",
+        "entities": [
+          { "kind": "key", "value": "fixture_key_abc" },
+          { "kind": "ip", "value": "203.0.113.8" }
+        ]
+      },
+      {
+        "id": "k2",
+        "ts": 2,
+        "ruleId": "rule.path_traversal",
+        "entities": [
+          { "kind": "key", "value": "fixture_key_abc" },
+          { "kind": "route", "value": "/v1/secrets" }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "two-sessions-split",
+    "gold": { "t1": "g1", "t2": "g1", "t3": "g2", "t4": "g2" },
+    "alerts": [
+      {
+        "id": "t1",
+        "ts": 100,
+        "ruleId": "rule.xss_probe",
+        "entities": [
+          { "kind": "session", "value": "sess-left" },
+          { "kind": "route", "value": "/search" }
+        ]
+      },
+      {
+        "id": "t2",
+        "ts": 200,
+        "ruleId": "rule.sqli_probe",
+        "entities": [
+          { "kind": "session", "value": "sess-left" },
+          { "kind": "route", "value": "/search" }
+        ]
+      },
+      {
+        "id": "t3",
+        "ts": 300,
+        "ruleId": "rule.auth_fail",
+        "entities": [
+          { "kind": "session", "value": "sess-right" },
+          { "kind": "route", "value": "/login" }
+        ]
+      },
+      {
+        "id": "t4",
+        "ts": 400,
+        "ruleId": "rule.scanner_ua",
+        "entities": [
+          { "kind": "session", "value": "sess-right" },
+          { "kind": "ip", "value": "192.0.2.44" }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "service-finding-chain",
+    "gold": { "v1": "g1", "v2": "g1" },
+    "alerts": [
+      {
+        "id": "v1",
+        "ts": 5,
+        "ruleId": "rule.scanner_ua",
+        "entities": [
+          { "kind": "service", "value": "payments-api" },
+          { "kind": "finding", "value": "CVE-2024-9999" },
+          { "kind": "session", "value": "sess-pay" }
+        ]
+      },
+      {
+        "id": "v2",
+        "ts": 15,
+        "ruleId": "rule.path_traversal",
+        "entities": [
+          { "kind": "finding", "value": "CVE-2024-9999" },
+          { "kind": "session", "value": "sess-pay" },
+          { "kind": "route", "value": "/pay/refund" }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "address-user-chain",
+    "gold": { "w1": "g1", "w2": "g1", "w3": "g2" },
+    "alerts": [
+      {
+        "id": "w1",
+        "ts": 1,
+        "ruleId": "rule.auth_fail",
+        "entities": [
+          { "kind": "address", "value": "wallet-0xabc" },
+          { "kind": "user", "value": "erin" }
+        ]
+      },
+      {
+        "id": "w2",
+        "ts": 2,
+        "ruleId": "rule.sqli_probe",
+        "entities": [
+          { "kind": "user", "value": "erin" },
+          { "kind": "route", "value": "/wallet/transfer" }
+        ]
+      },
+      {
+        "id": "w3",
+        "ts": 3,
+        "ruleId": "rule.scanner_ua",
+        "entities": [
+          { "kind": "address", "value": "wallet-0xzzz" },
+          { "kind": "user", "value": "frank" }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "anti-edge-same-user",
+    "gold": { "x1": "g1", "x2": "g2" },
+    "antiEdges": [{ "a": "session:sess-anti-a", "b": "session:sess-anti-b" }],
+    "alerts": [
+      {
+        "id": "x1",
+        "ts": 10,
+        "ruleId": "rule.auth_fail",
+        "entities": [
+          { "kind": "session", "value": "sess-anti-a" },
+          { "kind": "user", "value": "shared-user" }
+        ]
+      },
+      {
+        "id": "x2",
+        "ts": 20,
+        "ruleId": "rule.xss_probe",
+        "entities": [
+          { "kind": "session", "value": "sess-anti-b" },
+          { "kind": "user", "value": "shared-user" }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "triple-session-hop",
+    "gold": { "y1": "g1", "y2": "g1", "y3": "g1" },
+    "alerts": [
+      {
+        "id": "y1",
+        "ts": 100,
+        "ruleId": "rule.scanner_ua",
+        "entities": [
+          { "kind": "session", "value": "sess-hop" },
+          { "kind": "ip", "value": "203.0.113.77" }
+        ]
+      },
+      {
+        "id": "y2",
+        "ts": 200,
+        "ruleId": "rule.auth_fail",
+        "entities": [
+          { "kind": "session", "value": "sess-hop" },
+          { "kind": "route", "value": "/login" }
+        ]
+      },
+      {
+        "id": "y3",
+        "ts": 300,
+        "ruleId": "rule.path_traversal",
+        "entities": [
+          { "kind": "session", "value": "sess-hop" },
+          { "kind": "route", "value": "/admin/export" }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "key-actor-bridge",
+    "gold": { "z1": "g1", "z2": "g1" },
+    "alerts": [
+      {
+        "id": "z1",
+        "ts": 1,
+        "ruleId": "rule.auth_fail",
+        "entities": [
+          { "kind": "actor", "value": "bot-77" },
+          { "kind": "key", "value": "ak_live_bridge" }
+        ]
+      },
+      {
+        "id": "z2",
+        "ts": 2,
+        "ruleId": "rule.sqli_probe",
+        "entities": [
+          { "kind": "key", "value": "ak_live_bridge" },
+          { "kind": "route", "value": "/v2/query" }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "nat-ip-stop-three",
+    "gold": { "p1": "g1", "p2": "g2", "p3": "g3" },
+    "stopEntities": ["ip:198.51.100.200"],
+    "alerts": [
+      {
+        "id": "p1",
+        "ts": 1,
+        "ruleId": "rule.auth_fail",
+        "entities": [
+          { "kind": "ip", "value": "198.51.100.200" },
+          { "kind": "user", "value": "u1" }
+        ]
+      },
+      {
+        "id": "p2",
+        "ts": 2,
+        "ruleId": "rule.xss_probe",
+        "entities": [
+          { "kind": "ip", "value": "198.51.100.200" },
+          { "kind": "user", "value": "u2" }
+        ]
+      },
+      {
+        "id": "p3",
+        "ts": 3,
+        "ruleId": "rule.scanner_ua",
+        "entities": [
+          { "kind": "ip", "value": "198.51.100.200" },
+          { "kind": "user", "value": "u3" }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "route-session-burst",
+    "gold": { "q1": "g1", "q2": "g1", "q3": "g2" },
+    "alerts": [
+      {
+        "id": "q1",
+        "ts": 50,
+        "ruleId": "rule.path_traversal",
+        "entities": [
+          { "kind": "session", "value": "sess-burst" },
+          { "kind": "route", "value": "/api/export" }
+        ]
+      },
+      {
+        "id": "q2",
+        "ts": 60,
+        "ruleId": "rule.sqli_probe",
+        "entities": [
+          { "kind": "session", "value": "sess-burst" },
+          { "kind": "route", "value": "/api/export" }
+        ]
+      },
+      {
+        "id": "q3",
+        "ts": 5000,
+        "ruleId": "rule.auth_fail",
+        "entities": [
+          { "kind": "ip", "value": "203.0.113.9" },
+          { "kind": "route", "value": "/login" }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "device-session-glue",
+    "gold": { "r1": "g1", "r2": "g1" },
+    "alerts": [
+      {
+        "id": "r1",
+        "ts": 1,
+        "ruleId": "rule.scanner_ua",
+        "entities": [
+          { "kind": "device", "value": "fp-glue" },
+          { "kind": "session", "value": "sess-glue" }
+        ]
+      },
+      {
+        "id": "r2",
+        "ts": 2,
+        "ruleId": "rule.auth_fail",
+        "entities": [
+          { "kind": "session", "value": "sess-glue" },
+          { "kind": "route", "value": "/settings" }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "finding-service-split",
+    "gold": { "s1": "g1", "s2": "g2" },
+    "alerts": [
+      {
+        "id": "s1",
+        "ts": 1,
+        "ruleId": "rule.scanner_ua",
+        "entities": [
+          { "kind": "finding", "value": "CVE-2023-1111" },
+          { "kind": "session", "value": "sess-find-a" }
+        ]
+      },
+      {
+        "id": "s2",
+        "ts": 2,
+        "ruleId": "rule.path_traversal",
+        "entities": [
+          { "kind": "finding", "value": "CVE-2023-2222" },
+          { "kind": "session", "value": "sess-find-b" }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "user-key-chain",
+    "gold": { "u1": "g1", "u2": "g1", "u3": "g1" },
+    "alerts": [
+      {
+        "id": "u1",
+        "ts": 10,
+        "ruleId": "rule.auth_fail",
+        "entities": [
+          { "kind": "user", "value": "ops" },
+          { "kind": "key", "value": "sk_ops" }
+        ]
+      },
+      {
+        "id": "u2",
+        "ts": 20,
+        "ruleId": "rule.sqli_probe",
+        "entities": [
+          { "kind": "key", "value": "sk_ops" },
+          { "kind": "route", "value": "/admin/sql" }
+        ]
+      },
+      {
+        "id": "u3",
+        "ts": 30,
+        "ruleId": "rule.path_traversal",
+        "entities": [
+          { "kind": "user", "value": "ops" },
+          { "kind": "route", "value": "/admin/files" }
+        ]
+      }
+    ]
+  }
+]

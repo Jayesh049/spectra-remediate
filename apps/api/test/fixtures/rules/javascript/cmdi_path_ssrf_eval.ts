@@ -52,6 +52,14 @@ export function runRule(req: { body: { rule: string } }): unknown {
   return eval(rule);
 }
 
+export function captchaArithmetic(): string {
+  const a = Math.floor(Math.random() * 10) + 1;
+  const b = Math.floor(Math.random() * 10) + 1;
+  const expression = a.toString() + '+' + b.toString();
+  // ok: aise.javascript.eval.tainted-code — server-built arithmetic, not request data
+  return eval(expression).toString();
+}
+
 export function parseJson(text: string): unknown {
   // ok: aise.javascript.eval.tainted-code
   return JSON.parse(text);

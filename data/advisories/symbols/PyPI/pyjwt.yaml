@@ -1,0 +1,12 @@
+# Vulnerable functions in pyjwt (Phase 2, WP-2.1). See curated.ts for the format.
+- cve: CVE-2022-29217
+  package: pyjwt
+  import_names: [jwt]
+  affected: "< 2.4.0"
+  symbols: [jwt.api_jwt.PyJWT.decode]
+  note: >-
+    Algorithm confusion when verifying tokens with a public key. decode() is the entry that must
+    be reached for the issue to matter.
+  confidence: high
+  evidence: https://github.com/jpadilla/pyjwt/security/advisories/GHSA-ffqj-6fqr-9h24
+  reviewed_by: spectra-slice-c

@@ -19,5 +19,15 @@ export class EmbedComponent implements OnInit {
     const next = this.route.snapshot.queryParams['returnUrl'];
     // ruleid: aise.javascript.redirect.tainted-url
     window.location.href = next;
+
+    const comment = this.route.snapshot.queryParamMap.get('comment') ?? '';
+    // ruleid: aise.javascript.xss.unsanitised-html-sink
+    this.sanitizer.bypassSecurityTrustHtml(comment);
+    const data = { image: '<svg/>' };
+    const challenge = { description: '<b>hint</b>' };
+    // ok: aise.javascript.xss.unsanitised-html-sink — Juice captcha / score-board shape
+    this.sanitizer.bypassSecurityTrustHtml(data.image);
+    // ok: aise.javascript.xss.unsanitised-html-sink
+    this.sanitizer.bypassSecurityTrustHtml(challenge.description as string);
   }
 }

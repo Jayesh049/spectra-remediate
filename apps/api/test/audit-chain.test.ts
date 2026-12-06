@@ -217,7 +217,7 @@ describe('T-P0-AUD-02 the chain proves the trail was not edited', () => {
     );
   });
 
-  test('editing an entry is detected, and the changed entry is named', async () => {
+  test('T-P0-AUD-03 editing an entry is detected, and the changed entry is named', async () => {
     const ids = await entryIds();
     const target = ids[1];
     const problems = await verifyAfter('UPDATE spectra.audit_log SET action = $1 WHERE id = $2', ['quietly.changed', target]);
@@ -227,7 +227,7 @@ describe('T-P0-AUD-02 the chain proves the trail was not edited', () => {
     assert.deepEqual(untouched, { ok: true, problems: [] }, 'the real trail is intact');
   });
 
-  test('changing the detail of an entry is detected too', async () => {
+  test('T-P0-AUD-03 changing the detail of an entry is detected too', async () => {
     const ids = await entryIds();
     const target = ids[2];
     const problems = await verifyAfter('UPDATE spectra.audit_log SET details = $1::jsonb WHERE id = $2', [
@@ -237,7 +237,7 @@ describe('T-P0-AUD-02 the chain proves the trail was not edited', () => {
     assert.deepEqual(problems, [{ id: target, reason: 'content changed' }]);
   });
 
-  test('moving an entry to another tenant is detected', async () => {
+  test('T-P0-AUD-04 moving an entry to another tenant is detected', async () => {
     const ids = await entryIds();
     const target = ids[1];
     const problems = await verifyAfter('UPDATE spectra.audit_log SET tenant_id = $1 WHERE id = $2', [
@@ -247,7 +247,7 @@ describe('T-P0-AUD-02 the chain proves the trail was not edited', () => {
     assert.ok(problems.length > 0, 'the trail no longer adds up once an entry is moved out of it');
   });
 
-  test('deleting an entry from the middle is detected at the entry that followed it', async () => {
+  test('T-P0-AUD-05 deleting an entry from the middle is detected at the entry that followed it', async () => {
     const ids = await entryIds();
     assert.ok(ids.length >= 3, 'a middle entry exists');
     const problems = await verifyAfter('DELETE FROM spectra.audit_log WHERE id = $1', [ids[1]]);
@@ -256,6 +256,48 @@ describe('T-P0-AUD-02 the chain proves the trail was not edited', () => {
       [{ id: ids[2], reason: 'broken link' }],
       'the gap shows at the entry that followed the missing one'
     );
+  });
+
+  test('T-P0-AUD-06 an anchored tip hash refuses when the newest entry is removed', async () => {
+    const anchored = await m.pg.withTenant(tenant.tenantId, tenant.userId, () =>
+      m.audit.latestAuditTipHash(tenant.tenantId)
+    );
+    assert.ok(anchored, 'there is a tip to anchor');
+    const ids = await entryIds();
+    const tailId = ids.at(-1)!;
+
+    await m.pg.withAdmin(async (client) => {
+      await client.query('BEGIN');
+      try {
+        await client.query('DELETE FROM spectra.audit_log WHERE id = $1', [tailId]);
+        const { rows: tipRows } = await client.query<{ row_hash: string }>(
+          `SELECT encode(row_hash, 'hex') AS row_hash
+             FROM spectra.audit_log
+            WHERE tenant_id = $1
+            ORDER BY id DESC
+            LIMIT 1`,
+          [tenant.tenantId]
+        );
+        const current = tipRows[0]?.row_hash?.toLowerCase() ?? null;
+        const { rows: broken } = await client.query('SELECT bad_id, reason FROM spectra.audit_verify($1)', [
+          tenant.tenantId,
+        ]);
+        assert.equal(broken.length, 0, 'the chain alone does not flag tail deletion');
+
+        const refused = m.audit.refuseAnchoredTipMismatch(anchored!, current);
+        assert.equal(refused.ok, false);
+        if (!refused.ok) assert.equal(refused.reason, 'tail deleted');
+      } finally {
+        await client.query('ROLLBACK');
+      }
+    });
+
+    const restored = await m.pg.withTenant(tenant.tenantId, tenant.userId, () =>
+      m.audit.verifyAuditWithAnchor(tenant.tenantId, anchored!)
+    );
+    assert.equal(restored.ok, true);
+    assert.equal(restored.anchorOk, true);
+    assert.deepEqual(restored.problems, []);
   });
 
   test('one tenant cannot break another tenant\'s chain, and chains are checked per tenant', async () => {

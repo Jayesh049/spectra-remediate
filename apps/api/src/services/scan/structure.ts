@@ -14,7 +14,7 @@
  */
 import { embeddedCode, isMemberAccess, type Phase1bLanguage } from './lexers';
 import type { Statement } from './taint';
-import { meaningfulTokens, tokenize, type ScanLanguage, type Token } from './tokenize';
+import { familyOf, meaningfulTokens, tokenize, type ScanLanguage, type Token } from './tokenize';
 
 export interface BlockScope {
   id: number;
@@ -45,7 +45,7 @@ const NEWLINE_TERMINATED = new Set<ScanLanguage>(['go', 'kotlin', 'ruby']);
 const CONTINUES_AFTER: Partial<Record<ScanLanguage, ReadonlySet<string>>> = {
   go: new Set(['+', '-', '*', '/', '%', '&', '|', '^', '<', '>', '=', '!', ',', '.', '(', '[']),
   kotlin: new Set(['+', '-', '*', '/', '%', '&', '|', '<', '>', '=', ',', '.', '(', '[', '->', '?.', '::']),
-  ruby: new Set(['+', '-', '*', '/', '%', '&', '<', '>', '=', ',', '.', '(', '[', '\\', '&.', '::', '=>', '?', ':']),
+  ruby: new Set(['+', '-', '*', '/', '%', '&', '<', '>', '=', ',', '.', '(', '[', '\\', '&.', '::', '=>', '->', '?', ':']),
 };
 
 /** A line starting with one of these continues the line before it (Kotlin and Ruby call chains). */
@@ -253,6 +253,16 @@ function assignedName(tokens: readonly Token[], before: number): string | null {
   return null;
 }
 
+/** `run: (cmd) =>` / `run: function (cmd)` — property name before the nearest `:`. */
+function objectPropNameBefore(tokens: readonly Token[], before: number): string | null {
+  for (let k = before - 1; k >= 1; k--) {
+    if (!isPunct(tokens[k], ':')) continue;
+    const name = tokens[k - 1];
+    return name?.type === 'identifier' ? name.value : null;
+  }
+  return null;
+}
+
 function goFunctionName(tokens: readonly Token[], func: number): string {
   let k = func + 1;
   let receiver: string | null = null;
@@ -288,9 +298,12 @@ function parameterListClose(tokens: readonly Token[]): number {
       return k;
     }
     // A return type, a throws clause, generic constraints: tolerated between `)` and `{`. So is the
-    // arrow of a C# lambda body, `app.MapGet("/x", (string id) => {`.
+    // arrow of a C# lambda body, `app.MapGet("/x", (string id) => {`. JavaScript's tokeniser splits
+    // `=>` into `=` and `>`, so a lone `=` right before `>` is the same arrow.
+    const splitArrow = isPunct(t, '=') && isPunct(tokens[k + 1], '>');
     const tolerated =
       isPunct(t, '=>') ||
+      splitArrow ||
       t.type === 'identifier' ||
       (t.type === 'keyword' && !['else', 'try', 'finally', 'do', 'get', 'set', 'init', 'static'].includes(t.value)) ||
       (t.type === 'punct' && [':', '?', ',', '.', '<', '>', '[', ']', '\\', '|', '&', '*', '@', '::'].includes(t.value));
@@ -300,6 +313,30 @@ function parameterListClose(tokens: readonly Token[]): number {
   return -1;
 }
 
+/**
+ * Parameter tokens of a JavaScript/TypeScript arrow, preferring the list right before `=>` so
+ * expression-body forms (`(cmd) => exec(cmd)`) are not confused with the call's parentheses.
+ * Returns null when the header is not an arrow (block `function`, method shorthand, etc.).
+ */
+function jsArrowParamTokens(tokens: readonly Token[]): Token[] | null {
+  for (let k = 0; k < tokens.length; k++) {
+    const splitArrow = isPunct(tokens[k], '=') && isPunct(tokens[k + 1], '>');
+    const gluedArrow = isPunct(tokens[k], '=>');
+    if (!splitArrow && !gluedArrow) continue;
+    // Skip the assignment `=` in `exports.run = (` — that `=` is followed by `(` / `async` / ident,
+    // not `>`. A true arrow is `=` then `>`.
+    const before = tokens[k - 1];
+    if (isPunct(before, ')')) {
+      const open = matchingOpen(tokens, k - 1);
+      if (open < 0) return null;
+      return tokens.slice(open + 1, k - 1);
+    }
+    if (before?.type === 'identifier') return [before];
+    return null;
+  }
+  return null;
+}
+
 /** Can this token come right before a method name in a declaration? A type, a modifier, `function`. */
 function declaresBefore(t: Token | undefined, language: ScanLanguage): boolean {
   if (!t) return language !== 'kotlin'; // Java, C#, PHP: a constructor may start the header
@@ -307,6 +344,29 @@ function declaresBefore(t: Token | undefined, language: ScanLanguage): boolean {
   if (t.type === 'identifier') return true;
   if (t.type === 'keyword') return t.value !== 'new' && t.value !== 'return';
   return t.type === 'punct' && ['>', ']', '?', '*', '&'].includes(t.value);
+}
+
+/** `scope :hits_by_ip, ->(...)` — Rails names the lambda for ProjectIndex like a class method. */
+function rubyScopeName(tokens: readonly Token[], arrow: number): string | null {
+  for (let k = 0; k < arrow; k++) {
+    if (tokens[k].type !== 'identifier' || tokens[k].value !== 'scope') continue;
+    const next = tokens[k + 1];
+    if (next?.type !== 'string') continue;
+    const name = next.value.replace(/^[:'"]+|['"]+$/g, '');
+    if (/^[A-Za-z_]\w*[!?]?$/.test(name)) return name;
+  }
+  return null;
+}
+
+/** Does the buffer end with a stabby lambda head: `->` or `->(...)`? */
+function isRubyStabbyLambda(buffer: readonly Token[]): boolean {
+  if (!buffer.length) return false;
+  const last = buffer.length - 1;
+  if (isPunct(buffer[last], ')')) {
+    const open = matchingOpen(buffer, last);
+    return open > 0 && isPunct(buffer[open - 1], '->');
+  }
+  return isPunct(buffer[last], '->');
 }
 
 function rubyHeaderName(tokens: readonly Token[]): string | null {
@@ -340,6 +400,11 @@ function rubyHeaderName(tokens: readonly Token[]): string | null {
     if (!callee) return '<block>';
     const route = tokens.slice(end + 1, doAt).find((t) => t.type === 'string');
     return `<callback ${callee}(${route?.value ?? ''})>`;
+  }
+  // `scope :name, ->(args) {`, `handler = ->(x) {`, or a callback stabby lambda.
+  const arrow = tokens.findIndex((t) => isPunct(t, '->'));
+  if (arrow >= 0) {
+    return rubyScopeName(tokens, arrow) ?? assignedName(tokens, arrow) ?? callbackName(tokens, arrow, 'ruby') ?? '<anonymous>';
   }
   return null;
 }
@@ -375,8 +440,16 @@ export function nameOfHeader(header: readonly Token[], language: ScanLanguage): 
   }
 
   const last = tokens[tokens.length - 1];
-  if (isPunct(last, '->') || isPunct(last, '=>')) {
-    return assignedName(tokens, tokens.length - 1) ?? callbackName(tokens, tokens.length - 1, language) ?? '<anonymous>';
+  // JS tokenisers often split `=>` into `=` and `>`; treat that like a real arrow token.
+  const splitArrow = isPunct(last, '>') && isPunct(tokens[tokens.length - 2], '=');
+  if (isPunct(last, '->') || isPunct(last, '=>') || splitArrow) {
+    const at = splitArrow ? tokens.length - 2 : tokens.length - 1;
+    return (
+      objectPropNameBefore(tokens, at) ??
+      assignedName(tokens, at) ??
+      callbackName(tokens, at, language) ??
+      '<anonymous>'
+    );
   }
 
   if (language === 'go') {
@@ -398,7 +471,12 @@ export function nameOfHeader(header: readonly Token[], language: ScanLanguage): 
   if (!before) return null;
   if (before.type === 'keyword') {
     if (before.value === 'function' || before.value === 'fun' || before.value === 'fn') {
-      return assignedName(tokens, open - 1) ?? callbackName(tokens, open - 2, language) ?? '<anonymous>';
+      return (
+        objectPropNameBefore(tokens, open - 1) ??
+        assignedName(tokens, open - 1) ??
+        callbackName(tokens, open - 2, language) ??
+        '<anonymous>'
+      );
     }
     return null; // if, while, catch, switch, using...
   }
@@ -406,6 +484,8 @@ export function nameOfHeader(header: readonly Token[], language: ScanLanguage): 
   const prior = tokens[open - 2];
   if (isKeyword(prior, 'new')) return `<anonymous ${before.value}>`;
   if (declaresBefore(prior, language)) return before.value;
+  // Object-literal method shorthand: `module.exports = { run(cmd) {`.
+  if (isPunct(prior, '{') || isPunct(prior, ',')) return before.value;
   // A call followed by a block: a Kotlin trailing lambda such as `get("/users") {`.
   const callee = calleeLabel(tokens, open - 1, language);
   return callee ? `<callback ${callee}(${firstStringArgument(tokens, open)})>` : null;
@@ -594,6 +674,13 @@ export function splitStatements(source: string, language: Phase1bLanguage): Stru
       else if (v === ')' || v === ']') depth = Math.max(0, depth - 1);
       else if (v === '{') {
         if (ruby) {
+          // Stabby lambdas `->(args) { ... }` are function scopes (for ProjectIndex). Hashes and
+          // brace-blocks that are not stabby only nest depth; `do`/`end` still open named scopes.
+          if (isRubyStabbyLambda(buffer)) {
+            buffer.push(token);
+            openScope(flush(), token.end);
+            continue;
+          }
           depth += 1;
           buffer.push(token);
           continue;
@@ -609,7 +696,17 @@ export function splitStatements(source: string, language: Phase1bLanguage): Stru
         continue;
       } else if (v === '}') {
         if (ruby) {
-          depth = Math.max(0, depth - 1);
+          if (depth > 0) {
+            depth = Math.max(0, depth - 1);
+            buffer.push(token);
+            continue;
+          }
+          // depth 0: closing a brace-opened stabby-lambda scope (hashes nest with depth > 0).
+          if (frames[frames.length - 1]?.kind === 'scope') {
+            flush();
+            closeFrame(token.start);
+            continue;
+          }
           buffer.push(token);
           continue;
         }
@@ -906,17 +1003,27 @@ export function parametersOf(header: readonly Token[], language: ScanLanguage): 
       const close = tokens.findIndex((t, k) => k > pipe && isPunct(t, '|'));
       inner = tokens.slice(pipe + 1, close < 0 ? tokens.length : close);
     } else {
-      const def = tokens.findIndex((t) => isKeyword(t, 'def'));
-      if (def < 0) return [];
-      const open = tokens.findIndex((t, k) => k > def && isPunct(t, '('));
-      if (open >= 0) {
-        const close = matchingClose(tokens, open);
-        inner = tokens.slice(open + 1, close < 0 ? tokens.length : close);
+      const arrow = tokens.findIndex((t) => isPunct(t, '->'));
+      if (arrow >= 0) {
+        if (isPunct(tokens[arrow + 1], '(')) {
+          const close = matchingClose(tokens, arrow + 1);
+          inner = tokens.slice(arrow + 2, close < 0 ? tokens.length : close);
+        } else {
+          return [];
+        }
       } else {
-        // def name a, b
-        let k = def + 2;
-        if (isKeyword(tokens[def + 1], 'self')) k += 2;
-        inner = tokens.slice(k);
+        const def = tokens.findIndex((t) => isKeyword(t, 'def'));
+        if (def < 0) return [];
+        const open = tokens.findIndex((t, k) => k > def && isPunct(t, '('));
+        if (open >= 0) {
+          const close = matchingClose(tokens, open);
+          inner = tokens.slice(open + 1, close < 0 ? tokens.length : close);
+        } else {
+          // def name a, b
+          let k = def + 2;
+          if (isKeyword(tokens[def + 1], 'self')) k += 2;
+          inner = tokens.slice(k);
+        }
       }
     }
   } else if (language === 'go') {
@@ -936,11 +1043,19 @@ export function parametersOf(header: readonly Token[], language: ScanLanguage): 
     if (close < 0) return [];
     inner = tokens.slice(open + 1, close);
   } else {
-    const close = parameterListClose(tokens);
-    if (close < 0) return [];
-    const open = matchingOpen(tokens, close);
-    if (open < 0 || tokens[open - 1]?.type === 'keyword' && CONTROL_KEYWORDS.has(tokens[open - 1].value)) return [];
-    inner = tokens.slice(open + 1, close);
+    // JS/TS expression-body arrows: `exports.run = (cmd) => exec(cmd)`. The tokenizer splits `=>`
+    // into `=` `>`, and walking from the trailing `)` would take `exec(cmd)`'s args. Prefer the
+    // list (or bare name) immediately before the first arrow.
+    const arrowParams = familyOf(language) === 'script' ? jsArrowParamTokens(tokens) : null;
+    if (arrowParams) {
+      inner = arrowParams;
+    } else {
+      const close = parameterListClose(tokens);
+      if (close < 0) return [];
+      const open = matchingOpen(tokens, close);
+      if (open < 0 || (tokens[open - 1]?.type === 'keyword' && CONTROL_KEYWORDS.has(tokens[open - 1].value))) return [];
+      inner = tokens.slice(open + 1, close);
+    }
   }
 
   // Rebuilt with the original spacing collapsed, so `@RequestParam` stays one word.
@@ -952,7 +1067,8 @@ export function parametersOf(header: readonly Token[], language: ScanLanguage): 
     const eq = part.findIndex((t) => isPunct(t, '='));
     const declared = eq >= 0 ? part.slice(0, eq) : part;
     let name: string | null = null;
-    if (language === 'kotlin') {
+    if (language === 'kotlin' || familyOf(language) === 'script') {
+      // `cmd: string` / `name: String = ""` — name is before the type annotation colon.
       const colon = declared.findIndex((t) => isPunct(t, ':'));
       const before = (colon >= 0 ? declared.slice(0, colon) : declared).filter((t) => t.type === 'identifier');
       name = before[before.length - 1]?.value ?? null;
@@ -1055,6 +1171,8 @@ const MUTATORS = new Set([
   'Insert', 'push', 'concat', 'WriteString', 'Write', 'prepend',
   // Loading a document from a stream: `doc.Load(Request.Body)` fills `doc` with the request.
   'Load', 'LoadXml',
+  // PHP DOMDocument: loadXML/loadHTML of request XML → later ->textContent is still attacker-controlled.
+  'loadXML', 'loadHtml', 'loadHTML', 'loadHTMLFile',
 ]);
 /** The mutators that build a string, as opposed to filling a collection. */
 const STRING_BUILDERS = new Set(['append', 'Append', 'AppendLine', 'AppendFormat', 'insert', 'Insert', 'concat', 'WriteString', 'prepend']);

@@ -1,9 +1,9 @@
 {
   "version": "corpus-v0",
-  "generatedAt": "2026-09-29T01:54:03.836Z",
+  "generatedAt": "2026-12-06T04:17:28.331Z",
   "scanners": {
     "sast": {
-      "durationMs": 18,
+      "durationMs": 4,
       "findingCount": 17,
       "extensions": [
         ".js",
@@ -151,7 +151,7 @@
       ]
     },
     "detector": {
-      "durationMs": 9,
+      "durationMs": 5,
       "findingCount": 15,
       "extensions": [
         ".js",
@@ -286,7 +286,7 @@
       ]
     },
     "rules": {
-      "durationMs": 68,
+      "durationMs": 99,
       "findingCount": 21,
       "extensions": [
         ".js",

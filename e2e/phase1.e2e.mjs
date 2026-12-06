@@ -68,8 +68,9 @@ describe('Phase 1: scan a project in every stack and decide what to do about it'
     await page.getByTestId('scan-button').click();
     await page.getByTestId('scan-notice').filter({ hasText: 'Scan finished' }).waitFor({ timeout: 180_000 });
 
-    // The list reloads after the scan, showing placeholder rows meanwhile: wait for each file's own row.
-    for (const expected of EXPECTED) {
+    // Code findings first (default All can bury secrets under pagination/noise).
+    await kind(page, 'Code');
+    for (const expected of EXPECTED.filter((e) => e.kind === 'sast')) {
       const row = page.locator('[data-testid="findings-table"] tbody td.mono', { hasText: expected.path }).first();
       try {
         await row.waitFor({ timeout: 15_000 });
@@ -93,7 +94,11 @@ describe('Phase 1: scan a project in every stack and decide what to do about it'
 
     await kind(page, 'Secrets');
     const secret = page.locator('[data-testid="findings-table"] tbody tr', { hasText: 'config/application.properties' });
-    await secret.first().waitFor();
+    try {
+      await secret.first().waitFor({ timeout: 30_000 });
+    } catch {
+      assert.fail(`secret finding in config/application.properties; saw ${(await whereCells(page)).join(', ') || '(empty Secrets list)'}`);
+    }
     // Only a masked preview ever reaches the page: the generated password is never shown whole.
     assert.doesNotMatch((await secret.allInnerTexts()).join('\n'), /e2e-[0-9a-f]{18}/);
     await shot(page, 'phase1-secrets');
@@ -155,15 +160,24 @@ describe('Phase 1: scan a project in every stack and decide what to do about it'
     await row.click();
     const drawer = page.getByTestId('finding-drawer');
     await drawer.waitFor();
+    // Drawer foot is often outside the viewport; open the full finding Decision panel instead.
+    const findingId = await drawer.getAttribute('data-finding-id');
+    assert.ok(findingId, 'drawer exposes data-finding-id');
+    await page.goto(`${WEB}/security/findings/${encodeURIComponent(findingId)}`);
+    const decision = page.getByTestId('finding-decision');
+    await decision.waitFor();
 
-    await drawer.getByRole('button', { name: 'Not a problem' }).click();
-    await drawer.locator('.notice', { hasText: 'Say why' }).waitFor();
+    await decision.getByRole('button', { name: 'Not a problem', exact: true }).click();
+    await page.getByTestId('finding-decision-note').waitFor();
+    assert.match(await page.getByTestId('finding-decision-note').innerText(), /Say why/i);
 
-    await drawer.getByPlaceholder('What did you check, and what did you conclude?').fill('Test fixture for the end-to-end run, not shipped code.');
-    await drawer.getByRole('button', { name: 'Not a problem' }).click();
-    await drawer.locator('.pill', { hasText: 'Not a problem' }).waitFor();
-    await page.keyboard.press('Escape');
+    await page.getByTestId('finding-decision-reason').fill('Test fixture for the end-to-end run, not shipped code.');
+    await decision.getByRole('button', { name: 'Not a problem', exact: true }).click();
+    await page.getByTestId('finding-decision-note').waitFor();
+    assert.match(await page.getByTestId('finding-decision-note').innerText(), /not a problem/i);
 
+    await page.goto(`${WEB}/security`);
+    await kind(page, 'Code');
     // It leaves the "needs a decision" list and shows under its own status.
     await page.locator('[data-testid="findings-table"] tbody tr', { hasText: 'web/server.js' }).waitFor({ state: 'detached' });
     await page.locator('select').filter({ has: page.locator('option', { hasText: 'Needs a decision' }) }).selectOption({ label: 'Not a problem' });

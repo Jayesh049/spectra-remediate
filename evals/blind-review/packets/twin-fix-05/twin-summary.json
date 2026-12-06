@@ -1,0 +1,15 @@
+{
+  "fixId": "twin-fix-05",
+  "slot": 5,
+  "title": "Hash passwords with bcrypt",
+  "cwe": "CWE-916",
+  "language": "py",
+  "twin": {
+    "beforeFindings": 1,
+    "afterFindings": 0,
+    "note": "Synthetic twin counts for blind review packet"
+  },
+  "filesChanged": [
+    "app/views.py"
+  ]
+}

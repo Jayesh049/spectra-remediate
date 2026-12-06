@@ -13,7 +13,6 @@ export function FindingCard({ finding: r }: Props) {
     <article className="line-review-card">
       <header className="line-review-head">
         <span className={`badge ${sevClass(r.severity)}`}>{r.severity.toUpperCase()}</span>
-        <span className="badge badge-phase">Phase {r.phase}</span>
         <span className="badge">{r.type}</span>
         {r.cweId && <span className="badge badge-cwe">{r.cweId}</span>}
         <span className="file-path line-loc">

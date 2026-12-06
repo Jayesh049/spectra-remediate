@@ -258,9 +258,41 @@ export default function DownloadsPage() {
             ))}
           </div>
           {verifyReport && (
-            <div className="stack-gap">
+            <div className="stack-gap" data-testid="verify-report">
               <div className="metric-label">Verify report</div>
-              <pre className="pre">{JSON.stringify(verifyReport, null, 2)}</pre>
+              <div className="row" style={{ gap: 24, flexWrap: 'wrap' }}>
+                <div className="stack-gap">
+                  <div className="metric-label">Result</div>
+                  <p style={{ margin: 0 }}>
+                    {String(verifyReport.ok ?? verifyReport.passed ?? verifyReport.status ?? '—')}
+                  </p>
+                </div>
+                {verifyReport.tool || verifyReport.runner ? (
+                  <div className="stack-gap">
+                    <div className="metric-label">Tool</div>
+                    <p style={{ margin: 0 }}>{String(verifyReport.tool ?? verifyReport.runner)}</p>
+                  </div>
+                ) : null}
+                {verifyReport.summary ? (
+                  <div className="stack-gap" style={{ flex: 1, minWidth: 200 }}>
+                    <div className="metric-label">Summary</div>
+                    <p style={{ margin: 0 }}>{String(verifyReport.summary)}</p>
+                  </div>
+                ) : null}
+              </div>
+              {Array.isArray(verifyReport.failures) && verifyReport.failures.length > 0 ? (
+                <ul className="muted">
+                  {verifyReport.failures.map((f: unknown, i: number) => (
+                    <li key={i}>{typeof f === 'string' ? f : JSON.stringify(f)}</li>
+                  ))}
+                </ul>
+              ) : null}
+              <details>
+                <summary className="muted" style={{ cursor: 'pointer' }}>
+                  Raw report
+                </summary>
+                <pre className="pre">{JSON.stringify(verifyReport, null, 2)}</pre>
+              </details>
             </div>
           )}
         </div>

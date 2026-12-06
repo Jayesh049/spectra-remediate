@@ -1,0 +1,146 @@
+{
+  "id": "WP-A4.6-fix-catalog",
+  "note": "Each slot has an on-disk packet under packets/<fixId>/. Prefer worksheet judgment-template.json → import; reviews.json is the scored store.",
+  "slots": [
+    {
+      "slot": 1,
+      "fixId": "twin-fix-01",
+      "packet": "packets/twin-fix-01",
+      "title": "Parameterize SQL lookup",
+      "cwe": "CWE-89"
+    },
+    {
+      "slot": 2,
+      "fixId": "twin-fix-02",
+      "packet": "packets/twin-fix-02",
+      "title": "Escape HTML reflection",
+      "cwe": "CWE-79"
+    },
+    {
+      "slot": 3,
+      "fixId": "twin-fix-03",
+      "packet": "packets/twin-fix-03",
+      "title": "Path join under root",
+      "cwe": "CWE-22"
+    },
+    {
+      "slot": 4,
+      "fixId": "twin-fix-04",
+      "packet": "packets/twin-fix-04",
+      "title": "Disable debug in production",
+      "cwe": "CWE-489"
+    },
+    {
+      "slot": 5,
+      "fixId": "twin-fix-05",
+      "packet": "packets/twin-fix-05",
+      "title": "Hash passwords with bcrypt",
+      "cwe": "CWE-916"
+    },
+    {
+      "slot": 6,
+      "fixId": "twin-fix-06",
+      "packet": "packets/twin-fix-06",
+      "title": "CSRF on state-changing views",
+      "cwe": "CWE-352"
+    },
+    {
+      "slot": 7,
+      "fixId": "twin-fix-07",
+      "packet": "packets/twin-fix-07",
+      "title": "PreparedStatement for JDBC",
+      "cwe": "CWE-89"
+    },
+    {
+      "slot": 8,
+      "fixId": "twin-fix-08",
+      "packet": "packets/twin-fix-08",
+      "title": "Secure cookie flags",
+      "cwe": "CWE-614"
+    },
+    {
+      "slot": 9,
+      "fixId": "twin-fix-09",
+      "packet": "packets/twin-fix-09",
+      "title": "Avoid weak RNG for tokens",
+      "cwe": "CWE-338"
+    },
+    {
+      "slot": 10,
+      "fixId": "twin-fix-10",
+      "packet": "packets/twin-fix-10",
+      "title": "Parameterize PHP query",
+      "cwe": "CWE-89"
+    },
+    {
+      "slot": 11,
+      "fixId": "twin-fix-11",
+      "packet": "packets/twin-fix-11",
+      "title": "Safe redirect allow-list",
+      "cwe": "CWE-601"
+    },
+    {
+      "slot": 12,
+      "fixId": "twin-fix-12",
+      "packet": "packets/twin-fix-12",
+      "title": "Go SQL placeholders",
+      "cwe": "CWE-89"
+    },
+    {
+      "slot": 13,
+      "fixId": "twin-fix-13",
+      "packet": "packets/twin-fix-13",
+      "title": "TLS min version",
+      "cwe": "CWE-326"
+    },
+    {
+      "slot": 14,
+      "fixId": "twin-fix-14",
+      "packet": "packets/twin-fix-14",
+      "title": "Rails strong params",
+      "cwe": "CWE-915"
+    },
+    {
+      "slot": 15,
+      "fixId": "twin-fix-15",
+      "packet": "packets/twin-fix-15",
+      "title": "Constant-time compare",
+      "cwe": "CWE-208"
+    },
+    {
+      "slot": 16,
+      "fixId": "twin-fix-16",
+      "packet": "packets/twin-fix-16",
+      "title": "Shell args as list",
+      "cwe": "CWE-78"
+    },
+    {
+      "slot": 17,
+      "fixId": "twin-fix-17",
+      "packet": "packets/twin-fix-17",
+      "title": "XML parser harden",
+      "cwe": "CWE-611"
+    },
+    {
+      "slot": 18,
+      "fixId": "twin-fix-18",
+      "packet": "packets/twin-fix-18",
+      "title": "Secrets from env",
+      "cwe": "CWE-798"
+    },
+    {
+      "slot": 19,
+      "fixId": "twin-fix-19",
+      "packet": "packets/twin-fix-19",
+      "title": "AuthZ check before update",
+      "cwe": "CWE-639"
+    },
+    {
+      "slot": 20,
+      "fixId": "twin-fix-20",
+      "packet": "packets/twin-fix-20",
+      "title": "Log redaction",
+      "cwe": "CWE-532"
+    }
+  ]
+}

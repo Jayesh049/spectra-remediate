@@ -4,6 +4,7 @@ import pickle
 import requests
 import yaml
 from flask import request, send_file
+from PIL import Image
 from werkzeug.utils import secure_filename
 
 
@@ -41,6 +42,14 @@ def fixed_path():
     # ok: aise.python.path.tainted-path
     with open("/etc/app/config.yaml") as handle:
         return handle.read()
+
+
+@app.route("/upload-image")
+def upload_image():
+    # Uploaded file objects are not filesystem paths (PIL Image.open FP class).
+    uploaded = request.FILES["file"]
+    # ok: aise.python.path.tainted-path
+    return Image.open(uploaded)
 
 
 @app.route("/fetch")

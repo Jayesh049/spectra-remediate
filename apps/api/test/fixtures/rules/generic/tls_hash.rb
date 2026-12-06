@@ -17,5 +17,5 @@ end
 
 def fingerprint(body)
   # ok: aise.generic.crypto.weak-password-hash
-  Digest::MD5.hexdigest(body)
+  Digest::SHA256.hexdigest(body)
 end

@@ -1,0 +1,12 @@
+{
+  "caseId": "REA-42",
+  "slot": 14,
+  "kind": "unused_helper",
+  "symbols": [
+    "yaml.load"
+  ],
+  "files": [
+    "app.py"
+  ],
+  "note": "No engExpected here \u2014 judge reachability from project/ sources only."
+}

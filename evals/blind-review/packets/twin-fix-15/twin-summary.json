@@ -1,0 +1,15 @@
+{
+  "fixId": "twin-fix-15",
+  "slot": 15,
+  "title": "Constant-time compare",
+  "cwe": "CWE-208",
+  "language": "rb",
+  "twin": {
+    "beforeFindings": 1,
+    "afterFindings": 0,
+    "note": "Synthetic twin counts for blind review packet"
+  },
+  "filesChanged": [
+    "app/controllers/users_controller.rb"
+  ]
+}

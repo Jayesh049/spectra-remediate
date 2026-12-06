@@ -1,0 +1,8 @@
+--- a/src/handler.js
++++ b/src/handler.js
+@@ -1,2 +1,3 @@
+-const API_KEY = 'api_key_example_not_real_fixture';
+-
++const API_KEY = process.env.API_KEY;
++if (!API_KEY) throw new Error('API_KEY required');
++

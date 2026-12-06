@@ -1,0 +1,12 @@
+{
+  "caseId": "REA-03",
+  "slot": 3,
+  "kind": "direct_route",
+  "symbols": [
+    "yaml.load"
+  ],
+  "files": [
+    "app.py"
+  ],
+  "note": "No engExpected here \u2014 judge reachability from project/ sources only."
+}

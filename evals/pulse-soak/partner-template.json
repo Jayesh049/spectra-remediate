@@ -1,0 +1,49 @@
+{
+  "id": "T-P3-SOAK-partner",
+  "title": "Partner live ClickHouse soak + collector + FP/day",
+  "thresholds": {
+    "sustainedEps": 5000,
+    "durationMin": 10,
+    "p99DetectionSec": 60,
+    "maxFpPerAppDay": 1
+  },
+  "note": "Partner/ops fills measured values from live CH + collector. Eng bench:pulse-load / eval:fp-day are labelled floors only — do not copy them here.",
+  "environment": {
+    "dateUtc": "",
+    "partnerOrTenantId": "",
+    "spectraApiHost": "",
+    "clickhouseHost": "",
+    "collectorType": "",
+    "ingestKeyId": ""
+  },
+  "collector": {
+    "ingestOk": false,
+    "authRevoked401Ok": false,
+    "privacyStripOk": false,
+    "edgemapSampleOk": false
+  },
+  "soak": {
+    "sustainedEps": null,
+    "durationMin": null,
+    "p99DetectionSec": null,
+    "droppedOr429Rate": null,
+    "chInsertErrors": null,
+    "artifactPath": ""
+  },
+  "fpDay": {
+    "apps": [
+      {
+        "app": "",
+        "daysObserved": null,
+        "fpCount": null,
+        "fpPerAppDay": null
+      }
+    ],
+    "notes": ""
+  },
+  "signOff": {
+    "partner": "",
+    "dateUtc": "",
+    "engWitness": ""
+  }
+}

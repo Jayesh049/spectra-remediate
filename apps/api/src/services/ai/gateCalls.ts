@@ -51,10 +51,18 @@ export async function callsToday(tenantId: string, now = new Date()): Promise<nu
 
 export async function recordCall(ctx: GateContext, call: GateCallRecord): Promise<void> {
   await guarded('ai_call', async () => {
+    const promptSha =
+      call.promptSha256 ??
+      (call.prompt == null ? null : crypto.createHash('sha256').update(JSON.stringify(call.prompt)).digest('hex'));
+    const promptId = call.promptId ?? (promptSha ? `p_${promptSha.slice(0, 16)}` : null);
+    // Zero-retention default: store null prompt unless retainUntil is set (WP-2.4 / 0027).
+    const storePrompt = call.retainUntil ? call.prompt : null;
     await exec(
       `INSERT INTO ai_calls (id, tenant_id, project_id, call_kind, provider, model, prompt_version, prompt, reply,
-                             tokens_in, tokens_out, cost_usd, latency_ms, outcome, reason, spans_flagged, created_by, created_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, $11, NULL, $12, $13, $14, $15, $16, $17)`,
+                             tokens_in, tokens_out, cost_usd, latency_ms, outcome, reason, spans_flagged, created_by, created_at,
+                             prompt_id, prompt_sha256, model_class, redactions, cost_micros, retain_until)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, $11, NULL, $12, $13, $14, $15, $16, $17,
+               $18, $19, $20, $21::jsonb, $22, $23)`,
       [
         call.id,
         ctx.tenantId,
@@ -63,7 +71,7 @@ export async function recordCall(ctx: GateContext, call: GateCallRecord): Promis
         call.provider,
         call.model,
         call.promptVersion,
-        JSON.stringify(call.prompt ?? null),
+        JSON.stringify(storePrompt),
         call.reply,
         call.tokensIn,
         call.tokensOut,
@@ -73,6 +81,12 @@ export async function recordCall(ctx: GateContext, call: GateCallRecord): Promis
         call.spansFlagged,
         ctx.userId ?? 'system',
         new Date().toISOString(),
+        promptId,
+        promptSha,
+        call.modelClass ?? null,
+        call.redactions == null ? null : JSON.stringify(call.redactions),
+        call.costMicros ?? null,
+        call.retainUntil ?? null,
       ]
     );
     await writeAudit({

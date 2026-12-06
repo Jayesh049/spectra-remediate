@@ -66,7 +66,7 @@ them real, delivered where developers already are, which is the pull request.
 **Numbers to hit:** precision 80% or better and recall 60% or better on the benchmark for the top weakness
 types; a 100k-line repository scanned in under ten minutes; pull request scans under three minutes.
 
-## Exit gate
+## Completion gate
 
 - The numbers above met on the benchmark.
 - Every hostile fixture contained, and no raw secrets in the database.

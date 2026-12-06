@@ -1,0 +1,11 @@
+--- a/public/index.php
++++ b/public/index.php
+@@ -1,2 +1,6 @@
+-header('Location: ' . $_GET['next']);
+-
++$next = $_GET['next'] ?? '/';
++if (!preg_match('#^/[a-zA-Z0-9/_-]*$#', $next)) {
++  $next = '/';
++}
++header('Location: ' . $next);
++

@@ -11,7 +11,7 @@
  */
 import type { ScanLanguage } from '../tokenize';
 import type { ScanRule } from './types';
-import { CS, JS, JVM, PY, SHARED_LANGUAGES } from './crypto';
+import { CS, GO, JS, JVM, PH, PY, RU, SHARED_LANGUAGES } from './crypto';
 
 const MISCONFIG = 'A02:2025 - Security Misconfiguration';
 const AUTH = 'A07:2025 - Authentication Failures';
@@ -22,8 +22,23 @@ const EXCEPTIONS = 'A10:2025 - Mishandling of Exceptional Conditions';
 /** An address on this machine: plain HTTP to it never crosses a network. */
 const NOT_LOCAL = String.raw`(?!localhost\b|127\.0\.0\.1\b|0\.0\.0\.0\b|\[::1\])`;
 
-/** CSRF: JavaScript has no switch to find (a missing middleware is not a line), so it is not listed. */
-const CSRF_LANGUAGES: readonly ScanLanguage[] = ['csharp', 'java', 'kotlin', 'python'];
+/**
+ * CSRF: a missing Express `csurf`/`csrf` middleware is not a line we can match.
+ * Nest/Fastify config switches (`csrf: false`) and framework disable APIs still are.
+ */
+const CSRF_LANGUAGES: readonly ScanLanguage[] = [
+  'csharp',
+  'java',
+  'kotlin',
+  'python',
+  'php',
+  'ruby',
+  'go',
+  'js',
+  'jsx',
+  'ts',
+  'tsx',
+];
 
 /** A Django settings module. */
 const DJANGO_SETTINGS = /\bINSTALLED_APPS\b|\bALLOWED_HOSTS\b|\bROOT_URLCONF\b|\bMIDDLEWARE\b/;
@@ -79,6 +94,45 @@ export const WEB_CONFIG_RULES: readonly ScanRule[] = [
         languages: PY,
         label: 'sink: requests to http://',
       },
+      // PHP
+      {
+        re: new RegExp(String.raw`\b(?:file_get_contents|fopen|readfile|curl_exec)\s*\(\s*["']http:\/\/${NOT_LOCAL}`),
+        focus: 'match',
+        languages: PH,
+        label: 'sink: PHP http:// fetch',
+      },
+      {
+        re: new RegExp(String.raw`\b(?:GuzzleHttp|Http)\s*::\s*(?:get|post|put|patch|delete|send)\s*\(\s*["']http:\/\/${NOT_LOCAL}`),
+        focus: 'match',
+        languages: PH,
+        label: 'sink: Laravel Http to http://',
+      },
+      // Go
+      {
+        re: new RegExp(String.raw`\bhttp\s*\.\s*(?:Get|Post|PostForm|Head)\s*\(\s*["']http:\/\/${NOT_LOCAL}`),
+        focus: 'match',
+        languages: GO,
+        label: 'sink: http.Get to http://',
+      },
+      {
+        re: new RegExp(String.raw`\bhttp\s*\.\s*NewRequest\s*\([^)]*["']http:\/\/${NOT_LOCAL}`),
+        focus: 'match',
+        languages: GO,
+        label: 'sink: NewRequest to http://',
+      },
+      // Ruby
+      {
+        re: new RegExp(String.raw`\bNet::HTTP\s*\.\s*get\s*\(\s*URI\s*\(\s*["']http:\/\/${NOT_LOCAL}`),
+        focus: 'match',
+        languages: RU,
+        label: 'sink: Net::HTTP to http://',
+      },
+      {
+        re: new RegExp(String.raw`\b(?:HTTParty|RestClient|Faraday)\s*\.(?:get|post|put|patch|delete)\s*\(\s*["']http:\/\/${NOT_LOCAL}`),
+        focus: 'match',
+        languages: RU,
+        label: 'sink: HTTParty to http://',
+      },
     ],
   },
   {
@@ -112,6 +166,20 @@ export const WEB_CONFIG_RULES: readonly ScanRule[] = [
       { re: /["']verify_(?:signature|exp)["']\s*:\s*False\b/, focus: 'match', languages: PY, label: 'sink: verify_signature False' },
       { re: /\bjwt\s*\.\s*decode\s*\([^)]*\bverify\s*=\s*False\b/, focus: 'match', languages: PY, label: 'sink: jwt.decode(verify=False)' },
       { re: /\bget_unverified_claims\s*\(/, focus: 'match', languages: PY, label: 'sink: get_unverified_claims' },
+      // PHP: firebase/php-jwt decode without a key line in the file.
+      {
+        re: /\bJWT::decode\s*\(/,
+        focus: 'match',
+        languages: PH,
+        unlessInFile: /\bJWT\s*\:\s*encode\b|\bopenssl_verify\b|\bhash_hmac\b/,
+        label: 'sink: JWT::decode without verify',
+      },
+      // Go: golang-jwt parsing with validation switched off.
+      { re: /\bjwt\s*\.\s*Parse(?:Unverified|WithClaims)?\s*\(/, focus: 'match', languages: GO, label: 'sink: jwt.Parse unverified' },
+      { re: /\bjwt\s*\.\s*WithoutClaimsValidation\s*\(/, focus: 'match', languages: GO, label: 'sink: WithoutClaimsValidation' },
+      // Ruby
+      { re: /\bJWT\s*\.\s*decode\s*\([^)]*\bverify\s*=>\s*false\b/, focus: 'match', languages: RU, label: 'sink: JWT.decode(verify: false)' },
+      { re: /\bJWT\s*\.\s*decode\s*\(\s*\w+\s*,\s*nil\s*,\s*false\s*\)/, focus: 'match', languages: RU, label: 'sink: JWT.decode(nil, false)' },
     ],
   },
   {
@@ -182,6 +250,37 @@ export const WEB_CONFIG_RULES: readonly ScanRule[] = [
         require: /^(?=[\s\S]*\ballow_origins\s*=\s*\[\s*["']\*["']\s*\])(?=[\s\S]*\ballow_credentials\s*=\s*True\b)/,
         label: 'sink: CORSMiddleware("*", credentials)',
       },
+      // PHP: manual headers or Laravel/Symfony CORS config.
+      {
+        re: /\bheader\s*\(\s*['"]Access-Control-Allow-Origin:\s*\*['"]/i,
+        focus: 'match',
+        languages: PH,
+        requireInFile: /Access-Control-Allow-Credentials:\s*true/i,
+        label: 'sink: ACAO * with credentials',
+      },
+      {
+        re: /['"]supports_credentials['"]\s*=>\s*true\b/,
+        focus: 'match',
+        languages: PH,
+        requireInFile: /['"]allowed_origins['"]\s*=>\s*\[\s*['"]\*['"]\s*\]/,
+        label: 'sink: Laravel cors credentials + *',
+      },
+      // Go: gin-contrib/cors and rs/cors.
+      {
+        re: /\bAllowAllOrigins\s*:\s*true\b/,
+        focus: 'match',
+        languages: GO,
+        requireInFile: /\bAllowCredentials\s*:\s*true\b/,
+        label: 'sink: AllowAllOrigins with credentials',
+      },
+      // Ruby: rack-cors.
+      {
+        re: /\borigins\s+['"]\*['"]/,
+        focus: 'match',
+        languages: RU,
+        requireInFile: /credentials\s*:\s*true\b/,
+        label: 'sink: rack-cors * with credentials',
+      },
     ],
   },
   {
@@ -238,6 +337,22 @@ export const WEB_CONFIG_RULES: readonly ScanRule[] = [
         label: 'sink: set_cookie without httponly',
       },
       { re: /\.\s*set_cookie\s*\([^)]*\bsecure\s*=\s*False\b/, focus: 'match', languages: PY, cwe: [614], label: 'sink: set_cookie(secure=False)' },
+      // PHP
+      { re: /\bsetcookie\s*\(\s*["'][^"']*(?:token|session|sid|auth|jwt|remember)[^"']*["']/i, focus: 'call', languages: PH, unless: /\bhttponly\s*=>\s*true\b/i, label: 'sink: setcookie without httponly' },
+      { re: /\bsession_set_cookie_params\s*\([^)]*\bhttponly\b[^)]*,\s*0\b/i, focus: 'match', languages: PH, label: 'sink: session httponly off' },
+      // Go
+      { re: /\bHttpOnly\s*:\s*false\b/, focus: 'match', languages: GO, label: 'sink: HttpOnly false' },
+      { re: /\bSecure\s*:\s*false\b/, focus: 'match', languages: GO, cwe: [614], requireInFile: /\bhttp\.Cookie\b|\bSetCookie\b/, label: 'sink: cookie Secure false' },
+      // Ruby
+      // cookies[:session_token] = … or cookies['session_token'] = …
+      {
+        re: /\bcookies\s*\[\s*:?["']?(?:token|session|sid|auth|jwt|remember)[\w"']*\s*\]\s*=/i,
+        focus: 'match',
+        languages: RU,
+        unless: /\bhttponly\s*:\s*true\b/,
+        label: 'sink: cookies[] without httponly',
+      },
+      { re: /\bcookie\s*\[\s*:secure\s*\]\s*=\s*false\b/, focus: 'match', languages: RU, cwe: [614], label: 'sink: cookie secure false' },
     ],
   },
   {
@@ -251,7 +366,7 @@ export const WEB_CONFIG_RULES: readonly ScanRule[] = [
     confidence: 'high',
     likelihood: 'medium',
     impact: 'medium',
-    frameworks: ['asp.net-core', 'asp.net-mvc', 'spring-security', 'django', 'flask-wtf'],
+    frameworks: ['asp.net-core', 'asp.net-mvc', 'spring-security', 'django', 'flask-wtf', 'nestjs', 'fastify', 'express'],
     title: 'Cross-site request forgery protection switched off',
     message:
       "Anti-forgery checks are skipped here, so a page on another website can make a signed-in user's browser submit this form or call this action without the user knowing.",
@@ -273,6 +388,15 @@ export const WEB_CONFIG_RULES: readonly ScanRule[] = [
       // Python: Django and Flask-WTF.
       { re: /@csrf_exempt\b|\bcsrf\s*\.\s*exempt\b/, focus: 'match', languages: PY, label: 'sink: csrf_exempt' },
       { re: /\bWTF_CSRF_(?:ENABLED|CHECK_DEFAULT)\s*=\s*False\b/, focus: 'match', languages: PY, label: 'sink: WTF_CSRF_ENABLED = False' },
+      // PHP: Laravel VerifyCsrfToken exceptions.
+      { re: /\$except\s*=\s*\[\s*['"]\*['"]\s*\]/, focus: 'match', languages: PH, requireInFile: /\bVerifyCsrfToken\b/, label: 'sink: VerifyCsrfToken $except *' },
+      // Ruby: Rails forgery protection off or skipped.
+      { re: /\bskip_before_action\s+:verify_authenticity_token\b/, focus: 'match', languages: RU, label: 'sink: skip verify_authenticity_token' },
+      { re: /\ballow_forgery_protection\s*=\s*false\b/, focus: 'match', languages: RU, label: 'sink: allow_forgery_protection false' },
+      // JavaScript / TypeScript: Nest/Fastify config switches (missing Express middleware still cannot be matched).
+      { re: /\bcsrf\s*:\s*false\b/, focus: 'match', languages: JS, label: 'sink: csrf: false' },
+      // Go: gorilla/csrf explicit skip (absence of Protect still cannot be matched).
+      { re: /\bcsrf\.UnsafeSkipCheck\s*\(/, focus: 'match', languages: GO, label: 'sink: csrf.UnsafeSkipCheck' },
     ],
   },
   {
@@ -337,6 +461,21 @@ export const WEB_CONFIG_RULES: readonly ScanRule[] = [
         languages: PY,
         label: 'sink: traceback returned to the caller',
       },
+      // PHP
+      { re: /\bini_set\s*\(\s*['"]display_errors['"]\s*,\s*['"]?1['"]?\s*\)/, focus: 'match', languages: PH, label: 'sink: display_errors on' },
+      { re: /\b['"]debug['"]\s*=>\s*true\b/, focus: 'match', languages: PH, requireInFile: /\bAPP_DEBUG\b|\bAPP_ENV\b/, label: 'sink: APP_DEBUG true' },
+      // Go
+      { re: /\bgin\s*\.\s*SetMode\s*\(\s*gin\s*\.\s*DebugMode\s*\)/, focus: 'match', languages: GO, unlessGuardedBy: /\b(?:IsDevelopment|Development|DEBUG)\b/, label: 'sink: gin.DebugMode' },
+      {
+        re: /\b(?:String|WriteString|Write|Fprintf)\s*\([^)]*\b(?:debug\.Stack|runtime\.Stack)\s*\(/,
+        focus: 'match',
+        languages: GO,
+        requireInFile: /\b(?:w|writer|ResponseWriter)\b/i,
+        label: 'sink: stack trace in response',
+      },
+      // Ruby
+      { re: /\bconsider_all_requests_local\s*=\s*true\b/, focus: 'match', languages: RU, label: 'sink: consider_all_requests_local' },
+      { re: /\brender\s+(?:plain|json|text):\s*\w+\s*\.\s*backtrace\b/, focus: 'match', languages: RU, label: 'sink: backtrace rendered' },
     ],
   },
 ];

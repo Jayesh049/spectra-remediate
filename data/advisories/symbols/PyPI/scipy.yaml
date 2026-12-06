@@ -1,0 +1,12 @@
+# Vulnerable functions in scipy (Phase 2, WP-2.1). See curated.ts for the format.
+- cve: CVE-2023-25399
+  package: scipy
+  import_names: [scipy]
+  affected: "< 1.10.0"
+  symbols: [scipy.io.wavfile.read]
+  note: >-
+    Crafted WAV files could cause issues in older scipy.io.wavfile readers. read() is the public
+    entry when apps load user audio.
+  confidence: low
+  evidence: https://nvd.nist.gov/vuln/detail/CVE-2023-25399
+  reviewed_by: spectra-slice-c

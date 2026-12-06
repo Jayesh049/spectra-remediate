@@ -41,6 +41,12 @@ import { FindingDrawer } from '@/components/security/FindingDrawer';
 import { ChecksPanel } from '@/components/security/ChecksPanel';
 import { SanitizersPanel } from '@/components/security/SanitizersPanel';
 import { BucketPill } from '@/components/security/RiskPanel';
+import { PhaseStatusBadge } from '@/components/platform/PhaseStatusBadge';
+import { PartnerBlockersPanel } from '@/components/platform/PartnerBlockersPanel';
+import {
+  PartnerGatesPanel,
+  type PartnerGatesPayload,
+} from '@/components/platform/PartnerGatesPanel';
 
 const DEFAULT_STATUS = 'open,confirmed';
 const ALL_STATUSES = 'open,confirmed,false_positive,accepted_risk,fixed';
@@ -73,6 +79,7 @@ function SecurityInner() {
   const [projects, setProjects] = useState<Project[]>([]);
   const [findings, setFindings] = useState<Finding[]>([]);
   const [reachEnabled, setReachEnabled] = useState<boolean | undefined>(undefined);
+  const [partnerGates, setPartnerGates] = useState<PartnerGatesPayload | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(true);
   // The filters start from the address, so a bar or counter elsewhere can link straight to its findings.
@@ -88,9 +95,17 @@ function SecurityInner() {
   const [savingCriticality, setSavingCriticality] = useState(false);
 
   const [lastScan, setLastScan] = useState<ScanRecord | null>(null);
+  const [recentScans, setRecentScans] = useState<ScanRecord[]>([]);
+  const [scanDetail, setScanDetail] = useState<{ id: string; findingCount: number; status: string } | null>(null);
+  const [scanDetailBusy, setScanDetailBusy] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [downloadingSbom, setDownloadingSbom] = useState(false);
   const [scanNotice, setScanNotice] = useState('');
+  const [previewFiles, setPreviewFiles] = useState(
+    '{\n  "app.js": "app.get(\'/u\', (req, res) => res.send(req.query.q));\\n"\n}',
+  );
+  const [previewBusy, setPreviewBusy] = useState(false);
+  const [previewResult, setPreviewResult] = useState('');
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -143,12 +158,33 @@ function SecurityInner() {
   const loadLastScan = useCallback(() => {
     if (!projectId) {
       setLastScan(null);
+      setRecentScans([]);
+      setScanDetail(null);
       return;
     }
-    api<{ scans: ScanRecord[] }>(`/security/scans?projectId=${encodeURIComponent(projectId)}&limit=1`)
-      .then((r) => setLastScan(r.scans[0] ?? null))
-      .catch(() => setLastScan(null));
+    api<{ scans: ScanRecord[] }>(`/security/scans?projectId=${encodeURIComponent(projectId)}&limit=5`)
+      .then((r) => {
+        setRecentScans(r.scans);
+        setLastScan(r.scans[0] ?? null);
+      })
+      .catch(() => {
+        setRecentScans([]);
+        setLastScan(null);
+      });
   }, [projectId]);
+
+  async function openScanDetail(scanId: string) {
+    setScanDetailBusy(true);
+    try {
+      const r = await api<{ scan: ScanRecord; findings: Finding[] }>(`/security/scans/${encodeURIComponent(scanId)}`);
+      setScanDetail({ id: r.scan.id, findingCount: r.findings.length, status: r.scan.status });
+      setLastScan(r.scan);
+    } catch (e) {
+      setScanNotice(e instanceof Error ? e.message : 'Could not load that scan.');
+    } finally {
+      setScanDetailBusy(false);
+    }
+  }
 
   useEffect(() => {
     if (!getToken()) {
@@ -156,6 +192,9 @@ function SecurityInner() {
       return;
     }
     load();
+    api<{ partnerGateStubs?: Record<string, PartnerGatesPayload> }>('/platform/phase-gates')
+      .then((r) => setPartnerGates(r.partnerGateStubs?.['2'] ?? null))
+      .catch(() => setPartnerGates(null));
   }, [router, load]);
 
   useEffect(() => {
@@ -267,7 +306,8 @@ function SecurityInner() {
           </p>
         </div>
 
-        <div className="filter-field" style={{ flexWrap: 'wrap' }} role="group" aria-label="Scan a project">
+        <div className="filter-field" style={{ flexWrap: 'wrap', alignItems: 'center', gap: 8 }} role="group" aria-label="Scan a project">
+          <PhaseStatusBadge phaseId={2} endpointStatus={partnerGates?.phaseStatus} />
           <label className="filter-field">
             <span>Project</span>
             <select value={projectId} onChange={(e) => setProject(e.target.value)} data-testid="project-select">
@@ -331,7 +371,95 @@ function SecurityInner() {
       )}
       {error && <div className="error">{error}</div>}
 
+      <PartnerBlockersPanel phaseId={2} />
+
+      <PartnerGatesPanel gates={partnerGates} testId="security-partner-gates" />
+
       {coverage && <CoveragePanel coverage={coverage} summary={lastScan?.stats?.coverageSummary} scannedAt={when(lastScan?.finishedAt ?? lastScan?.createdAt)} />}
+
+      {projectId && recentScans.length > 0 && (
+        <div className="panel stack-gap" data-testid="scan-history">
+          <div className="metric-label">Recent scans</div>
+          <ul style={{ margin: 0, paddingLeft: 18 }}>
+            {recentScans.map((s) => (
+              <li key={s.id} className="muted">
+                <button
+                  type="button"
+                  className="ghost-btn btn-small"
+                  data-testid={`scan-history-${s.id}`}
+                  disabled={scanDetailBusy}
+                  onClick={() => void openScanDetail(s.id)}
+                  title="Load this scan’s findings count via GET /security/scans/:id"
+                >
+                  {s.status} · {shortWhen(s.finishedAt ?? s.createdAt)} · {s.trigger}
+                </button>
+              </li>
+            ))}
+          </ul>
+          {scanDetail && (
+            <p className="muted" style={{ margin: 0 }} data-testid="scan-detail">
+              Scan {scanDetail.id.slice(0, 8)}… · {scanDetail.status} · {scanDetail.findingCount} finding
+              {scanDetail.findingCount === 1 ? '' : 's'} in that run
+            </p>
+          )}
+        </div>
+      )}
+
+      <div className="panel stack-gap" data-testid="preview-pr">
+        <div className="metric-label">Preview PR feedback</div>
+        <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+          Dry-run pull-request analysis against the project baseline (pasted path→contents map).
+        </p>
+        <textarea
+          className="input"
+          rows={5}
+          value={previewFiles}
+          onChange={(e) => setPreviewFiles(e.target.value)}
+          data-testid="preview-pr-files"
+          style={{ fontFamily: 'monospace', fontSize: 12, width: '100%' }}
+        />
+        <div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          <button
+            type="button"
+            className="ghost-btn btn-small"
+            disabled={!projectId || previewBusy}
+            data-testid="preview-pr-run"
+            onClick={async () => {
+              if (!projectId) return;
+              setPreviewBusy(true);
+              setPreviewResult('');
+              try {
+                const files = JSON.parse(previewFiles) as Record<string, string>;
+                if (!files || typeof files !== 'object' || Array.isArray(files)) {
+                  throw new Error('files must be a JSON object of path → contents');
+                }
+                const r = await api<{ feedback?: { summary?: string; newFindings?: unknown[]; findings?: unknown[] } }>(
+                  `/security/projects/${encodeURIComponent(projectId)}/preview-pr`,
+                  { method: 'POST', body: JSON.stringify({ files }) },
+                );
+                const fb = r.feedback ?? {};
+                const n = Array.isArray(fb.newFindings)
+                  ? fb.newFindings.length
+                  : Array.isArray(fb.findings)
+                    ? fb.findings.length
+                    : 0;
+                setPreviewResult(fb.summary ?? `Preview done · ${n} finding(s) in feedback.`);
+              } catch (e) {
+                setPreviewResult(e instanceof Error ? e.message : 'Preview failed');
+              } finally {
+                setPreviewBusy(false);
+              }
+            }}
+          >
+            Run preview-PR
+          </button>
+          {previewResult && (
+            <span className="muted" data-testid="preview-pr-result">
+              {previewResult}
+            </span>
+          )}
+        </div>
+      </div>
 
       <ChecksPanel />
 

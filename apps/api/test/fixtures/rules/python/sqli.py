@@ -45,6 +45,26 @@ def django_percent(request):
     return "ok"
 
 
+@app.route("/user-built-earlier")
+def flask_built_earlier():
+    """Construction into an intermediate var, then sink on the variable alone."""
+    name = request.args.get("name")
+    sql_query = "SELECT * FROM users WHERE name = '" + name + "'"
+    cur = sqlite3.connect("app.db").cursor()
+    # ruleid: aise.python.sqli.tainted-sql-string
+    cur.execute(sql_query)
+    return "ok"
+
+
+@app.route("/user-raw-built-earlier")
+def django_raw_built_earlier(request):
+    uid = request.GET["id"]
+    sql_query = "SELECT * FROM users WHERE id = " + uid
+    # ruleid: aise.python.sqli.tainted-sql-string
+    User.objects.raw(sql_query)
+    return "ok"
+
+
 @app.route("/safe-bound")
 def flask_bound_param():
     uid = request.args.get("id")

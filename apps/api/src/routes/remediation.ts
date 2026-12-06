@@ -14,6 +14,7 @@ import { readFixOptions } from '../services/remediation/fixOptions';
 import { fixAllJobs } from '../services/remediation/fixAllJobs';
 import type { Severity as FixAllSeverity } from '../services/remediation/fixAll';
 import { openPullRequest, pullRequestForDelivery, pullRequestMetrics, refreshPullRequest } from '../services/remediation/pullRequests';
+import { EntitlementError } from '../services/billing/entitlements';
 
 const MAX_FEEDBACK_CHARS = 500;
 
@@ -106,6 +107,7 @@ export async function registerRemediationRoutes(
 
   // Fix one vulnerability found by the search, and prove it. Answers at once with a job to follow:
   // building, testing and running an application takes minutes.
+  // In-product fix+prove is on every plan; `fix_pr` is only for opening a GitHub pull request.
   app.post<{ Params: SessionParams; Body: { target?: unknown; confirm?: unknown } }>(
     '/remediation/sessions/:id/fix',
     { preHandler: [app.authenticate, app.authorize('remediation.run')] },
@@ -259,6 +261,9 @@ async function handle(reply: FastifyReply, fn: () => unknown | Promise<unknown>)
   try {
     return await fn();
   } catch (err) {
+    if (err instanceof EntitlementError) {
+      return reply.code(err.status).send({ error: err.message, code: err.code, plan: err.plan, feature: err.feature });
+    }
     if (err instanceof WorkflowError) return reply.code(err.status).send({ error: err.message, code: err.code });
     throw err;
   }

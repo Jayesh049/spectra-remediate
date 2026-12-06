@@ -1,0 +1,33 @@
+{
+  "id": "T-P2-CLOSEOUT-partner",
+  "meta": {
+    "synthetic": true,
+    "opsEvidenceFiled": false,
+    "note": "DEMO ONLY — fake tenants for training. Do not copy to partner-measurements.json as real evidence."
+  },
+  "title": "Phase 2 customers + live OCI soak (SYNTHETIC EXAMPLE)",
+  "note": "Synthetic training fixture. Eng cannot invent real customers or OCI soak.",
+  "customers": {
+    "payingCount": 3,
+    "tenants": [
+      { "tenantIdOrName": "demo-tenant-alpha", "sinceUtc": "2026-01-01T00:00:00Z", "notes": "synthetic" },
+      { "tenantIdOrName": "demo-tenant-beta", "sinceUtc": "2026-02-01T00:00:00Z", "notes": "synthetic" },
+      { "tenantIdOrName": "demo-tenant-gamma", "sinceUtc": "2026-03-01T00:00:00Z", "notes": "synthetic" }
+    ],
+    "commercialEvidenceRef": "synthetic://training-only"
+  },
+  "ociSoak": {
+    "completed": true,
+    "dateUtc": "2026-12-01T00:00:00Z",
+    "environment": "synthetic-lab",
+    "prepareOk": true,
+    "verifyOk": true,
+    "artifactPath": "logs/synthetic-oci-example.json",
+    "runbook": "docs/ops/oci-sandbox-soak-runbook.md"
+  },
+  "signOff": {
+    "partnerOrCommercial": "synthetic-trainer",
+    "ops": "synthetic-ops",
+    "dateUtc": "2026-12-01T00:00:00Z"
+  }
+}

@@ -58,12 +58,39 @@ automatically or with one click.
 - Two playbooks trying to act on the same target at once.
 - A block whose expiry passes while the platform was down, which must still be undone on restart.
 
-## Exit gate
+## Completion gate
 
 - Two weeks of dry run with a design partner and no disputed actions in the final week.
 - Rollback and expiry at 100% in tests and on game day.
 - Every live action traceable from alert to approver to change record to the provider's own reference.
 - No adapter credential in any log or model call.
+
+Living scorecard: phase-gates-status.md. Console badge: **Built** (human scorecard 2026-12-05).
+
+## Eng proof (Bar B)
+
+| Area | IDs / command | Note |
+|---|---|---|
+| Schema / dry-plan | `T-P6-SCH-*`, `T-P6-SEC-01…03` | `test:response` / `response-schema.test.ts` |
+| Credential scrub | `T-P6-SEC-03b` | dry-plan + apply + executions + change records |
+| Protect / kill / parity | `T-P6-PROT-*`, `T-P6-KILL-*`, `T-P6-PARITY-*` | Same |
+| Game-day API | `T-P6-GAME-*` | `game-day-log.test.ts` + console write path; apply auto-record is **not** rollback (`rollbackOk: false` until kill/undo/explicit exercise) |
+| Dry-run ledger stub | `T-P6-DR-LEDGER-*` | `dry-run-ledger.test.ts` + `/platform/response/dry-run-ledger` + `/export` CSV/JSON + console panel; `opsEvidenceFiled` always false |
+| Rate limits / page | `T-P6-RATE-*` | `rate-limits.test.ts` + live apply gate + `/platform/response/pages`; partner GD rate exercise still open |
+| Trace chain | `T-P6-TRACE-01` | optional `alertId` on plan → approval provenance → change `detail` (`alertId`/`approvalId`/`providerRef`) |
+| Mid-apply compensate | `T-P6-COMP-01` | `applyExecution` undoes earlier steps via `compensateInReverseOrder` when a later step fails |
+| Expiry / drift sweep | `T-P6-EXP-01`, `T-P6-DRIFT-01` | `response-sweep.test.ts` + POST `/platform/response/sweep`; step `ttlSeconds` wired into FakeWaf plan |
+| Partner honesty | `T-P6-PARTNER-STUB` | `GET /platform/response/game-day` `partnerGates` + `/response` panel; Built via scorecard; evidence `ops evidence not filed` |
+
+## Human scorecard (2026-12-05)
+
+Product owner unblocked Phase 6 → **built**. Partner dry run (`T-P6-DR-01`) and staging game day (`T-P6-GD-01`) are **waived for Built** and remain recommended diligence. See phase-6-partner-blockers.md.
+
+Partner runbook stub: ../ops/phase6-partner-dry-run-gameday-runbook.md. Handoff: partner-handoffs/06-response.md.
+
+## Eng complete (built via scorecard)
+
+All eng-closeable Phase 6 items above are met (SCH/SEC/PROT/KILL/PARITY, SEC-03b, game-day API, dry-run ledger + export, RATE/TRACE/COMP/EXP/DRIFT, `T-P6-PARTNER-STUB`). **Badge is Built** via human scorecard; do not reopen without reversing the scorecard waiver. Do not set filed ops evidence without real partner evidence.
 
 ## Not in this phase
 

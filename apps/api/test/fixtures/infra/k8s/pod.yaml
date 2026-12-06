@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: risky
+spec:
+  # ruleid: aise.infra.k8s.host-network
+  hostNetwork: true
+  # ruleid: aise.infra.k8s.host-network
+  hostPID: true
+  containers:
+    - name: app
+      image: app:latest
+      # ruleid: aise.infra.k8s.privileged
+      privileged: true
+      securityContext:
+        # ruleid: aise.infra.k8s.host-network
+        allowPrivilegeEscalation: true
+        capabilities:
+          add:
+            # ruleid: aise.infra.k8s.capabilities-all
+            - ALL

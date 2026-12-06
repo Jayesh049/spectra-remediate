@@ -42,7 +42,7 @@ describe('Phase 0: signing in and staying in your own workspace', () => {
     for (const group of ['Overview', 'Detect', 'Fix', 'Connect', 'Govern']) {
       assert.ok(await page.locator('.nav-group', { hasText: group }).isVisible(), `rail group ${group}`);
     }
-    assert.equal(await page.locator('.nav a[aria-current="page"]').innerText(), 'Posture');
+    assert.equal(await page.locator('.nav a[aria-current="page"] > span').first().innerText(), 'Posture');
     await page.locator('.rail-tenant', { hasText: demo.tenant }).waitFor();
     assert.match(await page.locator('.app-footer').innerText(), /All rights reserved/);
     await shot(page, 'phase0-posture');
@@ -52,7 +52,8 @@ describe('Phase 0: signing in and staying in your own workspace', () => {
     const { page } = session;
     await page.locator('.nav a', { hasText: 'Security' }).click();
     await page.waitForURL(`${WEB}/security`);
-    assert.equal(await page.locator('.nav a[aria-current="page"]').innerText(), 'Security');
+    // Nav links include a Built/Preview phase chip; match the label span only.
+    assert.equal(await page.locator('.nav a[aria-current="page"] > span').first().innerText(), 'Security');
   });
 
   test('on a short window the rail stays one column and scrolls', async () => {

@@ -1,0 +1,8 @@
+<%# ruleid: aise.ruby.xss.erb-raw %>
+<div><%== @bio %></div>
+
+<%# ruleid: aise.ruby.xss.erb-raw %>
+<div><%= raw(@bio) %></div>
+
+<%# ok: aise.ruby.xss.erb-raw %>
+<div><%= @bio %></div>

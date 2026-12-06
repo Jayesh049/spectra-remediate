@@ -1,0 +1,12 @@
+# Vulnerable functions in aiohttp (Phase 2, WP-2.1). See curated.ts for the format.
+- cve: CVE-2024-23334
+  package: aiohttp
+  import_names: [aiohttp]
+  affected: ">= 1.0.5, < 3.9.2"
+  symbols: [aiohttp.web_urldispatcher.StaticResource._directory]
+  note: >-
+    Directory traversal via static file serving when follow_symlinks was enabled. StaticResource
+    path resolution is the vulnerable surface.
+  confidence: high
+  evidence: https://github.com/advisories/GHSA-5h86-8qt4-cq9c
+  reviewed_by: spectra-slice-c

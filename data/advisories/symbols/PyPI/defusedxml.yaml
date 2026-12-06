@@ -1,0 +1,13 @@
+# Vulnerable functions in defusedxml (Phase 2, WP-2.1). See curated.ts for the format.
+# Note: defusedxml itself hardens XML; this entry documents the unsafe stdlib path teams replace.
+- cve: CVE-2013-1665
+  package: defusedxml
+  import_names: [defusedxml]
+  affected: "< 0.6.0"
+  symbols: [xml.etree.ElementTree.parse]
+  note: >-
+    Billion laughs / entity expansion against stdlib XML. Projects that still call ElementTree.parse
+    instead of defusedxml remain reachable for this class of issue.
+  confidence: medium
+  evidence: https://nvd.nist.gov/vuln/detail/CVE-2013-1665
+  reviewed_by: spectra-slice-c

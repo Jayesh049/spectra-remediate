@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.6.0",
+  "id": "GHSA-8vj2-vxx3-667w",
+  "modified": "2022-01-20T00:00:00Z",
+  "published": "2022-01-20T00:00:00Z",
+  "aliases": ["CVE-2022-22817"],
+  "summary": "Pillow ImageMath.eval arbitrary code execution",
+  "details": "PIL.ImageMath.eval evaluates expressions with builtins that can lead to arbitrary code execution when given untrusted input.",
+  "affected": [
+    {
+      "package": { "ecosystem": "PyPI", "name": "pillow", "purl": "pkg:pypi/pillow" },
+      "ranges": [
+        {
+          "type": "ECOSYSTEM",
+          "events": [{ "introduced": "0" }, { "fixed": "9.0.1" }]
+        }
+      ],
+      "versions": ["9.0.0"]
+    }
+  ],
+  "database_specific": {
+    "cwe_ids": ["CWE-94"],
+    "severity": "HIGH"
+  }
+}
