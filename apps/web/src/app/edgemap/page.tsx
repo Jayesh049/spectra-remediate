@@ -1,14 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, getToken } from '@/lib/api';
-import { PhaseStatusBadge } from '@/components/platform/PhaseStatusBadge';
-import { PartnerBlockersPanel } from '@/components/platform/PartnerBlockersPanel';
-import {
-  PartnerGatesPanel,
-  type PartnerGatesPayload,
-} from '@/components/platform/PartnerGatesPanel';
+import { PhaseManual, PhaseManualHelpButton, usePhaseManualHelp } from '@/components/platform/PhaseManual';
+import { MANUALS } from '@/lib/consoleManuals';
+import { RouteSkeleton } from '@/components/ui/RouteSkeleton';
+import { SeverityBarChart } from '@/components/charts/SimpleCharts';
 
 interface Verdict {
   id?: string;
@@ -33,11 +31,13 @@ interface ProjectRow {
 
 export default function EdgemapPage() {
   const router = useRouter();
+  const { helpOpen, setHelpOpen, openHelp } = usePhaseManualHelp();
   const [projectId, setProjectId] = useState('');
   const [projects, setProjects] = useState<ProjectRow[]>([]);
   const [verdicts, setVerdicts] = useState<Verdict[]>([]);
   const [drift, setDrift] = useState<DriftRow[]>([]);
-  const [partnerGates, setPartnerGates] = useState<PartnerGatesPayload | null>(null);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [byPath, setByPath] = useState<Array<{ path: string; count: number }>>([]);
   const [openapiText, setOpenapiText] = useState(
     '{\n  "openapi": "3.0.0",\n  "info": { "title": "demo", "version": "1.0.0" },\n  "paths": {}\n}',
   );
@@ -57,7 +57,7 @@ export default function EdgemapPage() {
   }, []);
 
   const loadProjects = useCallback(() => {
-    api<{ projects: ProjectRow[] }>('/projects')
+    return api<{ projects: ProjectRow[] }>('/projects')
       .then((r) => {
         const list = r.projects ?? [];
         setProjects(list);
@@ -72,16 +72,14 @@ export default function EdgemapPage() {
       setDrift([]);
       setPulseCount(0);
       setTrafficSummary(null);
+      setByPath([]);
       setOpenapiSpecs([]);
       return;
     }
     const pid = encodeURIComponent(projectId.trim());
-    api<{ verdicts: Verdict[]; partnerGates?: PartnerGatesPayload; phaseStatus?: string }>(
-      `/platform/edgemap?projectId=${pid}`,
-    )
+    api<{ verdicts: Verdict[] }>(`/platform/edgemap?projectId=${pid}`)
       .then((r) => {
         setVerdicts(r.verdicts ?? []);
-        if (r.partnerGates) setPartnerGates(r.partnerGates);
         setError('');
       })
       .catch((e) => setError(e instanceof Error ? e.message : 'Could not load edgemap'));
@@ -91,16 +89,21 @@ export default function EdgemapPage() {
     api<{ baselines?: unknown[] }>(`/platform/pulse?projectId=${pid}`)
       .then((r) => setPulseCount(Array.isArray(r.baselines) ? r.baselines.length : 0))
       .catch(() => setPulseCount(0));
-    api<{ accepted?: number; probedPaths?: string[]; byPath?: unknown[] }>(
+    api<{ accepted?: number; probedPaths?: string[]; byPath?: Array<{ path: string; count: number }> }>(
       `/platform/traffic/summary?projectId=${pid}&limit=50`,
     )
       .then((r) => {
+        const paths = Array.isArray(r.byPath) ? r.byPath : [];
+        setByPath(paths.map((row) => ({ path: row.path, count: row.count })));
         setTrafficSummary({
           accepted: r.accepted ?? 0,
-          paths: Array.isArray(r.byPath) ? r.byPath.length : (r.probedPaths?.length ?? 0),
+          paths: paths.length || (r.probedPaths?.length ?? 0),
         });
       })
-      .catch(() => setTrafficSummary(null));
+      .catch(() => {
+        setTrafficSummary(null);
+        setByPath([]);
+      });
     api<{ specs?: Array<{ id?: string; source?: string; version?: string; created_at?: string }> }>(
       `/platform/openapi?projectId=${pid}`,
     )
@@ -114,14 +117,8 @@ export default function EdgemapPage() {
       return;
     }
     loadKeys();
-    loadProjects();
-    api<{ partnerGates?: PartnerGatesPayload }>('/platform/edgemap')
-      .then((r) => {
-        if (r.partnerGates) setPartnerGates(r.partnerGates);
-      })
-      .catch(() => {
-        /* panel optional */
-      });
+    loadProjects()
+      .finally(() => setInitialLoading(false));
   }, [router, loadKeys, loadProjects]);
 
   useEffect(() => {
@@ -182,6 +179,11 @@ export default function EdgemapPage() {
     }
   }
 
+  const pathChartData = useMemo(
+    () => byPath.slice(0, 12).map((row) => ({ name: row.path.length > 24 ? `${row.path.slice(0, 22)}…` : row.path, value: row.count })),
+    [byPath],
+  );
+
   function driftDetail(row: DriftRow): string {
     if (!row.detail) return '—';
     if (typeof row.detail === 'string') return row.detail;
@@ -189,6 +191,10 @@ export default function EdgemapPage() {
     const path = row.detail.path ?? '';
     const detail = row.detail.detail ?? '';
     return [method, path, detail].filter(Boolean).join(' · ');
+  }
+
+  if (initialLoading && projects.length === 0 && !error) {
+    return <RouteSkeleton rows={5} />;
   }
 
   return (
@@ -199,24 +205,20 @@ export default function EdgemapPage() {
           <p className="muted">Which endpoints exist, which are exposed, and which OpenAPI specs drift from reality.</p>
         </div>
         <div className="row" style={{ gap: 8, alignItems: 'center' }}>
-          <PhaseStatusBadge phaseId={3} endpointStatus={partnerGates?.phaseStatus} />
+          <PhaseManualHelpButton onClick={openHelp} testId="edgemap-help" />
           <button type="button" className="ghost-btn btn-small" onClick={load} disabled={!projectId.trim()}>
             Refresh
           </button>
         </div>
       </div>
 
-      <PartnerBlockersPanel phaseId={3} />
-
-      <PartnerGatesPanel gates={partnerGates} testId="edgemap-partner-gates" />
-
-      {verdicts.length === 0 ? (
-        <div className="panel muted" data-testid="edgemap-empty-howto" style={{ fontSize: 13 }}>
-          First run: enter a project id, compute EDGEMAP (files or OpenAPI). Demo fixture:{' '}
-          <code>samples/edgemap-openapi-fixture/openapi.json</code>. Guide:{' '}
-          <code>docs/ops/console/edgemap.md</code>.
-        </div>
-      ) : null}
+      <PhaseManual
+        content={MANUALS.edgemap}
+        tip={{ showWhen: !busy && verdicts.length === 0, dismissKey: 'empty', variant: 'first-run' }}
+        helpOpen={helpOpen}
+        onHelpOpenChange={setHelpOpen}
+        testIdPrefix="edgemap"
+      />
 
       <div
         className="panel row"
@@ -279,6 +281,8 @@ export default function EdgemapPage() {
           Refresh pulse
         </button>
       </div>
+
+      {pathChartData.length > 0 && <SeverityBarChart data={pathChartData} />}
 
       <div className="panel row" style={{ gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
         <label className="muted" htmlFor="edgemap-project">

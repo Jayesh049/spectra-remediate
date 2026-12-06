@@ -4,12 +4,9 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, getToken } from '@/lib/api';
-import { PhaseStatusBadge } from '@/components/platform/PhaseStatusBadge';
-import { PartnerBlockersPanel } from '@/components/platform/PartnerBlockersPanel';
-import {
-  PartnerGatesPanel,
-  type PartnerGatesPayload,
-} from '@/components/platform/PartnerGatesPanel';
+import { PhaseManual, PhaseManualHelpButton, usePhaseManualHelp } from '@/components/platform/PhaseManual';
+import { MANUALS } from '@/lib/consoleManuals';
+import { RouteSkeleton } from '@/components/ui/RouteSkeleton';
 
 interface Incident {
   id: string;
@@ -34,10 +31,10 @@ interface AlertRow {
 
 export default function IncidentsPage() {
   const router = useRouter();
+  const { helpOpen, setHelpOpen, openHelp } = usePhaseManualHelp();
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [alerts, setAlerts] = useState<AlertRow[]>([]);
-  const [partnerGates, setPartnerGates] = useState<PartnerGatesPayload | null>(null);
-  const [phaseStatus, setPhaseStatus] = useState<string | undefined>();
+  const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<Record<string, boolean>>({});
   const [title, setTitle] = useState('Correlated probe chain');
   const [error, setError] = useState('');
@@ -45,22 +42,15 @@ export default function IncidentsPage() {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
-    Promise.all([
-      api<{
-        incidents: Incident[];
-        partnerGates?: PartnerGatesPayload;
-        phaseStatus?: string;
-      }>('/platform/incidents'),
-      api<{ alerts: AlertRow[] }>('/platform/alerts'),
-    ])
+    setLoading(true);
+    Promise.all([api<{ incidents: Incident[] }>('/platform/incidents'), api<{ alerts: AlertRow[] }>('/platform/alerts')])
       .then(([inc, al]) => {
         setIncidents(inc.incidents ?? []);
-        setPartnerGates(inc.partnerGates ?? null);
-        setPhaseStatus(inc.phaseStatus);
         setAlerts((al.alerts ?? []).filter((a) => !a.suppressed));
         setError('');
       })
-      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load incidents'));
+      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load incidents'))
+      .finally(() => setLoading(false));
   }, []);
 
   useEffect(() => {
@@ -114,6 +104,10 @@ export default function IncidentsPage() {
     }
   }
 
+  if (loading && incidents.length === 0 && !error) {
+    return <RouteSkeleton rows={6} />;
+  }
+
   return (
     <div className="stack-gap">
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
@@ -122,25 +116,22 @@ export default function IncidentsPage() {
           <p className="muted">CONSTELLATE turns hundreds of alerts into a handful of readable incidents.</p>
         </div>
         <div className="row" style={{ gap: 8, alignItems: 'center' }}>
-          <PhaseStatusBadge phaseId={4} endpointStatus={phaseStatus ?? partnerGates?.phaseStatus} />
+          <PhaseManualHelpButton onClick={openHelp} testId="incidents-help" />
           <button type="button" className="ghost-btn btn-small" onClick={load}>
             Refresh
           </button>
         </div>
       </div>
 
-      <PartnerBlockersPanel phaseId={4} />
-      <PartnerGatesPanel gates={partnerGates} testId="incidents-partner-gates" />
+      <PhaseManual
+        content={MANUALS.incidents}
+        tip={{ showWhen: !loading && incidents.length === 0, dismissKey: 'empty', variant: 'first-run' }}
+        helpOpen={helpOpen}
+        onHelpOpenChange={setHelpOpen}
+        testIdPrefix="incidents"
+      />
 
       {error && <div className="error">{error}</div>}
-
-      {incidents.length === 0 ? (
-        <div className="panel muted" data-testid="incidents-empty-howto" style={{ fontSize: 13 }}>
-          First run: raise a few alerts, select them below, open an incident. Demo pack:{' '}
-          <code>samples/constellate-alert-pack/</code>. Operator guide:{' '}
-          <code>docs/ops/console/incidents.md</code>.
-        </div>
-      ) : null}
 
       <div className="panel stack-gap" data-testid="incidents-list">
         <div className="metric-label">Correlate worklist</div>

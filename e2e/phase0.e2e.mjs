@@ -52,7 +52,7 @@ describe('Phase 0: signing in and staying in your own workspace', () => {
     const { page } = session;
     await page.locator('.nav a', { hasText: 'Security' }).click();
     await page.waitForURL(`${WEB}/security`);
-    // Nav links include a Built/Preview phase chip; match the label span only.
+    // Nav links are label-only (phase Built chips removed from operator chrome).
     assert.equal(await page.locator('.nav a[aria-current="page"] > span').first().innerText(), 'Security');
   });
 

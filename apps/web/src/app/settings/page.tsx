@@ -7,6 +7,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, getToken } from '@/lib/api';
 import { PhaseConsole } from '@/components/platform/PhaseConsole';
+import { PhaseManual, PhaseManualHelpButton, usePhaseManualHelp } from '@/components/platform/PhaseManual';
+import { MANUALS } from '@/lib/consoleManuals';
+import { RouteSkeleton } from '@/components/ui/RouteSkeleton';
 
 type Tab = 'overview' | 'ai' | 'sla' | 'billing' | 'response' | 'integrations' | 'ownership' | 'tokens';
 
@@ -25,6 +28,7 @@ type ApiTokenRow = {
 
 export default function SettingsPage() {
   const router = useRouter();
+  const { helpOpen, setHelpOpen, openHelp } = usePhaseManualHelp();
   const [debugRaw, setDebugRaw] = useState(false);
   const [tab, setTab] = useState<Tab>('overview');
   const [settings, setSettings] = useState<any>(null);
@@ -80,7 +84,7 @@ export default function SettingsPage() {
   }, []);
 
   const load = useCallback(() => {
-    Promise.all([api('/platform/settings'), api('/platform/ai-policy')])
+    return Promise.all([api('/platform/settings'), api('/platform/ai-policy')])
       .then(([s, a]) => {
         setSettings(s);
         setAi(a.policy);
@@ -242,6 +246,10 @@ export default function SettingsPage() {
     { id: 'tokens', label: 'API tokens' },
   ];
 
+  if (!settings && !error) {
+    return <RouteSkeleton rows={5} />;
+  }
+
   return (
     <div className="stack-gap">
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
@@ -252,7 +260,17 @@ export default function SettingsPage() {
           <h1 className="h1">Settings</h1>
           <p className="muted">Full control for AI, SLA, billing, response, and integrations.</p>
         </div>
+        <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+          <PhaseManualHelpButton onClick={openHelp} testId="settings-help" />
+        </div>
       </div>
+
+      <PhaseManual
+        content={MANUALS.settings}
+        helpOpen={helpOpen}
+        onHelpOpenChange={setHelpOpen}
+        testIdPrefix="settings"
+      />
 
       <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
         {tabs.map((t) => (
@@ -265,7 +283,7 @@ export default function SettingsPage() {
             {t.label}
           </button>
         ))}
-        <button type="button" className="ghost-btn btn-small" onClick={load}>
+        <button type="button" className="ghost-btn btn-small" onClick={() => void load()}>
           Refresh
         </button>
       </div>

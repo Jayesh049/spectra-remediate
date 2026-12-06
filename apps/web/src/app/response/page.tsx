@@ -3,12 +3,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { API_URL, api, getToken } from '@/lib/api';
-import { PhaseStatusBadge } from '@/components/platform/PhaseStatusBadge';
-import { PartnerBlockersPanel } from '@/components/platform/PartnerBlockersPanel';
-import {
-  PartnerGatesPanel,
-  type PartnerGatesPayload,
-} from '@/components/platform/PartnerGatesPanel';
+import { PhaseManual, PhaseManualHelpButton, usePhaseManualHelp } from '@/components/platform/PhaseManual';
+import { MANUALS } from '@/lib/consoleManuals';
+import { RouteSkeleton } from '@/components/ui/RouteSkeleton';
+import { DonutChart } from '@/components/charts/SimpleCharts';
 import { scrubConsoleCopy } from '@/lib/consoleCopy';
 
 interface Playbook {
@@ -50,7 +48,6 @@ interface ProtectedRow {
 interface GameDayPayload {
   summary: { exercises: number; unapprovedApplies: number; rollbackRate: number | null; pass: boolean };
   phaseStatus: string;
-  partnerGates?: PartnerGatesPayload;
   note?: string;
   entries?: Array<{ at: string; scenarioId: string; mode: string; unapprovedApplies: number; rollbackOk: boolean }>;
 }
@@ -82,6 +79,8 @@ interface SweepPayload {
 
 export default function ResponsePage() {
   const router = useRouter();
+  const { helpOpen, setHelpOpen, openHelp } = usePhaseManualHelp();
+  const [initialLoading, setInitialLoading] = useState(true);
   const [playbooks, setPlaybooks] = useState<Playbook[]>([]);
   const [executions, setExecutions] = useState<Execution[]>([]);
   const [changes, setChanges] = useState<ChangeRow[]>([]);
@@ -130,8 +129,16 @@ export default function ResponsePage() {
         setPageLog(pages);
         setError('');
       })
-      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load response data'));
+      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load response data'))
+      .finally(() => setInitialLoading(false));
   }, []);
+
+  const dryRunVoteChart = dryRunLedger
+    ? [
+        { name: 'agree', value: dryRunLedger.summary.agree ?? 0 },
+        { name: 'disagree', value: dryRunLedger.summary.disagree ?? 0 },
+      ]
+    : [];
 
   useEffect(() => {
     if (!getToken()) {
@@ -337,6 +344,10 @@ export default function ResponsePage() {
     }
   }
 
+  if (initialLoading && playbooks.length === 0 && !error) {
+    return <RouteSkeleton rows={6} />;
+  }
+
   return (
     <div className="stack-gap">
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
@@ -348,30 +359,26 @@ export default function ResponsePage() {
           </p>
         </div>
         <div className="row" style={{ gap: 8, alignItems: 'center' }}>
-          <PhaseStatusBadge phaseId={6} endpointStatus={gameDay?.phaseStatus} />
+          <PhaseManualHelpButton onClick={openHelp} testId="response-help" />
           <button type="button" className="ghost-btn btn-small" onClick={load}>
             Refresh
           </button>
         </div>
       </div>
 
+      <PhaseManual
+        content={MANUALS.response}
+        tip={{ showWhen: !initialLoading && playbooks.length === 0, dismissKey: 'empty', variant: 'first-run' }}
+        helpOpen={helpOpen}
+        onHelpOpenChange={setHelpOpen}
+        testIdPrefix="response"
+      />
+
       {killOn && (
         <div className="error" role="status" data-testid="kill-switch-banner">
           Kill switch is ON — live apply is blocked; dry-run preview still works. Expiring changes were undone.
         </div>
       )}
-
-      <PartnerBlockersPanel phaseId={6} />
-
-      <PartnerGatesPanel gates={gameDay?.partnerGates} testId="response-partner-gates" />
-
-      {playbooks.length === 0 ? (
-        <div className="panel muted" data-testid="response-empty-howto" style={{ fontSize: 13 }}>
-          First run: create a playbook, dry-run, then review ledger/sweep stubs. Demo shape:{' '}
-          <code>samples/response-playbook-fixture/</code>. Guide: <code>docs/ops/console/response.md</code>. Eng
-          response stubs are available for rehearsal.
-        </div>
-      ) : null}
 
       <div className="panel stack-gap">
         <div className="metric-label">Playbook editor</div>
@@ -420,6 +427,9 @@ export default function ResponsePage() {
             scrubConsoleCopy(dryRunLedger?.note) ??
             'Record partner agree/disagree on planned actions. Two-week zero-dispute week remains partner-owned.'}
         </p>
+        {(dryRunLedger?.summary.agree ?? 0) + (dryRunLedger?.summary.disagree ?? 0) > 0 && (
+          <DonutChart data={dryRunVoteChart} title="Dry-run votes" />
+        )}
         <div className="row" style={{ gap: 16, flexWrap: 'wrap', fontSize: 13 }}>
           <span>
             Entries: <strong>{dryRunLedger?.summary.entries ?? 0}</strong>

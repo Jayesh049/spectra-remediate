@@ -1,15 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api, getToken } from '@/lib/api';
-import { PhaseStatusBadge } from '@/components/platform/PhaseStatusBadge';
-import { PartnerBlockersPanel } from '@/components/platform/PartnerBlockersPanel';
-import {
-  PartnerGatesPanel,
-  type PartnerGatesPayload,
-} from '@/components/platform/PartnerGatesPanel';
+import { PhaseManual, PhaseManualHelpButton, usePhaseManualHelp } from '@/components/platform/PhaseManual';
+import { MANUALS } from '@/lib/consoleManuals';
+import { RouteSkeleton } from '@/components/ui/RouteSkeleton';
+import { DonutChart } from '@/components/charts/SimpleCharts';
 
 interface AgentRun {
   id: string;
@@ -104,12 +102,13 @@ export default function AgentPage() {
 
 function AgentPageInner() {
   const router = useRouter();
+  const { helpOpen, setHelpOpen, openHelp } = usePhaseManualHelp();
   const searchParams = useSearchParams();
   const [runs, setRuns] = useState<AgentRun[]>([]);
+  const [initialLoading, setInitialLoading] = useState(true);
   const [catalog, setCatalog] = useState<CatalogTool[]>([]);
   const [limits, setLimits] = useState<AgentLimits>({ maxSteps: 12, maxCostUsd: 0.5, maxRepeats: 2 });
   const [incidents, setIncidents] = useState<IncidentRow[]>([]);
-  const [partnerGates, setPartnerGates] = useState<PartnerGatesPayload | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tools, setTools] = useState<ToolCall[]>([]);
   const [toolName, setToolName] = useState('list_findings');
@@ -140,8 +139,6 @@ function AgentPageInner() {
       api<{
         tools: CatalogTool[];
         limits?: AgentLimits;
-        partnerGates?: PartnerGatesPayload;
-        phaseStatus?: string;
       }>('/platform/agent/tools'),
       api<{ incidents: IncidentRow[] }>('/platform/incidents').catch(() => ({ incidents: [] as IncidentRow[] })),
     ])
@@ -149,7 +146,6 @@ function AgentPageInner() {
         setRuns(r.runs ?? []);
         setCatalog(t.tools ?? []);
         if (t.limits) setLimits(t.limits);
-        setPartnerGates(t.partnerGates ?? null);
         setIncidents(inc.incidents ?? []);
         setError('');
         return r.runs ?? [];
@@ -157,8 +153,18 @@ function AgentPageInner() {
       .catch((e) => {
         setError(e instanceof Error ? e.message : 'Could not load runs');
         return [] as AgentRun[];
-      });
+      })
+      .finally(() => setInitialLoading(false));
   }, []);
+
+  const toolOutcomeChart = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const t of tools) {
+      const key = t.result_status ?? 'unknown';
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    return [...counts.entries()].map(([name, value]) => ({ name, value }));
+  }, [tools]);
 
   async function selectRun(id: string) {
     setSelectedId(id);
@@ -394,6 +400,10 @@ function AgentPageInner() {
   const costPct = maxCost > 0 ? Math.min(100, (costUsed / maxCost) * 100) : 0;
   const sealReady = Boolean(resumeApprovalId && resumeToken);
 
+  if (initialLoading && runs.length === 0 && !error) {
+    return <RouteSkeleton rows={6} />;
+  }
+
   return (
     <div className="stack-gap">
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
@@ -407,7 +417,7 @@ function AgentPageInner() {
           </p>
         </div>
         <div className="row" style={{ gap: 8, alignItems: 'center', flexWrap: 'wrap' }} data-testid="agent-start">
-          <PhaseStatusBadge phaseId={5} endpointStatus={partnerGates?.phaseStatus} />
+          <PhaseManualHelpButton onClick={openHelp} testId="agent-help" />
           <select
             className="input"
             value={incidentId}
@@ -442,16 +452,17 @@ function AgentPageInner() {
       {error && <div className="error">{error}</div>}
       {note && <span className="muted">{note}</span>}
 
-      <PartnerBlockersPanel phaseId={5} />
+      <PhaseManual
+        content={MANUALS.agent}
+        tip={{ showWhen: !initialLoading && runs.length === 0, dismissKey: 'empty', variant: 'first-run' }}
+        helpOpen={helpOpen}
+        onHelpOpenChange={setHelpOpen}
+        testIdPrefix="agent"
+      />
 
-      <PartnerGatesPanel gates={partnerGates} testId="agent-partner-gates" />
-
-      {runs.length === 0 ? (
-        <div className="panel muted" data-testid="agent-empty-howto" style={{ fontSize: 13 }}>
-          First run: Start run (optional incident). Approvals inbox handles SEAL ACT. MCP sample:{' '}
-          <code>samples/spectra-mcp/</code>. Guide: <code>docs/ops/console/agent.md</code>.
-        </div>
-      ) : null}
+      {toolOutcomeChart.length > 0 && selectedId && (
+        <DonutChart data={toolOutcomeChart} title="Tool outcomes (selected run)" />
+      )}
 
       <div className="panel stack-gap" data-testid="agent-runs">
         <div className="metric-label">Runs</div>

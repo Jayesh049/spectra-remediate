@@ -13,10 +13,12 @@
   },
   "dependencies": {
     "@aisecurity/ui": "*",
+    "@xyflow/react": "^13.0.3",
     "next": "^15.2.2",
     "prismjs": "^1.30.0",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "recharts": "^3.11.3"
   },
   "devDependencies": {
     "@types/node": "^22.13.10",

@@ -1,15 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { api, getToken } from '@/lib/api';
-import { PhaseStatusBadge } from '@/components/platform/PhaseStatusBadge';
-import { PartnerBlockersPanel } from '@/components/platform/PartnerBlockersPanel';
-import {
-  PartnerGatesPanel,
-  type PartnerGatesPayload,
-} from '@/components/platform/PartnerGatesPanel';
+import { PhaseManual, PhaseManualHelpButton, usePhaseManualHelp } from '@/components/platform/PhaseManual';
+import { MANUALS } from '@/lib/consoleManuals';
+import { RouteSkeleton } from '@/components/ui/RouteSkeleton';
 
 type ApprovalStatus = 'pending' | 'approved' | 'rejected' | 'consumed' | 'expired';
 
@@ -48,8 +45,9 @@ function blockTierNeedsSecond(a: Approval): boolean {
 
 export default function ApprovalsPage() {
   const router = useRouter();
+  const { helpOpen, setHelpOpen, openHelp } = usePhaseManualHelp();
   const [approvals, setApprovals] = useState<Approval[]>([]);
-  const [partnerGates, setPartnerGates] = useState<PartnerGatesPayload | null>(null);
+  const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<ApprovalStatus | 'all'>('pending');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<Approval | null>(null);
@@ -67,17 +65,27 @@ export default function ApprovalsPage() {
 
   const load = useCallback(() => {
     const qs = statusFilter === 'all' ? '' : `?status=${encodeURIComponent(statusFilter)}`;
-    Promise.all([
-      api<{ approvals: Approval[] }>(`/platform/approvals${qs}`),
-      api<{ partnerGates?: PartnerGatesPayload }>('/platform/agent/tools'),
-    ])
-      .then(([r, tools]) => {
+    setLoading(true);
+    api<{ approvals: Approval[] }>(`/platform/approvals${qs}`)
+      .then((r) => {
         setApprovals(r.approvals ?? []);
-        setPartnerGates(tools.partnerGates ?? null);
         setError('');
       })
-      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load approvals'));
+      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load approvals'))
+      .finally(() => setLoading(false));
   }, [statusFilter]);
+
+  const statusTiles = useMemo(() => {
+    if (statusFilter !== 'all') {
+      return [{ label: statusFilter, count: approvals.length }];
+    }
+    const counts: Record<string, number> = {};
+    for (const a of approvals) counts[a.status] = (counts[a.status] ?? 0) + 1;
+    return STATUS_TABS.filter((t) => t.value !== 'all').map((t) => ({
+      label: t.label,
+      count: counts[t.value as ApprovalStatus] ?? 0,
+    }));
+  }, [approvals, statusFilter]);
 
   const loadDetail = useCallback(async (id: string) => {
     setDetailError('');
@@ -153,6 +161,10 @@ export default function ApprovalsPage() {
       ? Object.keys(detail.provenance).filter((k) => k !== 'args')
       : [];
 
+  if (loading && approvals.length === 0 && !error) {
+    return <RouteSkeleton rows={5} />;
+  }
+
   return (
     <div className="stack-gap">
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
@@ -164,22 +176,29 @@ export default function ApprovalsPage() {
           </p>
         </div>
         <div className="row" style={{ gap: 8, alignItems: 'center' }}>
-          <PhaseStatusBadge phaseId={5} endpointStatus={partnerGates?.phaseStatus} />
+          <PhaseManualHelpButton onClick={openHelp} testId="approvals-help" />
           <button type="button" className="ghost-btn btn-small" onClick={load}>
             Refresh
           </button>
         </div>
       </div>
 
-      <PartnerBlockersPanel phaseId={5} />
-      <PartnerGatesPanel gates={partnerGates} testId="approvals-partner-gates" />
+      <PhaseManual
+        content={MANUALS.approvals}
+        tip={{ showWhen: !loading && approvals.length === 0, dismissKey: 'empty', variant: 'first-run' }}
+        helpOpen={helpOpen}
+        onHelpOpenChange={setHelpOpen}
+        testIdPrefix="approvals"
+      />
 
-      {approvals.length === 0 ? (
-        <div className="panel muted" data-testid="approvals-empty-howto" style={{ fontSize: 13 }}>
-          First run: start an agent ACT that needs SEAL, or request approval below. Exact-args detail opens from a
-          row. Guide: <code>docs/ops/console/agent.md</code>.
-        </div>
-      ) : null}
+      <div className="status-tiles" data-testid="approvals-status-tiles">
+        {statusTiles.map((tile) => (
+          <div key={tile.label} className="status-tile">
+            <div className="metric-label">{tile.label}</div>
+            <p style={{ margin: 0 }}>{tile.count}</p>
+          </div>
+        ))}
+      </div>
 
       <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
         {STATUS_TABS.map((tab) => (

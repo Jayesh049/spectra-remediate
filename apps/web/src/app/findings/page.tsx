@@ -6,6 +6,9 @@ import Link from 'next/link';
 import { api, getToken } from '@/lib/api';
 import { AiConfidenceChips } from '@/components/AiConfidenceChips';
 import { SEVERITIES } from '@/lib/security';
+import { PhaseManual, PhaseManualHelpButton, usePhaseManualHelp } from '@/components/platform/PhaseManual';
+import { MANUALS } from '@/lib/consoleManuals';
+import { RouteSkeleton } from '@/components/ui/RouteSkeleton';
 
 type QueueFinding = {
   id: string;
@@ -41,6 +44,7 @@ function severitySummary(rows: QueueFinding[]): string {
 
 function FindingsInner() {
   const router = useRouter();
+  const { helpOpen, setHelpOpen, openHelp } = usePhaseManualHelp();
   const search = useSearchParams();
   const projectId = search.get('projectId') || '';
   const severity = search.get('severity') || '';
@@ -121,12 +125,30 @@ function FindingsInner() {
   const shownCount = groups.reduce((n, g) => n + g.rows.length, 0);
   const toggle = (key: string) => setCollapsed((c) => ({ ...c, [key]: !c[key] }));
 
+  if (loading && findings.length === 0 && !error) {
+    return <RouteSkeleton rows={6} />;
+  }
+
   return (
     <div className="stack-gap">
-      <div>
-        <h1 className="h1">Findings Queue</h1>
-        <p className="muted">By project, then by kind of vulnerability. Click a finding for its remediation map and diff.</p>
+      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
+        <div>
+          <h1 className="h1">Findings Queue</h1>
+          <p className="muted">By project, then by kind of vulnerability. Click a finding for its remediation map and diff.</p>
+        </div>
+        <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+          <PhaseManualHelpButton onClick={openHelp} testId="findings-help" />
+        </div>
       </div>
+
+      <PhaseManual
+        content={MANUALS.findings}
+        tip={{ showWhen: !loading && findings.length === 0, dismissKey: 'empty', variant: 'first-run' }}
+        helpOpen={helpOpen}
+        onHelpOpenChange={setHelpOpen}
+        testIdPrefix="findings"
+      />
+
       {error && <div className="error">{error}</div>}
 
       <div className="panel filter-field" data-testid="findings-filters">

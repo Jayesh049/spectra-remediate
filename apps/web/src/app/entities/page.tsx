@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, getToken } from '@/lib/api';
-import { PhaseStatusBadge } from '@/components/platform/PhaseStatusBadge';
-import { PartnerBlockersPanel } from '@/components/platform/PartnerBlockersPanel';
+import { PhaseManual, PhaseManualHelpButton, usePhaseManualHelp } from '@/components/platform/PhaseManual';
+import { MANUALS } from '@/lib/consoleManuals';
+import { RouteSkeleton } from '@/components/ui/RouteSkeleton';
 import {
-  PartnerGatesPanel,
-  type PartnerGatesPayload,
-} from '@/components/platform/PartnerGatesPanel';
+  EntityNeighborhoodGraph,
+  type GraphEdge,
+  type GraphEntity,
+} from '@/components/graphs/EntityNeighborhoodGraph';
 import { entityLabel } from '@/lib/constellateUi';
 
 interface Entity {
@@ -25,9 +27,9 @@ interface Entity {
 
 export default function EntitiesPage() {
   const router = useRouter();
+  const { helpOpen, setHelpOpen, openHelp } = usePhaseManualHelp();
   const [entities, setEntities] = useState<Entity[]>([]);
-  const [partnerGates, setPartnerGates] = useState<PartnerGatesPayload | null>(null);
-  const [phaseStatus, setPhaseStatus] = useState<string | undefined>();
+  const [loading, setLoading] = useState(true);
   const [kind, setKind] = useState('address');
   const [key, setKey] = useState('');
   const [query, setQuery] = useState('');
@@ -36,6 +38,7 @@ export default function EntitiesPage() {
   const [busy, setBusy] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [neighborhood, setNeighborhood] = useState<Array<{ entityId?: string; depth?: number }>>([]);
+  const [graphEdges, setGraphEdges] = useState<GraphEdge[]>([]);
   const [neighNote, setNeighNote] = useState('');
   const [maxDepth, setMaxDepth] = useState(2);
   const [fanout, setFanout] = useState(10);
@@ -47,18 +50,14 @@ export default function EntitiesPage() {
   }, [entities]);
 
   const load = useCallback(() => {
-    api<{
-      entities: Entity[];
-      partnerGates?: PartnerGatesPayload;
-      phaseStatus?: string;
-    }>('/platform/entities')
+    setLoading(true);
+    api<{ entities: Entity[] }>('/platform/entities')
       .then((r) => {
         setEntities(r.entities ?? []);
-        setPartnerGates(r.partnerGates ?? null);
-        setPhaseStatus(r.phaseStatus);
         setError('');
       })
-      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load entities'));
+      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load entities'))
+      .finally(() => setLoading(false));
   }, []);
 
   useEffect(() => {
@@ -93,10 +92,13 @@ export default function EntitiesPage() {
     setNeighNote('');
     setBusy(true);
     try {
-      const r = await api<{ start: string; neighborhood: Array<{ entityId?: string; depth?: number }> }>(
-        `/platform/entities/${encodeURIComponent(id)}/neighborhood?maxDepth=${maxDepth}&fanout=${fanout}`,
-      );
+      const r = await api<{
+        start: string;
+        neighborhood: Array<{ entityId?: string; depth?: number }>;
+        edges?: GraphEdge[];
+      }>(`/platform/entities/${encodeURIComponent(id)}/neighborhood?maxDepth=${maxDepth}&fanout=${fanout}`);
       setNeighborhood(r.neighborhood ?? []);
+      setGraphEdges(r.edges ?? []);
       setNeighNote(
         (r.neighborhood?.length ?? 0) === 0
           ? 'No neighborhood edges yet — open an incident from alerts to persist co-occurrence edges.'
@@ -104,11 +106,18 @@ export default function EntitiesPage() {
       );
     } catch (e) {
       setNeighborhood([]);
+      setGraphEdges([]);
       setNeighNote(e instanceof Error ? e.message : 'Neighborhood walk failed');
     } finally {
       setBusy(false);
     }
   }
+
+  if (loading && entities.length === 0 && !error) {
+    return <RouteSkeleton rows={6} />;
+  }
+
+  const entitiesById = entityById as Map<string, GraphEntity>;
 
   return (
     <div className="stack-gap" data-testid="entities-console">
@@ -121,23 +130,20 @@ export default function EntitiesPage() {
           </p>
         </div>
         <div className="row" style={{ gap: 8, alignItems: 'center' }}>
-          <PhaseStatusBadge phaseId={4} endpointStatus={phaseStatus ?? partnerGates?.phaseStatus} />
+          <PhaseManualHelpButton onClick={openHelp} testId="entities-help" />
           <button type="button" className="ghost-btn btn-small" onClick={load}>
             Refresh
           </button>
         </div>
       </div>
 
-      <PartnerBlockersPanel phaseId={4} />
-      <PartnerGatesPanel gates={partnerGates} testId="entities-partner-gates" />
-
-      {entities.length === 0 ? (
-        <div className="panel muted" data-testid="entities-empty-howto" style={{ fontSize: 13 }}>
-          First run: open an incident from alerts so co-occurrence edges persist, then walk a neighborhood here.
-          Demo pack: <code>samples/constellate-alert-pack/</code>. Guide:{' '}
-          <code>docs/ops/console/incidents.md</code>.
-        </div>
-      ) : null}
+      <PhaseManual
+        content={MANUALS.entities}
+        tip={{ showWhen: !loading && entities.length === 0, dismissKey: 'empty', variant: 'first-run' }}
+        helpOpen={helpOpen}
+        onHelpOpenChange={setHelpOpen}
+        testIdPrefix="entities"
+      />
 
       <div className="panel row" style={{ gap: 12, flexWrap: 'wrap', alignItems: 'center' }} data-testid="entities-stop-form">
         <select className="input" value={kind} onChange={(e) => setKind(e.target.value)} style={{ maxWidth: 140 }}>
@@ -296,6 +302,15 @@ export default function EntitiesPage() {
           {' '}
           Eng scale: <code>npm run bench:graph-walk</code>.
         </p>
+        {selectedId && (neighborhood.length > 0 || graphEdges.length > 0) && (
+          <EntityNeighborhoodGraph
+            startId={selectedId}
+            neighborhood={neighborhood}
+            edges={graphEdges}
+            entitiesById={entitiesById}
+            onSelect={(entityId) => loadNeighborhood(entityId)}
+          />
+        )}
         {neighborhood.length > 0 && (
           <div className="table-wrap">
             <table className="table">

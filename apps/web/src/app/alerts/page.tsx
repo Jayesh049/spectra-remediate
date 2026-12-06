@@ -1,14 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, getToken } from '@/lib/api';
-import { PhaseStatusBadge } from '@/components/platform/PhaseStatusBadge';
-import { PartnerBlockersPanel } from '@/components/platform/PartnerBlockersPanel';
-import {
-  PartnerGatesPanel,
-  type PartnerGatesPayload,
-} from '@/components/platform/PartnerGatesPanel';
+import { PhaseManual, PhaseManualHelpButton, usePhaseManualHelp } from '@/components/platform/PhaseManual';
+import { MANUALS } from '@/lib/consoleManuals';
+import { RouteSkeleton } from '@/components/ui/RouteSkeleton';
+import { DonutChart, TimelineChart } from '@/components/charts/SimpleCharts';
 
 interface Alert {
   id: string;
@@ -21,8 +19,9 @@ interface Alert {
 
 export default function AlertsPage() {
   const router = useRouter();
+  const { helpOpen, setHelpOpen, openHelp } = usePhaseManualHelp();
   const [alerts, setAlerts] = useState<Alert[]>([]);
-  const [partnerGates, setPartnerGates] = useState<PartnerGatesPayload | null>(null);
+  const [loading, setLoading] = useState(true);
   const [title, setTitle] = useState('Suspicious probe');
   const [severity, setSeverity] = useState('high');
   const [filterSeverity, setFilterSeverity] = useState('all');
@@ -44,17 +43,36 @@ export default function AlertsPage() {
   const [detectResult, setDetectResult] = useState('');
 
   const load = useCallback(() => {
-    Promise.all([
-      api<{ alerts: Alert[] }>('/platform/alerts'),
-      api<{ partnerGateStubs?: Record<string, PartnerGatesPayload> }>('/platform/phase-gates'),
-    ])
-      .then(([r, gates]) => {
+    setLoading(true);
+    api<{ alerts: Alert[] }>('/platform/alerts')
+      .then((r) => {
         setAlerts(r.alerts ?? []);
-        setPartnerGates(gates.partnerGateStubs?.['3'] ?? null);
         setError('');
       })
-      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load alerts'));
+      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load alerts'))
+      .finally(() => setLoading(false));
   }, []);
+
+  const severityChart = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const a of alerts) {
+      const s = (a.severity ?? 'unknown').toLowerCase();
+      counts.set(s, (counts.get(s) ?? 0) + 1);
+    }
+    return [...counts.entries()].map(([name, value]) => ({ name, value }));
+  }, [alerts]);
+
+  const timelineChart = useMemo(() => {
+    const byDay = new Map<string, number>();
+    for (const a of alerts) {
+      if (!a.created_at) continue;
+      const day = a.created_at.slice(0, 10);
+      byDay.set(day, (byDay.get(day) ?? 0) + 1);
+    }
+    return [...byDay.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([name, value]) => ({ name, value }));
+  }, [alerts]);
 
   useEffect(() => {
     if (!getToken()) {
@@ -111,6 +129,10 @@ export default function AlertsPage() {
     }
   }
 
+  if (loading && alerts.length === 0 && !error) {
+    return <RouteSkeleton rows={5} />;
+  }
+
   return (
     <div className="stack-gap">
       <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
@@ -121,15 +143,27 @@ export default function AlertsPage() {
           </p>
         </div>
         <div className="row" style={{ gap: 8, alignItems: 'center' }}>
-          <PhaseStatusBadge phaseId={3} endpointStatus={partnerGates?.phaseStatus} />
+          <PhaseManualHelpButton onClick={openHelp} testId="alerts-help" />
           <button type="button" className="ghost-btn btn-small" onClick={load}>
             Refresh
           </button>
         </div>
       </div>
 
-      <PartnerBlockersPanel phaseId={3} />
-      <PartnerGatesPanel gates={partnerGates} testId="alerts-partner-gates" />
+      <PhaseManual
+        content={MANUALS.alerts}
+        tip={{ showWhen: !loading && alerts.length === 0, dismissKey: 'empty', variant: 'first-run' }}
+        helpOpen={helpOpen}
+        onHelpOpenChange={setHelpOpen}
+        testIdPrefix="alerts"
+      />
+
+      {alerts.length > 0 && (
+        <div className="grid grid-2">
+          <DonutChart data={severityChart} title="Alerts by severity" />
+          <TimelineChart data={timelineChart} title="Alerts by day" />
+        </div>
+      )}
 
       <div className="panel stack-gap">
         <div className="metric-label">Raise alert</div>
