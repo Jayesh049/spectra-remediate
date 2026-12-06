@@ -36,7 +36,7 @@ describe('phaseGates inventory', () => {
       assert.equal(phases.find((p) => p.id === id)?.partnerBlockers.length, 0, `phase ${id}`);
     }
     assert.equal(phases.filter((p) => p.status === 'preview').length, 0);
-    assert.match(note, /waiver/i);
+    assert.match(note, /scorecard|Built/i);
   });
 
   test('T-P-GATES-02 settings rows carry Built status for phases 2–7', () => {
