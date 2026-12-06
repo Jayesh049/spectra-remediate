@@ -294,7 +294,7 @@ export default function EntitiesPage() {
             : 'Select an entity and run Neighborhood (depth hops · fanout neighbors per hop).'}
           {neighNote ? ` — ${neighNote}` : ''}
           {' '}
-          Eng scale: <code>npm run bench:graph-walk</code> · runbook <code>diligence/ops/phase4-graph-walk-10m-runbook.md</code>.
+          Eng scale: <code>npm run bench:graph-walk</code>.
         </p>
         {neighborhood.length > 0 && (
           <div className="table-wrap">
