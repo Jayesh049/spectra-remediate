@@ -1,0 +1,15 @@
+{
+  "fixId": "twin-fix-09",
+  "slot": 9,
+  "title": "Avoid weak RNG for tokens",
+  "cwe": "CWE-338",
+  "language": "java",
+  "twin": {
+    "beforeFindings": 1,
+    "afterFindings": 0,
+    "note": "Synthetic twin counts for blind review packet"
+  },
+  "filesChanged": [
+    "src/main/java/App.java"
+  ]
+}

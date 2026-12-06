@@ -1,0 +1,12 @@
+# Vulnerable functions in flask (Phase 2, WP-2.1). See curated.ts for the format.
+- cve: CVE-2023-30861
+  package: flask
+  import_names: [flask]
+  affected: "< 2.2.5"
+  symbols: [flask.sessions.SecureCookieSessionInterface.open_session]
+  note: >-
+    Cookie decoding could use a unexpected key under certain configurations. open_session is the
+    entry that loads the cookie.
+  confidence: medium
+  evidence: https://github.com/pallets/flask/security/advisories/GHSA-m2qf-hxjv-5gpq
+  reviewed_by: spectra-slice-c

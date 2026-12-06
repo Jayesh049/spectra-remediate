@@ -1,0 +1,28 @@
+{
+  "id": "T-P4-COMP-partner",
+  "meta": {
+    "synthetic": true,
+    "partnerExitClaim": false,
+    "note": "DEMO ONLY — fake compression counts. engFloor eval:compression is separate."
+  },
+  "title": "Partner compression measurement (SYNTHETIC EXAMPLE)",
+  "threshold": 10,
+  "note": "Synthetic training fixture. Do not copy synthetic fixture numbers into real partner pack.",
+  "partner": {
+    "name": "Synthetic Design Partner",
+    "tenantId": "synthetic-tenant",
+    "windowStartUtc": "2026-10-01T00:00:00Z",
+    "windowEndUtc": "2026-10-31T00:00:00Z",
+    "source": "synthetic training telemetry"
+  },
+  "measuredCounts": {
+    "alerts": 120,
+    "incidents": 8,
+    "notes": "ratio 15:1 synthetic"
+  },
+  "signOff": {
+    "partner": "synthetic-trainer",
+    "dateUtc": "2026-12-01T00:00:00Z",
+    "letterAttached": false
+  }
+}

@@ -18,6 +18,9 @@ import { registerRemediationRoutes } from './routes/remediation';
 import { registerTrafficRoutes, stopAllProxies } from './routes/traffic';
 import { registerApiClientRoutes } from './routes/apiClient';
 import { registerAlgorithmRoutes } from './routes/algorithms';
+import { registerPlatformRoutes } from './routes/platform';
+import { registerIngestRoutes } from './routes/ingest';
+import { registerRunnerRoutes } from './routes/runners';
 import { stopAllAppRuns } from './services/apiClient/runSessions';
 
 export async function buildApp(opts: { logger?: boolean } = {}): Promise<FastifyInstance> {
@@ -66,6 +69,9 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
   await registerTrafficRoutes(app);
   await registerApiClientRoutes(app);
   await registerAlgorithmRoutes(app);
+  await registerPlatformRoutes(app);
+  await registerIngestRoutes(app);
+  await registerRunnerRoutes(app);
 
   // Copies of uploads and proxies this process is running stop with it: nothing of SPECTRA's outlives the API.
   app.addHook('onClose', async () => {

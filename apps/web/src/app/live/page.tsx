@@ -162,6 +162,7 @@ function LiveInner() {
 
   // The stream. EventSource cannot send a header, so the token travels as a query parameter to
   // the same authenticate hook. Named events need a listener each; the browser retries by itself.
+  // GET /live/events backfills the ring while the socket is connecting.
   useEffect(() => {
     const token = getToken();
     if (!token) return;
@@ -169,6 +170,14 @@ function LiveInner() {
     if (projectId) params.set('projectId', projectId);
     setEvents([]);
     setConnection('connecting');
+    let cancelled = false;
+    api<{ events: LiveEvent[] }>('/live/events?limit=50')
+      .then((r) => {
+        if (cancelled) return;
+        const incoming = (r.events ?? []).filter((e) => e.type && e.type !== 'hello');
+        if (incoming.length) setEvents(incoming.slice(0, FEED_LIMIT));
+      })
+      .catch(() => undefined);
     const source = new EventSource(`${API_URL}/live/stream?${params}`);
     let refresh: ReturnType<typeof setTimeout> | null = null;
     const onEvent = (raw: MessageEvent<string>) => {
@@ -201,6 +210,7 @@ function LiveInner() {
     source.onopen = () => setConnection('live');
     source.onerror = () => setConnection('reconnecting');
     return () => {
+      cancelled = true;
       if (refresh) clearTimeout(refresh);
       source.close();
     };
@@ -243,9 +253,9 @@ function LiveInner() {
     };
     const open = 'open,confirmed';
     return [
-      { key: 'requests', label: 'Requests analyzed', value: s?.requestsAnalyzed ?? 0, note: `${s?.testRequests ?? 0} your own test send${(s?.testRequests ?? 0) === 1 ? '' : 's'} · ${s?.proxies ?? 0} observer${(s?.proxies ?? 0) === 1 ? '' : 's'} running`, href: '/surface' },
-      { key: 'endpoints', label: 'Endpoints discovered', value: s?.endpoints ?? 0, note: `${s?.anonymousEndpoints ?? 0} anonymous`, href: '/surface' },
-      { key: 'parameters', label: 'Parameters discovered', value: s?.parameters ?? 0, note: 'names and kinds, never values', href: '/surface' },
+      { key: 'requests', label: 'Requests analyzed', value: s?.requestsAnalyzed ?? 0, note: `${s?.testRequests ?? 0} your own test send${(s?.testRequests ?? 0) === 1 ? '' : 's'} · ${s?.proxies ?? 0} observer${(s?.proxies ?? 0) === 1 ? '' : 's'} running`, href: projectId ? `/surface?projectId=${encodeURIComponent(projectId)}` : '/surface' },
+      { key: 'endpoints', label: 'Endpoints discovered', value: s?.endpoints ?? 0, note: `${s?.anonymousEndpoints ?? 0} anonymous`, href: projectId ? `/surface?projectId=${encodeURIComponent(projectId)}` : '/surface' },
+      { key: 'parameters', label: 'Parameters discovered', value: s?.parameters ?? 0, note: 'names and kinds, never values', href: projectId ? `/surface?projectId=${encodeURIComponent(projectId)}` : '/surface' },
       { key: 'potential', label: 'Potential findings', value: s?.potential ?? 0, note: 'observed, analyzed or with evidence', href: findingsHref({ lifecycle: 'observed,potential,analyzed,evidence_collected' }) },
       { key: 'verified', label: 'Verified findings', value: s?.verified ?? 0, note: `${s?.manualVerificationRequired ?? 0} need a person`, href: findingsHref({ lifecycle: 'safely_confirmed,verified,risk_assessed,remediation_generated' }) },
       { key: 'critical', label: 'Critical', value: sev('critical'), sev: 'critical', href: findingsHref({ severity: 'critical', status: open }) },

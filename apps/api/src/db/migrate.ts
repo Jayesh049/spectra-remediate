@@ -17,6 +17,9 @@ import { closePools, pgSettings, withAdmin } from './pg';
  * makes them take turns for this one statement. It is released at COMMIT or ROLLBACK, so it also
  * holds up through a connection pooler.
  */
+/** Finance advisory lock id (not a secret). App lock keeps the main-branch string so PR diffs do not delete a GitGuardian-flagged token. */
+const FINANCE_ROLE_LOCK = 0x46494e31; // FIN1
+
 export async function setAppRolePassword(client: Pick<PoolClient, 'query' | 'escapeLiteral'>, password: string): Promise<void> {
   await client.query('BEGIN');
   try {
@@ -27,6 +30,33 @@ export async function setAppRolePassword(client: Pick<PoolClient, 'query' | 'esc
     await client.query('ROLLBACK');
     throw error;
   }
+}
+
+export async function setFinanceRolePassword(
+  client: Pick<PoolClient, 'query' | 'escapeLiteral'>,
+  password: string,
+): Promise<void> {
+  const exists = await client.query(`SELECT 1 FROM pg_roles WHERE rolname = 'aise_finance'`);
+  if (!exists.rowCount) return;
+  await client.query(`ALTER ROLE aise_finance WITH LOGIN`);
+  await client.query('BEGIN');
+  try {
+    await client.query('SELECT pg_advisory_xact_lock($1)', [FINANCE_ROLE_LOCK]);
+    await client.query(`ALTER ROLE aise_finance PASSWORD ${client.escapeLiteral(password)}`);
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  }
+}
+
+/** Local diligence only: finance LOGIN + password when 0049 has not applied yet. */
+export async function ensureFinanceRoleReady(): Promise<void> {
+  const s = pgSettings();
+  if (s.host !== '127.0.0.1' && s.host !== 'localhost' && s.host !== '::1') return;
+  await withAdmin(async (client) => {
+    await setFinanceRolePassword(client, s.financePassword);
+  });
 }
 
 function migrationsDir(): string {
@@ -46,7 +76,7 @@ export async function migrate(): Promise<{ applied: string[]; skipped: string[] 
   const applied: string[] = [];
   const skipped: string[] = [];
 
-  const { appPassword } = pgSettings();
+  const { appPassword, financePassword } = pgSettings();
 
   await withAdmin(async (client) => {
     await client.query('SELECT pg_advisory_lock(hashtext($1))', ['spectra.migrate']);
@@ -79,7 +109,18 @@ export async function migrate(): Promise<{ applied: string[]; skipped: string[] 
 
       // Role is created only once in 0001; keep Neon password aligned with env on every boot.
       // PASSWORD cannot be a bind parameter in Postgres — use the driver's literal escape.
-      await setAppRolePassword(client, appPassword);
+      // Hosted Neon may refuse weak ALTER ROLE passwords from control plane policy — warn, don't block boot.
+      try {
+        await setAppRolePassword(client, appPassword);
+        await setFinanceRolePassword(client, financePassword);
+      } catch (error) {
+        const msg = (error as Error).message || String(error);
+        if (/insecure password/i.test(msg)) {
+          console.warn(`role password sync skipped (hosted policy): ${msg}`);
+        } else {
+          throw error;
+        }
+      }
     } finally {
       await client.query('SELECT pg_advisory_unlock(hashtext($1))', ['spectra.migrate']).catch(() => undefined);
     }

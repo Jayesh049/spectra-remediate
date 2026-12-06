@@ -1,0 +1,15 @@
+{
+  "meta": {
+    "synthetic": true,
+    "partnerExitClaim": false,
+    "note": "DEMO ONLY — example dry-run shaped payload. Do not treat as partner game-day witness."
+  },
+  "scenarioId": "synthetic-block-ip",
+  "mode": "dry-run",
+  "targets": [
+    { "kind": "ip", "value": "203.0.113.10", "ttlSeconds": 3600 }
+  ],
+  "steps": [
+    { "action": "block_ip", "args": { "ip": "203.0.113.10", "ttlSeconds": 3600 } }
+  ]
+}

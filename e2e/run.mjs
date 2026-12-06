@@ -13,6 +13,7 @@
  *   npm run e2e -- --rebuild  build the console again first
  */
 import { spawn, spawnSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
@@ -23,12 +24,15 @@ import pg from 'pg';
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const api = path.join(repo, 'apps', 'api');
 const web = path.join(repo, 'apps', 'web');
+const ml = path.join(repo, 'apps', 'ml-python');
 const out = path.join(repo, '.tmp', 'e2e');
 
 const API_PORT = 4100;
 const WEB_PORT = 3100;
+const ML_PORT = 8105;
 const DATABASE = 'spectra_e2e';
 const DIST_DIR = '.next-e2e';
+const ML_TOKEN = crypto.randomBytes(16).toString('hex');
 
 // The developer's .env is read for the database server's address and admin login, never written.
 dotenv.config({ path: path.join(repo, '.env') });
@@ -54,6 +58,11 @@ const env = {
   SPECTRA_CONTAINERS: 'off',
   // Nor under IIS Express on this computer: apps/api/test/iis-live.test.ts (npm run test:iis) does that.
   SPECTRA_HOST_RUN: 'off',
+  // Slice C: Python reachability sidecar on a dedicated port with a one-shot token.
+  ALG_REACH_ENABLED: 'true',
+  AI_PYTHON_ENABLED: 'true',
+  AI_PYTHON_URL: `http://127.0.0.1:${ML_PORT}`,
+  AI_PYTHON_TOKEN: ML_TOKEN,
   NEXT_DIST_DIR: DIST_DIR,
   NEXT_PUBLIC_API_URL: `http://localhost:${API_PORT}`,
   NEXT_TELEMETRY_DISABLED: '1',
@@ -61,6 +70,12 @@ const env = {
   API_URL: `http://localhost:${API_PORT}`,
   E2E_OUT: out,
 };
+
+function mlInterpreter() {
+  if (process.env.SPECTRA_PYTHON) return process.env.SPECTRA_PYTHON;
+  const venv = path.join(ml, '.venv', process.platform === 'win32' ? 'Scripts' : 'bin', process.platform === 'win32' ? 'python.exe' : 'python');
+  return fs.existsSync(venv) ? venv : 'python';
+}
 
 const children = [];
 
@@ -148,7 +163,7 @@ async function main() {
   fs.mkdirSync(path.join(out, 'screens'), { recursive: true });
   fs.rmSync(path.join(out, 'artifacts'), { recursive: true, force: true });
 
-  for (const port of [API_PORT, WEB_PORT]) {
+  for (const port of [API_PORT, WEB_PORT, ML_PORT]) {
     if (!(await portFree(port))) throw new Error(`port ${port} is already in use; stop whatever holds it and run again`);
   }
 
@@ -183,9 +198,11 @@ async function main() {
     }
   }
 
-  log(`starting the API on :${API_PORT} and the console on :${WEB_PORT}`);
+  log(`starting the Python sidecar on :${ML_PORT}, the API on :${API_PORT}, and the console on :${WEB_PORT}`);
+  start('ml', mlInterpreter(), ['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', String(ML_PORT), '--log-level', 'warning'], ml);
   start('api', process.execPath, ['--import', 'tsx', 'src/index.ts'], api);
   start('web', process.execPath, [nextBin, 'start', '-p', String(WEB_PORT)], web);
+  await waitFor(`http://127.0.0.1:${ML_PORT}/health`, 'the Python sidecar');
   await waitFor(`http://localhost:${API_PORT}/health`, 'the API');
   await waitFor(`http://localhost:${WEB_PORT}/login`, 'the console');
 

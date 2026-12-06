@@ -1,0 +1,25 @@
+{
+  "id": "T-P3-DISC-labelled",
+  "threshold": 0.9,
+  "files": {
+    "app.py": "from flask import Flask\napp=Flask(__name__)\n@app.route('/api/items', methods=['GET','POST'])\ndef items():\n    return {}\n@app.route('/health')\ndef health():\n    return 'ok'\n",
+    "api.py": "from fastapi import FastAPI\napp=FastAPI()\n@app.get('/v1/users')\ndef users():\n    return []\n@app.post('/v1/users')\ndef create_user():\n    return {}\n",
+    "server.js": "const app=require('express')();\napp.get('/health', (req,res)=>res.end());\napp.post('/login', (req,res)=>res.end());\napp.delete('/sessions/:id', (req,res)=>res.end());\n",
+    "users.controller.ts": "@Controller('users')\nexport class UsersController {\n  @Get()\n  list() {}\n  @Post(':id/roles')\n  addRole() {}\n}\n",
+    "urls.py": "from django.urls import path\nurlpatterns = [\n  path('admin/', admin.site.urls),\n  path('shop/cart/', views.cart),\n]\n"
+  },
+  "expected": [
+    { "framework": "flask", "method": "GET", "path": "/api/items" },
+    { "framework": "flask", "method": "POST", "path": "/api/items" },
+    { "framework": "flask", "method": "GET", "path": "/health" },
+    { "framework": "fastapi", "method": "GET", "path": "/v1/users" },
+    { "framework": "fastapi", "method": "POST", "path": "/v1/users" },
+    { "framework": "express", "method": "GET", "path": "/health" },
+    { "framework": "express", "method": "POST", "path": "/login" },
+    { "framework": "express", "method": "DELETE", "path": "/sessions/:id" },
+    { "framework": "nestjs", "method": "GET", "path": "/users" },
+    { "framework": "nestjs", "method": "POST", "path": "/users/:id/roles" },
+    { "framework": "django", "method": "GET", "path": "/admin" },
+    { "framework": "django", "method": "GET", "path": "/shop/cart" }
+  ]
+}

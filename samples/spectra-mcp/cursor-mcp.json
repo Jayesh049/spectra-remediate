@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "spectra-remediate": {
+      "command": "py",
+      "args": ["-3", "-m", "spectra_mcp.server"],
+      "cwd": "${workspaceFolder}/apps/ml-python",
+      "env": {
+        "SPECTRA_MCP_TOKEN": "replace-with-tenant-token"
+      }
+    }
+  }
+}

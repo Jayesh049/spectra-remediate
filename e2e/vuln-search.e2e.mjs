@@ -62,16 +62,37 @@ describe('Remediate: find a vulnerability, fix it, and see the proof', () => {
     const { page } = session;
     await page.getByTestId('vuln-search-input').fill('nosql injection');
     await page.getByRole('button', { name: 'Search' }).click();
-    await page.getByTestId('vuln-result').first().click();
+    // Prefer a result that can be fixed automatically (pill text), so the next test has a button.
+    const auto = page.getByTestId('vuln-result').filter({ hasText: /Can be fixed and proven/i }).first();
+    if ((await auto.count()) > 0) await auto.click();
+    else await page.getByTestId('vuln-result').first().click();
     await page.getByTestId('vuln-detail').waitFor();
     assert.match(await page.getByTestId('vuln-detail-location').innerText(), /Checked: the code at this line is what the scan found/);
   });
 
   test('asking for the fix shows each check, and the change, and never claims more than it checked', async () => {
     const { page } = session;
-    await page.getByTestId('vuln-fix-button').click();
+    // Re-open a fixable result if the previous open was guide-only or the detail lost the button.
+    if ((await page.getByTestId('vuln-fix-button').count()) === 0) {
+      await page.getByTestId('vuln-search-input').fill('nosql injection');
+      await page.getByRole('button', { name: 'Search' }).click();
+      const auto = page.getByTestId('vuln-result').filter({ hasText: /Can be fixed and proven/i }).first();
+      await auto.waitFor({ timeout: 30_000 });
+      await auto.click();
+      await page.getByTestId('vuln-detail').waitFor();
+    }
+    const fixBtn = page.getByTestId('vuln-fix-button');
+    await fixBtn.waitFor({ state: 'visible', timeout: 30_000 });
+    assert.equal(await fixBtn.isEnabled(), true, await page.getByTestId('vuln-detail').innerText().catch(() => 'fix button disabled'));
+    await fixBtn.click();
+    // Surface API errors instead of hanging on a missing job panel.
+    await Promise.race([
+      page.getByTestId('vuln-fix-job').waitFor({ timeout: 60_000 }),
+      page.locator('.vuln-search .error').waitFor({ timeout: 60_000 }).then(async () => {
+        throw new Error(await page.locator('.vuln-search .error').innerText());
+      }),
+    ]);
     const job = page.getByTestId('vuln-fix-job');
-    await job.waitFor();
     await page.waitForFunction(() => document.querySelector('[data-testid="vuln-fix-job"]')?.getAttribute('data-status') !== 'running', undefined, { timeout: 300_000 });
 
     assert.equal(await job.getAttribute('data-status'), 'done');

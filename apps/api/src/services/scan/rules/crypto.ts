@@ -14,14 +14,29 @@ import type { ScanRule } from './types';
 
 const CRYPTO = 'A04:2025 - Cryptographic Failures';
 
-/** The languages the shared rules have sinks for so far (coverage waves 1 and 2). */
-export const SHARED_LANGUAGES: readonly ScanLanguage[] = ['js', 'jsx', 'ts', 'tsx', 'csharp', 'java', 'kotlin', 'python'];
+/** The languages the shared rules have sinks for so far (coverage waves 1–3). */
+export const SHARED_LANGUAGES: readonly ScanLanguage[] = [
+  'js',
+  'jsx',
+  'ts',
+  'tsx',
+  'csharp',
+  'java',
+  'kotlin',
+  'python',
+  'php',
+  'go',
+  'ruby',
+];
 
 /** Sink language groups for the shared rules. */
 export const JS: readonly ScanLanguage[] = ['js', 'jsx', 'ts', 'tsx'];
 export const CS: readonly ScanLanguage[] = ['csharp'];
 export const JVM: readonly ScanLanguage[] = ['java', 'kotlin'];
 export const PY: readonly ScanLanguage[] = ['python'];
+export const PH: readonly ScanLanguage[] = ['php'];
+export const GO: readonly ScanLanguage[] = ['go'];
+export const RU: readonly ScanLanguage[] = ['ruby'];
 
 /** A value named like a secret a random number would be used for. */
 const SECRET_NAME = String.raw`[\w$]*(?:token|otp|password|passwd|secret|nonce|salt|apikey|api_key|resetcode|reset_code|verificationcode|verification_code|csrf|sessionid|session_id)[\w$]*`;
@@ -89,6 +104,22 @@ export const CRYPTO_RULES: readonly ScanRule[] = [
       { re: /\bhmac\s*\.\s*new\s*\(/, focus: 0, languages: PY, label: 'sink: hmac.new key' },
       { re: /\b(?:app|application)\s*\.\s*secret_key\s*=(?!=)/, focus: 'rhs', languages: PY, label: 'sink: app.secret_key' },
       { re: /\bconfig\s*\[\s*["'](?:SECRET_KEY|JWT_SECRET_KEY|SECURITY_PASSWORD_SALT)["']\s*\]\s*=(?!=)/, focus: 'rhs', languages: PY, label: "sink: config['SECRET_KEY']" },
+      // PHP
+      { re: /\bhash_hmac\s*\(/, focus: 2, languages: PH, label: 'sink: hash_hmac key' },
+      { re: /\bopenssl_(?:encrypt|decrypt|sign|pkey_new)\s*\(/, focus: 0, languages: PH, label: 'sink: openssl key material' },
+      // Go
+      { re: /\bjwt\s*\.\s*Sign\s*\(/, focus: 0, languages: GO, label: 'sink: jwt.Sign key' },
+      {
+        re: /\[\s*\]\s*byte\s*\(\s*["'][^"']{4,}["']\s*\)/,
+        focus: 'match',
+        languages: GO,
+        requireInFile: /\bcrypto\/(?:aes|cipher|hmac|tls)\b|\bjwt\b/,
+        unless: /\bNew(?:CBC|CFB|OFB|CTR|GCM)(?:Encrypter|Decrypter|Read|Seal|Open)\s*\(/,
+        label: 'sink: []byte key literal',
+      },
+      // Ruby
+      // OpenSSL::HMAC.hexdigest(digest, key, data) — key is argument 1.
+      { re: /\bOpenSSL::HMAC\s*\.\s*(?:hex)?digest\s*\(/, focus: 1, languages: RU, label: 'sink: OpenSSL::HMAC key' },
     ],
   },
   {
@@ -121,6 +152,18 @@ export const CRYPTO_RULES: readonly ScanRule[] = [
       { re: /\b(?:AES|DES3?|Blowfish|ARC2|CAST)\s*\.\s*new\s*\(/, focus: 2, languages: PY, label: 'sink: Cipher.new IV' },
       { re: /(?<=\.\s*new\s*\([^()]*\b(?:iv|nonce)\s*=\s*)[^,()]+(?:\([^()]*\))?/, focus: 'match', languages: PY, label: 'sink: iv= argument' },
       { re: /\bmodes\s*\.\s*(?:CBC|CFB|CFB8|OFB|CTR|GCM)\s*\(/, focus: 0, languages: PY, label: 'sink: modes.CBC(iv)' },
+      // PHP: openssl_encrypt(..., $iv) with a fixed IV argument.
+      { re: /\bopenssl_(?:encrypt|decrypt)\s*\(/, focus: 4, languages: PH, label: 'sink: openssl_encrypt IV' },
+      // Go: cipher.NewCBCEncrypter(block, iv) and friends.
+      { re: /\bcipher\s*\.\s*New(?:CBC|CFB|OFB|CTR)(?:Encrypter|Decrypter)\s*\(/, focus: 1, languages: GO, label: 'sink: cipher.NewCBCEncrypter IV' },
+      // Ruby: cipher.iv = with a literal (capture the value so requiresHardcodedValue can see it).
+      {
+        re: /(?<=\.\s*iv\s*=\s*)["'][^"']+["']/,
+        focus: 'match',
+        languages: RU,
+        requireInFile: /\bOpenSSL::Cipher\b/,
+        label: 'sink: cipher.iv fixed',
+      },
     ],
   },
   {
@@ -157,6 +200,23 @@ export const CRYPTO_RULES: readonly ScanRule[] = [
       { re: /\b(?:DES|DES3|ARC4|ARC2|Blowfish|CAST)\s*\.\s*new\s*\(/, focus: 'match', languages: PY, label: 'sink: weak cipher' },
       { re: /\bAES\s*\.\s*MODE_ECB\b|\bmodes\s*\.\s*ECB\s*\(/, focus: 'match', languages: PY, label: 'sink: ECB mode' },
       { re: /\balgorithms\s*\.\s*(?:TripleDES|ARC4|Blowfish|CAST5|IDEA|SEED)\s*\(/, focus: 'match', languages: PY, label: 'sink: weak algorithm' },
+      // PHP: DES/RC4 in openssl/mcrypt algorithm names.
+      {
+        re: /\bopenssl_(?:encrypt|decrypt|cipher_iv_length)\s*\([^)]*["'](?:DES|RC4|BF|CAST)[^"']*["']/i,
+        focus: 'match',
+        languages: PH,
+        label: 'sink: openssl weak cipher',
+      },
+      { re: /\bmcrypt_(?:encrypt|decrypt|module_open)\s*\(/, focus: 'match', languages: PH, label: 'sink: mcrypt weak cipher' },
+      // Go: des, rc4 packages.
+      { re: /\b(?:des|rc4)\s*\.\s*New(?:Cipher|TripleDESCipher)\s*\(/, focus: 'match', languages: GO, label: 'sink: des/rc4 cipher' },
+      // Ruby: OpenSSL cipher names.
+      {
+        re: /\bOpenSSL::Cipher\s*\.\s*new\s*\(\s*["'](?:DES|RC4|BF|IDEA|CAST)[^"']*["']/i,
+        focus: 'match',
+        languages: RU,
+        label: 'sink: OpenSSL::Cipher weak',
+      },
     ],
   },
   {
@@ -183,6 +243,10 @@ export const CRYPTO_RULES: readonly ScanRule[] = [
       { re: /\bhashlib\s*\.\s*new\s*\(\s*["'](?:md5|sha1|md4)["']/i, focus: 'call', languages: PY, unless: /usedforsecurity\s*=\s*False/, label: "sink: hashlib.new('md5')" },
       { re: /\bcreateHash\s*\(\s*["'`](?:md5|md4|sha1)["'`]\s*\)/i, focus: 'match', languages: JS, label: "sink: createHash('md5')" },
       { re: /\b(?:MD5|SHA1)\s*\.\s*(?:Create|HashData)\s*\(|\bnew\s+(?:MD5|SHA1)(?:CryptoServiceProvider|Managed|Cng)\s*\(/, focus: 'match', languages: CS, label: 'sink: MD5.Create' },
+      { re: /\b(?:md5|sha1)\s*\(/, focus: 'call', languages: PH, unless: PASSWORD_ARGUMENT, label: 'sink: md5()' },
+      { re: /\bhash\s*\(\s*["'](?:md5|sha1|md4)["']/i, focus: 'call', languages: PH, unless: PASSWORD_ARGUMENT, label: "sink: hash('md5')" },
+      { re: /\b(?:md5|sha1)\s*\.\s*Sum(?:256)?\s*\(/, focus: 'call', languages: GO, unless: PASSWORD_ARGUMENT, label: 'sink: md5.Sum' },
+      { re: /\bDigest::(?:MD5|SHA1)\s*\.\s*(?:hexdigest|digest|base64digest)\s*\(/, focus: 'call', languages: RU, unless: PASSWORD_ARGUMENT, label: 'sink: Digest::MD5' },
     ],
   },
   {
@@ -232,6 +296,26 @@ export const CRYPTO_RULES: readonly ScanRule[] = [
         languages: PY,
         label: 'sink: random module for a secret',
       },
+      {
+        re: new RegExp(String.raw`\b${SECRET_NAME}\s*=(?!=)[^\n;]*\b(?:rand|mt_rand|random_int)\s*\(`, 'i'),
+        focus: 'match',
+        languages: PH,
+        unless: /\brandom_int\s*\(\s*0\s*,\s*PHP_INT_MAX/,
+        label: 'sink: rand() for a secret',
+      },
+      {
+        re: new RegExp(String.raw`\b${SECRET_NAME}\s*(?::=|=(?![=>]))\s*[^;\n]*\b(?:rand|mrand)\s*\.\s*(?:Int|Intn|Int63|Float64)\s*\(`, 'i'),
+        focus: 'match',
+        languages: GO,
+        requireInFile: /math\/rand|"math\/rand"/,
+        label: 'sink: math/rand for a secret',
+      },
+      {
+        re: new RegExp(String.raw`\b${SECRET_NAME}\s*=(?!=)[^\n]*\b(?:rand|Random)\s*\.\s*(?:rand|new|bytes)\b`, 'i'),
+        focus: 'match',
+        languages: RU,
+        label: 'sink: Random.rand for a secret',
+      },
     ],
   },
   {
@@ -258,6 +342,20 @@ export const CRYPTO_RULES: readonly ScanRule[] = [
       { re: /\.\s*initialize\s*\(\s*(?:256|384|512|768|1024)\s*[,)]/, focus: 'match', languages: JVM, requireInFile: /\bKeyPairGenerator\b/, label: 'sink: KeyPairGenerator.initialize' },
       { re: /\bkey_size\s*=\s*(?:256|384|512|768|1024)\b/, focus: 'match', languages: PY, label: 'sink: key_size' },
       { re: /\b(?:RSA|DSA)\s*\.\s*generate\s*\(\s*(?:256|384|512|768|1024)\b/, focus: 'match', languages: PY, label: 'sink: RSA.generate' },
+      {
+        re: /\bopenssl_pkey_new\s*\(/,
+        focus: 'call',
+        languages: PH,
+        require: /\b['"]?(?:private_key_bits|rsa_key_size)['"]?\s*=>\s*(?:256|384|512|768|1024)\b/,
+        label: 'sink: openssl_pkey_new bits',
+      },
+      { re: /\brsa\s*\.\s*GenerateKey\s*\(\s*[^,]+,\s*(?:256|384|512|768|1024)\s*\)/, focus: 'match', languages: GO, label: 'sink: rsa.GenerateKey' },
+      {
+        re: /\bOpenSSL::PKey::RSA\s*\.\s*(?:new|generate)\s*\(\s*(?:256|384|512|768|1024)\b/,
+        focus: 'match',
+        languages: RU,
+        label: 'sink: OpenSSL::PKey::RSA.generate',
+      },
     ],
   },
 ];

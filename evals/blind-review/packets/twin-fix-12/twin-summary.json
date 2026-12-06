@@ -1,0 +1,15 @@
+{
+  "fixId": "twin-fix-12",
+  "slot": 12,
+  "title": "Go SQL placeholders",
+  "cwe": "CWE-89",
+  "language": "go",
+  "twin": {
+    "beforeFindings": 1,
+    "afterFindings": 0,
+    "note": "Synthetic twin counts for blind review packet"
+  },
+  "filesChanged": [
+    "main.go"
+  ]
+}

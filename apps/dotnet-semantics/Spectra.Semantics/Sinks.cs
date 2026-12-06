@@ -116,6 +116,10 @@ public static class Sinks
         ["DeleteMany"] = new("nosql", "Collection.DeleteMany", 0),
         ["UpdateMany"] = new("nosql", "Collection.UpdateMany", 0),
         ["CountDocuments"] = new("nosql", "Collection.CountDocuments", 0),
+        // Session trust — value is the second argument
+        ["SetString"] = new("trust", "Session.SetString", 1),
+        ["SetInt32"] = new("trust", "Session.SetInt32", 1),
+        ["SetObject"] = new("trust", "Session.SetObject", 1),
     };
 
     /// <summary>Options whose value decides safety. Value → safe when it ends with one of the listed members.</summary>
@@ -288,6 +292,10 @@ public static class Sinks
                 var collectionReceiver = receiverTypeName?.StartsWith("IMongoCollection", StringComparison.Ordinal) == true || receiverText.Contains("collection", StringComparison.OrdinalIgnoreCase);
                 return parsedDocument || filterBuilder || collectionReceiver && first is LiteralExpressionSyntax or InterpolatedStringExpressionSyntax or BinaryExpressionSyntax ? spec : null;
             }
+            case "trust":
+                return receiverTypeName is "ISession" or "DistributedSession"
+                    || receiverText.EndsWith("Session", StringComparison.OrdinalIgnoreCase)
+                    || receiverText.Contains(".Session", StringComparison.Ordinal) ? spec : null;
             default:
                 return spec;
         }
@@ -353,6 +361,22 @@ public static class Sinks
     {
         resolvedType = null;
         resolution = "syntactic";
+        // Session indexer: Session["k"] = requestValue
+        if (assignment.Left is ElementAccessExpressionSyntax element)
+        {
+            var recvText = element.Expression.ToString();
+            var recvType = SafeType(model, element.Expression);
+            var isSession = recvType?.Name is "ISession" or "DistributedSession"
+                || recvText.EndsWith("Session", StringComparison.OrdinalIgnoreCase)
+                || recvText.Contains(".Session", StringComparison.Ordinal);
+            if (!isSession) return null;
+            if (recvType is not null && recvType.TypeKind != TypeKind.Error)
+            {
+                resolution = "semantic";
+                resolvedType = recvType.ToDisplayString();
+            }
+            return new SinkSpec("trust", "Session[]", 0);
+        }
         if (assignment.Left is not MemberAccessExpressionSyntax member) return null;
         if (!Assignments.TryGetValue(member.Name.Identifier.Text, out var spec)) return null;
         var receiver = SafeType(model, member.Expression);

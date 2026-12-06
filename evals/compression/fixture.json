@@ -1,0 +1,135 @@
+{
+  "id": "T-P4-COMP-labelled",
+  "note": "Synthetic eng floor for ≥10 alerts/incident — not partner-data compression.",
+  "threshold": 10,
+  "alerts": [
+    {
+      "id": "c01",
+      "ts": 10,
+      "ruleId": "rule.auth_fail",
+      "entities": [
+        { "kind": "user", "value": "alice" },
+        { "kind": "route", "value": "/admin/1" }
+      ]
+    },
+    {
+      "id": "c02",
+      "ts": 20,
+      "ruleId": "rule.auth_fail",
+      "entities": [
+        { "kind": "user", "value": "alice" },
+        { "kind": "route", "value": "/admin/2" }
+      ]
+    },
+    {
+      "id": "c03",
+      "ts": 30,
+      "ruleId": "rule.sqli_probe",
+      "entities": [
+        { "kind": "user", "value": "alice" },
+        { "kind": "route", "value": "/admin/3" }
+      ]
+    },
+    {
+      "id": "c04",
+      "ts": 40,
+      "ruleId": "rule.auth_fail",
+      "entities": [
+        { "kind": "user", "value": "alice" },
+        { "kind": "route", "value": "/admin/4" }
+      ]
+    },
+    {
+      "id": "c05",
+      "ts": 50,
+      "ruleId": "rule.auth_fail",
+      "entities": [
+        { "kind": "user", "value": "alice" },
+        { "kind": "ip", "value": "9.9.9.9" }
+      ]
+    },
+    {
+      "id": "c06",
+      "ts": 60,
+      "ruleId": "rule.xss_probe",
+      "entities": [
+        { "kind": "user", "value": "alice" },
+        { "kind": "route", "value": "/admin/6" }
+      ]
+    },
+    {
+      "id": "c07",
+      "ts": 70,
+      "ruleId": "rule.auth_fail",
+      "entities": [
+        { "kind": "user", "value": "alice" },
+        { "kind": "route", "value": "/admin/7" }
+      ]
+    },
+    {
+      "id": "c08",
+      "ts": 80,
+      "ruleId": "rule.auth_fail",
+      "entities": [
+        { "kind": "user", "value": "alice" },
+        { "kind": "device", "value": "laptop-1" }
+      ]
+    },
+    {
+      "id": "c09",
+      "ts": 90,
+      "ruleId": "rule.path_probe",
+      "entities": [
+        { "kind": "user", "value": "alice" },
+        { "kind": "route", "value": "/admin/9" }
+      ]
+    },
+    {
+      "id": "c10",
+      "ts": 100,
+      "ruleId": "rule.auth_fail",
+      "entities": [
+        { "kind": "user", "value": "alice" },
+        { "kind": "route", "value": "/admin/10" }
+      ]
+    },
+    {
+      "id": "c11",
+      "ts": 110,
+      "ruleId": "rule.auth_fail",
+      "entities": [
+        { "kind": "user", "value": "alice" },
+        { "kind": "route", "value": "/admin/11" }
+      ]
+    },
+    {
+      "id": "c12",
+      "ts": 120,
+      "ruleId": "rule.sqli_probe",
+      "entities": [
+        { "kind": "user", "value": "alice" },
+        { "kind": "route", "value": "/admin/12" }
+      ]
+    }
+  ],
+  "splitControl": [
+    {
+      "id": "s1",
+      "ts": 10,
+      "ruleId": "rule.auth_fail",
+      "entities": [
+        { "kind": "user", "value": "bob" },
+        { "kind": "route", "value": "/x" }
+      ]
+    },
+    {
+      "id": "s2",
+      "ts": 20,
+      "ruleId": "rule.auth_fail",
+      "entities": [
+        { "kind": "user", "value": "carol" },
+        { "kind": "route", "value": "/y" }
+      ]
+    }
+  ]
+}

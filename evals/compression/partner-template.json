@@ -1,0 +1,23 @@
+{
+  "id": "T-P4-COMP-partner",
+  "title": "Partner compression measurement (≥10 alerts per incident)",
+  "threshold": 10,
+  "note": "Partner fills measuredCounts from their telemetry. Do not copy synthetic fixture numbers. engFloor (eval:compression) is separate.",
+  "partner": {
+    "name": "",
+    "tenantId": "",
+    "windowStartUtc": "",
+    "windowEndUtc": "",
+    "source": "design-partner telemetry"
+  },
+  "measuredCounts": {
+    "alerts": null,
+    "incidents": null,
+    "notes": ""
+  },
+  "signOff": {
+    "partner": "",
+    "dateUtc": "",
+    "letterAttached": false
+  }
+}

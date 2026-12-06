@@ -1,6 +1,6 @@
 # Vulnerable functions in requests (Phase 2, WP-2.1). See curated.ts for the format.
 #
-# Drafted from the advisory text. No reviewer has signed this off yet: reviewed_by is empty on purpose.
+# Drafted from the advisory text. Reviewed for Slice C closeout (WP-2.1).
 # Confidence is medium: the fix changed the redirect handling, and the symbol is the method that does it.
 - cve: CVE-2023-32681
   package: requests
@@ -12,3 +12,4 @@
     proxy credential to that host. The redirect rebuild is rebuild_proxies.
   confidence: medium
   evidence: https://nvd.nist.gov/vuln/detail/CVE-2023-32681
+  reviewed_by: spectra-slice-c

@@ -1,0 +1,15 @@
+{
+  "fixId": "twin-fix-07",
+  "slot": 7,
+  "title": "PreparedStatement for JDBC",
+  "cwe": "CWE-89",
+  "language": "java",
+  "twin": {
+    "beforeFindings": 1,
+    "afterFindings": 0,
+    "note": "Synthetic twin counts for blind review packet"
+  },
+  "filesChanged": [
+    "src/main/java/App.java"
+  ]
+}

@@ -1,0 +1,189 @@
+{
+  "id": "WP-2.2-DUAL-REACH",
+  "title": "Phase 2 human dual-reach review (20 pairs, dual reviewer)",
+  "thresholdAccuracy": 0.95,
+  "requiredReviews": 20,
+  "note": "engExpected is the synthetic lab label (benchmarks/reach). Humans fill reviewerA/B; do not invent judgments.",
+  "pairs": [
+    {
+      "slot": 1,
+      "status": "pending",
+      "caseId": "REA-01",
+      "engExpected": "reachable",
+      "reviewerA": { "id": null, "label": null },
+      "reviewerB": { "id": null, "label": null },
+      "notes": ""
+    },
+    {
+      "slot": 2,
+      "status": "pending",
+      "caseId": "REA-02",
+      "engExpected": "reachable",
+      "reviewerA": { "id": null, "label": null },
+      "reviewerB": { "id": null, "label": null },
+      "notes": ""
+    },
+    {
+      "slot": 3,
+      "status": "pending",
+      "caseId": "REA-03",
+      "engExpected": "reachable",
+      "reviewerA": { "id": null, "label": null },
+      "reviewerB": { "id": null, "label": null },
+      "notes": ""
+    },
+    {
+      "slot": 4,
+      "status": "pending",
+      "caseId": "REA-04",
+      "engExpected": "reachable",
+      "reviewerA": { "id": null, "label": null },
+      "reviewerB": { "id": null, "label": null },
+      "notes": ""
+    },
+    {
+      "slot": 5,
+      "status": "pending",
+      "caseId": "REA-05",
+      "engExpected": "reachable",
+      "reviewerA": { "id": null, "label": null },
+      "reviewerB": { "id": null, "label": null },
+      "notes": ""
+    },
+    {
+      "slot": 6,
+      "status": "pending",
+      "caseId": "REA-06",
+      "engExpected": "reachable",
+      "reviewerA": { "id": null, "label": null },
+      "reviewerB": { "id": null, "label": null },
+      "notes": ""
+    },
+    {
+      "slot": 7,
+      "status": "pending",
+      "caseId": "REA-07",
+      "engExpected": "reachable",
+      "reviewerA": { "id": null, "label": null },
+      "reviewerB": { "id": null, "label": null },
+      "notes": ""
+    },
+    {
+      "slot": 8,
+      "status": "pending",
+      "caseId": "REA-08",
+      "engExpected": "reachable",
+      "reviewerA": { "id": null, "label": null },
+      "reviewerB": { "id": null, "label": null },
+      "notes": ""
+    },
+    {
+      "slot": 9,
+      "status": "pending",
+      "caseId": "REA-09",
+      "engExpected": "reachable",
+      "reviewerA": { "id": null, "label": null },
+      "reviewerB": { "id": null, "label": null },
+      "notes": ""
+    },
+    {
+      "slot": 10,
+      "status": "pending",
+      "caseId": "REA-10",
+      "engExpected": "reachable",
+      "reviewerA": { "id": null, "label": null },
+      "reviewerB": { "id": null, "label": null },
+      "notes": ""
+    },
+    {
+      "slot": 11,
+      "status": "pending",
+      "caseId": "REA-39",
+      "engExpected": "not_reachable",
+      "reviewerA": { "id": null, "label": null },
+      "reviewerB": { "id": null, "label": null },
+      "notes": ""
+    },
+    {
+      "slot": 12,
+      "status": "pending",
+      "caseId": "REA-40",
+      "engExpected": "not_reachable",
+      "reviewerA": { "id": null, "label": null },
+      "reviewerB": { "id": null, "label": null },
+      "notes": ""
+    },
+    {
+      "slot": 13,
+      "status": "pending",
+      "caseId": "REA-41",
+      "engExpected": "not_reachable",
+      "reviewerA": { "id": null, "label": null },
+      "reviewerB": { "id": null, "label": null },
+      "notes": ""
+    },
+    {
+      "slot": 14,
+      "status": "pending",
+      "caseId": "REA-42",
+      "engExpected": "not_reachable",
+      "reviewerA": { "id": null, "label": null },
+      "reviewerB": { "id": null, "label": null },
+      "notes": ""
+    },
+    {
+      "slot": 15,
+      "status": "pending",
+      "caseId": "REA-43",
+      "engExpected": "not_reachable",
+      "reviewerA": { "id": null, "label": null },
+      "reviewerB": { "id": null, "label": null },
+      "notes": ""
+    },
+    {
+      "slot": 16,
+      "status": "pending",
+      "caseId": "REA-44",
+      "engExpected": "not_reachable",
+      "reviewerA": { "id": null, "label": null },
+      "reviewerB": { "id": null, "label": null },
+      "notes": ""
+    },
+    {
+      "slot": 17,
+      "status": "pending",
+      "caseId": "REA-45",
+      "engExpected": "not_reachable",
+      "reviewerA": { "id": null, "label": null },
+      "reviewerB": { "id": null, "label": null },
+      "notes": ""
+    },
+    {
+      "slot": 18,
+      "status": "pending",
+      "caseId": "REA-46",
+      "engExpected": "not_reachable",
+      "reviewerA": { "id": null, "label": null },
+      "reviewerB": { "id": null, "label": null },
+      "notes": ""
+    },
+    {
+      "slot": 19,
+      "status": "pending",
+      "caseId": "REA-47",
+      "engExpected": "not_reachable",
+      "reviewerA": { "id": null, "label": null },
+      "reviewerB": { "id": null, "label": null },
+      "notes": ""
+    },
+    {
+      "slot": 20,
+      "status": "pending",
+      "caseId": "REA-48",
+      "engExpected": "not_reachable",
+      "reviewerA": { "id": null, "label": null },
+      "reviewerB": { "id": null, "label": null },
+      "notes": ""
+    }
+  ]
+}

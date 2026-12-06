@@ -1,0 +1,12 @@
+--- a/src/handler.js
++++ b/src/handler.js
+@@ -1,5 +1,4 @@
+-app.get('/user', (req, res) => {
+-  const q = "SELECT * FROM users WHERE id = '" + req.query.id + "'";
+-  db.query(q, (err, rows) => res.json(rows));
+-});
+-
++app.get('/user', (req, res) => {
++  db.query('SELECT * FROM users WHERE id = ?', [req.query.id], (err, rows) => res.json(rows));
++});
++

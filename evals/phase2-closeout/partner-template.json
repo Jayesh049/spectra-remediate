@@ -1,0 +1,40 @@
+{
+  "id": "T-P2-CLOSEOUT-partner",
+  "title": "Phase 2 customers + live OCI soak (post-judgment closeout)",
+  "note": "Partner/commercial/ops fill only. Blind/dual judgments use separate worksheets. Eng cannot invent customers or OCI soak evidence. Fill all 3 tenants[] slots (payingCount≥3) plus ociSoak + signOff.",
+  "customers": {
+    "payingCount": null,
+    "tenants": [
+      {
+        "tenantIdOrName": "",
+        "sinceUtc": "",
+        "notes": ""
+      },
+      {
+        "tenantIdOrName": "",
+        "sinceUtc": "",
+        "notes": ""
+      },
+      {
+        "tenantIdOrName": "",
+        "sinceUtc": "",
+        "notes": ""
+      }
+    ],
+    "commercialEvidenceRef": ""
+  },
+  "ociSoak": {
+    "completed": false,
+    "dateUtc": "",
+    "environment": "",
+    "prepareOk": false,
+    "verifyOk": false,
+    "artifactPath": "",
+    "runbook": "docs/ops/oci-sandbox-soak-runbook.md"
+  },
+  "signOff": {
+    "partnerOrCommercial": "",
+    "ops": "",
+    "dateUtc": ""
+  }
+}

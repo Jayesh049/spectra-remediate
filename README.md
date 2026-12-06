@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/Jayesh049/spectra-remediate/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Jayesh049/spectra-remediate/actions/workflows/ci.yml)
 
-[Live demo](https://spectra-remediate-site.onrender.com) · [A pull request it opened](https://github.com/Jayesh049/spectra-demo/pull/1) · [Evidence for each claim](docs/evidence.md) · [Threat model](docs/security/agent-threat-model.md) · [All docs](docs/README.md)
+[Live demo](https://spectra-remediate-site.onrender.com) · [A pull request it opened](https://github.com/Jayesh049/spectra-demo/pull/1) · [Evidence for each claim](docs/evidence.md) · [Threat model](docs/security/agent-threat-model.md) · [Console how-to](docs/ops/console-operator-guide.md) · [Sample apps](samples/README.md) · [All docs](docs/README.md)
 
 ![SPECTRA's Remediate screen: a NoSQL injection in server.js, the fix next to the original code, and why the fix is safer](docs/assets/remediate-before-after.png)
 

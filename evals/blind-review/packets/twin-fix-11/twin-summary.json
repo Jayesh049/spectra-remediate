@@ -1,0 +1,15 @@
+{
+  "fixId": "twin-fix-11",
+  "slot": 11,
+  "title": "Safe redirect allow-list",
+  "cwe": "CWE-601",
+  "language": "php",
+  "twin": {
+    "beforeFindings": 1,
+    "afterFindings": 0,
+    "note": "Synthetic twin counts for blind review packet"
+  },
+  "filesChanged": [
+    "public/index.php"
+  ]
+}

@@ -22,5 +22,6 @@ function store_user($name, $password)
 function cache_key($url)
 {
     // ok: aise.generic.crypto.weak-password-hash
+    // ruleid: aise.generic.crypto.weak-hash
     return md5($url);
 }

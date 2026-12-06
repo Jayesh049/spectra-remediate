@@ -1,0 +1,49 @@
+{
+  "id": "T-P3-SOAK-partner",
+  "meta": {
+    "synthetic": true,
+    "partnerExitClaim": false,
+    "note": "DEMO ONLY — fake soak numbers. Do not claim live CH evidence."
+  },
+  "title": "Partner live ClickHouse soak (SYNTHETIC EXAMPLE)",
+  "thresholds": {
+    "sustainedEps": 5000,
+    "durationMin": 10,
+    "p99DetectionSec": 60,
+    "maxFpPerAppDay": 1
+  },
+  "note": "Synthetic training fixture. Do not copy eng bench numbers into real partner-measurements.json.",
+  "environment": {
+    "dateUtc": "2026-12-01T00:00:00Z",
+    "partnerOrTenantId": "synthetic-partner",
+    "spectraApiHost": "http://127.0.0.1:4000",
+    "clickhouseHost": "synthetic-ch.local",
+    "collectorType": "otel-http",
+    "ingestKeyId": "synthetic-key"
+  },
+  "collector": {
+    "ingestOk": true,
+    "authRevoked401Ok": true,
+    "privacyStripOk": true,
+    "edgemapSampleOk": true
+  },
+  "soak": {
+    "sustainedEps": 5000,
+    "durationMin": 10,
+    "p99DetectionSec": 45,
+    "droppedOr429Rate": 0,
+    "chInsertErrors": 0,
+    "artifactPath": "logs/synthetic-pulse-soak-example.json"
+  },
+  "fpDay": {
+    "apps": [
+      { "app": "synthetic-app", "daysObserved": 7, "fpCount": 2, "fpPerAppDay": 0.28 }
+    ],
+    "notes": "synthetic"
+  },
+  "signOff": {
+    "partner": "synthetic-trainer",
+    "dateUtc": "2026-12-01T00:00:00Z",
+    "engWitness": "synthetic"
+  }
+}

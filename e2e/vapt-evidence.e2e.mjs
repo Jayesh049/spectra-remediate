@@ -177,12 +177,44 @@ describe('Remediate: an audit finding with its evidence, found in the code', () 
 
   test('freeing the project space asks for the name, says what goes, and keeps the findings', async () => {
     const { page } = session;
+    // Drop the active session first: cleanup lives on AnalyzePanel, which is hidden while a session is open.
     await page.goto(`${WEB}/remediate`);
+    const another = page.getByRole('button', { name: 'Analyze another codebase' });
+    if (await another.isVisible().catch(() => false)) {
+      await another.click();
+    } else {
+      await page.evaluate(() => {
+        for (const k of Object.keys(localStorage)) {
+          if (k.includes('remediate.session')) localStorage.removeItem(k);
+        }
+        history.replaceState(null, '', '/remediate');
+      });
+      await page.goto(`${WEB}/remediate`);
+    }
+    await page.getByRole('button', { name: 'Existing project' }).or(page.getByRole('button', { name: 'Analyze another codebase' })).waitFor({ timeout: 60_000 });
+    if (await page.getByRole('button', { name: 'Analyze another codebase' }).isVisible().catch(() => false)) {
+      await page.getByRole('button', { name: 'Analyze another codebase' }).click();
+    }
+    await page.getByRole('button', { name: 'Existing project' }).waitFor({ timeout: 60_000 });
     await page.getByRole('button', { name: 'Existing project' }).click();
-    await page.getByRole('button', { name: `Clean up ${NAME}` }).click();
+    const cleanBtn = page.getByRole('button', { name: `Clean up ${NAME}` });
+    await cleanBtn.waitFor({ timeout: 60_000 });
+    // Open can race a projects refresh remount; only click when closed (aria-expanded=false).
     const panel = page.getByTestId('cleanup-panel');
-    await panel.waitFor();
-    await panel.getByText(/On disk:/).waitFor();
+    for (let attempt = 0; attempt < 5; attempt++) {
+      if (await panel.isVisible().catch(() => false)) break;
+      if ((await cleanBtn.getAttribute('aria-expanded')) !== 'true') {
+        await cleanBtn.click();
+      }
+      try {
+        await panel.waitFor({ state: 'visible', timeout: 5_000 });
+        break;
+      } catch {
+        if (attempt === 4) throw new Error(`cleanup-panel never opened for ${NAME}`);
+      }
+    }
+    // Summary fetch is async; "Counting…" appears first, then On disk.
+    await panel.getByText(/On disk:/).waitFor({ timeout: 60_000 });
     assert.match(await panel.innerText(), /evidence file/);
     await panel.getByRole('button', { name: 'Free space…' }).click();
     const confirm = panel.getByRole('button', { name: 'Free the space' });

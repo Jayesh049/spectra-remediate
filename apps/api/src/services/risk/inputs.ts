@@ -11,6 +11,7 @@
  * Everything here is pure: the service loads the facts, this decides.
  */
 import { EXPOSED_PATH, NON_PRODUCTION_PATH } from '../scan/risk';
+import { isRuntimeProbedForProject } from '../traffic/ingest';
 import {
   assess,
   bucketName,
@@ -47,6 +48,12 @@ export interface FindingFacts {
   evidenceCves: string[];
   /** A SPECTRA safe probe confirmed it against the running application. */
   probed: boolean;
+  /**
+   * Phase 3: live traffic / ROUTE-PULSE saw this endpoint. Prefer setting this in the risk service
+   * via `isRuntimeProbedPath(tenantId, ...)`. When omitted, assessFinding does a cheap project-scoped
+   * TelemetryStore lookup on `path` (normalized).
+   */
+  runtimeProbed?: boolean;
   /** The reachability answer from the finding's latest scan, when one was recorded. */
   reach?: ReachFact | null;
   criticality: number;
@@ -351,6 +358,18 @@ export function assessFinding(facts: FindingFacts, intel: ThreatIntel, project: 
     }
   }
 
+  const safeProbed = facts.kind !== 'secret' && facts.kind !== 'hygiene' && facts.probed;
+  // Phase 3: prefer an explicit flag from the risk service; else cheap TelemetryStore project lookup.
+  const runtimeProbed =
+    facts.runtimeProbed === true ||
+    (facts.runtimeProbed !== false &&
+      facts.kind !== 'secret' &&
+      facts.kind !== 'hygiene' &&
+      isRuntimeProbedForProject(facts.projectId, facts.path));
+  // Safe probes still set activelyProbed for score continuity (wording remapped below);
+  // runtimeProbed also lifts exploitation to "active" per engine contract.
+  const activelyProbed = safeProbed || runtimeProbed;
+
   const inputs: RiskInputs = {
     severity,
     cvss,
@@ -358,7 +377,9 @@ export function assessFinding(facts: FindingFacts, intel: ThreatIntel, project: 
     reach,
     epssPercentile,
     kev,
-    activelyProbed: facts.kind !== 'secret' && facts.kind !== 'hygiene' && facts.probed,
+    safeProbed,
+    runtimeProbed,
+    activelyProbed,
     readilyExploitable,
     exposure,
     criticality,
@@ -367,7 +388,10 @@ export function assessFinding(facts: FindingFacts, intel: ThreatIntel, project: 
 
   // Wording that says where the signal came from, so no reason claims more than the evidence.
   const reasons = risk.reasons.map((reason) => {
-    if (reason === 'being probed in production') return 'confirmed exploitable by a SPECTRA safe probe';
+    if (reason === 'being probed in production') {
+      // Keep production wording for live traffic; rename only SPECTRA safe probes.
+      return runtimeProbed ? reason : 'confirmed exploitable by a SPECTRA safe probe';
+    }
     if (reason !== INTERNET_REASON) return reason;
     switch (sources.exposureFrom) {
       case 'project':

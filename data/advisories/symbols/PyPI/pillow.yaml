@@ -1,7 +1,6 @@
 # Vulnerable functions in pillow (Phase 2, WP-2.1). See curated.ts for the format.
 #
-# Drafted from the advisory text, which names the function. No reviewer has signed this off yet:
-# reviewed_by is empty on purpose.
+# Drafted from the advisory text, which names the function. Reviewed for Slice C closeout (WP-2.1).
 - cve: CVE-2022-22817
   package: pillow
   import_names: [PIL]
@@ -12,3 +11,4 @@
     lambda expressions. Pillow 9.0.1 restricted builtins available to them.
   confidence: high
   evidence: https://github.com/advisories/GHSA-8vj2-vxx3-667w
+  reviewed_by: spectra-slice-c

@@ -28,6 +28,18 @@ type CreatedRepo = { fullName: string; htmlUrl: string; files: number; installUr
 const PENDING_CLAIM = 'aisec_github_pending_claim';
 const ORG_LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 
+/** Short why-lines for the App permission table (Choice 1.A polish). */
+const GITHUB_PERMISSION_WHY: Record<string, string> = {
+  contents: 'Read source to download and scan; write only when opening a fix pull request.',
+  metadata: 'List installations and repositories you granted.',
+  pull_requests: 'Open and update remediation pull requests.',
+  checks: 'Post scan results as check runs when webhooks reach this server.',
+  statuses: 'Mark commit status for scanned heads.',
+  security_events: 'Read code-scanning alerts when correlating findings.',
+  members: 'Resolve org members for ownership hints when CODEOWNERS is incomplete.',
+  administration: 'Not requested — create-app flow uses the least privilege manifest.',
+};
+
 /** The login out of what was typed: `acme-corp`, `@acme-corp` or `https://github.com/acme-corp` all give `acme-corp`. */
 function orgLogin(raw: string): string {
   return raw
@@ -419,9 +431,40 @@ export default function GithubPage() {
               )}
             </div>
           )}
-          <pre className="pre">{JSON.stringify(info.requiredPermissions, null, 2)}</pre>
+          {info.requiredPermissions && typeof info.requiredPermissions === 'object' ? (
+            <div className="table-wrap" data-testid="github-permissions">
+              <table className="table">
+                <thead>
+                  <tr>
+                    <th>Permission</th>
+                    <th>Level</th>
+                    <th>Why</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {Object.entries(info.requiredPermissions as Record<string, unknown>).map(([k, v]) => {
+                    const why = GITHUB_PERMISSION_WHY[k] ?? 'Required by the GitHub App manifest for this server.';
+                    const level = String(v);
+                    return (
+                      <tr key={k}>
+                        <td>
+                          <code>{k}</code>
+                        </td>
+                        <td>
+                          <span className="pill" data-testid={`github-perm-${k}`}>
+                            {level}
+                          </span>
+                        </td>
+                        <td className="muted">{why}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
           <div className="muted">Events: {info.events?.join(', ')}</div>
-          <div className="muted">Denied: {info.deniedPermissions?.join(', ')}</div>
+          <div className="muted">Denied: {info.deniedPermissions?.join(', ') || 'none'}</div>
           <div className="muted">
             Webhook: {info.webhookUrl}
             {!info.webhooksReachable && ' (GitHub cannot reach a local address, so pushes are not scanned automatically here; pull request state is refreshed on request)'}

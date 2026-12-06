@@ -1,0 +1,19 @@
+# 08 CONSTELLATE (Phase 4). Pure-algorithm defaults for affinity × decay + union-find.
+version: constellate-2026-12-05
+tau_ip_s: 21600
+tau_actor_s: 86400
+link_threshold: 0.6
+stop_weight: 0.1
+max_incident_alerts: 500
+reopen_horizon_s: 86400
+base_weights:
+  session: 1.0
+  key: 1.0
+  user: 0.8
+  address: 0.6
+  ip: 0.6
+  device: 0.5
+  route: 0.4
+  service: 0.4
+  finding: 0.5
+  actor: 0.8

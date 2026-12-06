@@ -5,7 +5,6 @@
  * Moved here from routes/security.ts (28 Sep 2026) so the Security page's "Scan a project" and the
  * Remediate page's analyze step run exactly the same scan. Runs inside the caller's tenant transaction.
  */
-import crypto from 'node:crypto';
 import path from 'node:path';
 import { getArtifactsDir } from '../../db/client';
 import { writeAudit } from '../audit';
@@ -13,7 +12,7 @@ import { readExtractionRecord } from '../ingest';
 import { readRepository } from './inventory';
 import { isGitRepository, readHistory } from './gitHistory';
 import { runScan, type ScanRequest, type ScanSummary } from './pipeline';
-import { refreshLedger } from '../algorithms/ledger';
+import { fileSetHash, refreshLedger } from '../algorithms/ledger';
 import { algorithmEnabled } from '../algorithms/settings';
 
 export interface ProjectScanRequest {
@@ -28,14 +27,6 @@ export interface ProjectScanRequest {
   onProgress?: ScanRequest['onProgress'];
 }
 
-function snapshotContentSha(files: Readonly<Record<string, string>>): string {
-  const hash = crypto.createHash('sha256');
-  for (const rel of Object.keys(files).sort()) {
-    hash.update(rel).update('\0').update(files[rel]).update('\0');
-  }
-  return hash.digest('hex').slice(0, 40);
-}
-
 /** Scan what was uploaded for a project. Null when there is no source on disk to scan. */
 export async function scanUploadedProject(request: ProjectScanRequest): Promise<ScanSummary | null> {
   const repoDir = path.join(getArtifactsDir(), request.tenantId, request.projectId, 'src');
@@ -47,11 +38,14 @@ export async function scanUploadedProject(request: ProjectScanRequest): Promise<
   // 01 CLEANSE-INFER (P2): the sanitizer ledger, from the Python plane, before the scan.
   const ledger = algorithmEnabled('cleanse-infer') ? (await refreshLedger({ tenantId: request.tenantId, projectId: request.projectId, repoDir, files })).confirmed : undefined;
 
+  // Deterministic content hash shared with the sanitizer ledger (not a fake 'f'.repeat(40)).
+  const contentSha = fileSetHash(files);
+
   const summary = await runScan({
     tenantId: request.tenantId,
     projectId: request.projectId,
     projectName: request.projectName,
-    commitSha: (request.commitSha ?? '').match(/^[0-9a-f]{7,40}$/) ? request.commitSha! : snapshotContentSha(files),
+    commitSha: (request.commitSha ?? '').match(/^[0-9a-f]{7,40}$/) ? request.commitSha! : contentSha,
     trigger: 'manual',
     isDefaultBranch: request.isDefaultBranch !== false,
     files,

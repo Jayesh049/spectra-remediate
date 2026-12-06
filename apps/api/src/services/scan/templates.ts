@@ -3,9 +3,9 @@
  *
  * Every template language escapes what it outputs by default, and each has one spelling that does
  * not: EJS `<%- %>`, Pug `!{ }` and `!=`, Handlebars and Mustache `{{{ }}}`, Nunjucks `| safe`, Razor
- * `@Html.Raw(...)`, Blazor `(MarkupString)`. What reaches a template is whatever the handler passed
- * it, often from the database, so these are pattern rules: a variable written out unescaped is
- * reported, a literal, a partial or a layout's `body` is not.
+ * `@Html.Raw(...)`, Blazor `(MarkupString)`, Blade `{!! !!}`, ERB `<%== %>` / `raw(`. What reaches a
+ * template is whatever the handler passed it, often from the database, so these are pattern rules:
+ * a variable written out unescaped is reported, a literal, a partial or a layout's `body` is not.
  *
  * Fixtures live under test/fixtures/templates.
  */
@@ -75,16 +75,61 @@ const RAZOR_RULE: ScanRule = {
   ],
 };
 
+const BLADE_SAFE_OUTPUT = /^(?:['"][^'"]*['"]|\d+|\$?(?:slot|component|errors|message|status)\b)/;
+const ERB_SAFE_OUTPUT = /^(?:['"][^'"]*['"]|\d+|yield(?:\s|\()|content_for|render\b|javascript_include_tag|stylesheet_link_tag)/;
+
+const BLADE_RULE: ScanRule = {
+  id: 'aise.php.xss.blade-raw',
+  languages: ['php'],
+  mode: 'pattern',
+  cwe: [79],
+  owasp: [INJECTION],
+  severity: 'high',
+  confidence: 'medium',
+  likelihood: 'medium',
+  impact: 'medium',
+  frameworks: ['laravel', 'blade'],
+  title: 'Blade writes a value out without escaping it',
+  message:
+    'Blade {!! !!} outputs raw HTML. If the value holds anything a user wrote, a script tag in it runs in the browser of whoever views the page.',
+  remediation: 'Use {{ $value }} (escaped) or sanitise HTML before unescaped output.',
+  sinks: [{ re: /\{!!\s*([\s\S]*?)\s*!!\}/, focus: 'match', label: 'sink: Blade {!! !!}' }],
+};
+
+const ERB_RULE: ScanRule = {
+  id: 'aise.ruby.xss.erb-raw',
+  languages: ['ruby'],
+  mode: 'pattern',
+  cwe: [79],
+  owasp: [INJECTION],
+  severity: 'high',
+  confidence: 'medium',
+  likelihood: 'medium',
+  impact: 'medium',
+  frameworks: ['rails', 'erb'],
+  title: 'ERB writes a value out without escaping it',
+  message:
+    'ERB <%== %> or raw() outputs HTML without escaping. If the value holds anything a user wrote, a script tag in it runs in the browser of whoever views the page.',
+  remediation: 'Use <%= %> (escaped) or sanitize with sanitize/loofah before raw output.',
+  sinks: [
+    { re: /<%==\s*([\s\S]*?)\s*-?%>/, focus: 'match', label: 'sink: ERB <%== %>' },
+    { re: /\braw\s*\(\s*([^)]+)\s*\)/, focus: 'match', label: 'sink: raw()' },
+    { re: /\.html_safe\b/, focus: 'match', label: 'sink: .html_safe' },
+  ],
+};
+
 const SYNTAXES: readonly TemplateSyntax[] = [
   { name: 'EJS', extension: /\.ejs$/i, rule: NODE_RULE, language: 'js' },
   { name: 'Pug', extension: /\.(?:pug|jade)$/i, rule: NODE_RULE, language: 'js' },
   { name: 'Handlebars', extension: /\.(?:hbs|handlebars|mustache)$/i, rule: NODE_RULE, language: 'js' },
   { name: 'Nunjucks', extension: /\.(?:njk|nunjucks)$/i, rule: NODE_RULE, language: 'js' },
   { name: 'Razor', extension: /\.(?:cshtml|razor)$/i, rule: RAZOR_RULE, language: 'csharp' },
+  { name: 'Blade', extension: /\.blade\.php$/i, rule: BLADE_RULE, language: 'php' },
+  { name: 'ERB', extension: /\.erb$/i, rule: ERB_RULE, language: 'ruby' },
 ];
 
 /** The template rules, for the rule lint and the catalogue. */
-export const TEMPLATE_RULES: readonly ScanRule[] = [NODE_RULE, RAZOR_RULE];
+export const TEMPLATE_RULES: readonly ScanRule[] = [NODE_RULE, RAZOR_RULE, BLADE_RULE, ERB_RULE];
 
 /** The template language of a file, or null when it is not one we read. */
 export function templateOf(path: string): { name: string } | null {
@@ -104,9 +149,20 @@ export function scanTemplate(path: string, source: string): RawFinding[] {
     const re = new RegExp(sink.re.source, `${sink.re.flags.replace('g', '')}g`);
     for (const match of source.matchAll(re)) {
       const at = match.index ?? 0;
-      const expression = (sink.focus === 'match' ? match[1] ?? '' : argumentAt(source, at + match[0].length)).trim();
-      const safe = syntax.rule === RAZOR_RULE ? RAZOR_SAFE_OUTPUT : NODE_SAFE_OUTPUT;
-      if (!expression || safe.test(expression)) continue;
+      const expression = (sink.focus === 'match' ? match[1] ?? match[0] ?? '' : argumentAt(source, at + match[0].length)).trim();
+      const safe =
+        syntax.rule === RAZOR_RULE
+          ? RAZOR_SAFE_OUTPUT
+          : syntax.rule === BLADE_RULE
+            ? BLADE_SAFE_OUTPUT
+            : syntax.rule === ERB_RULE
+              ? ERB_SAFE_OUTPUT
+              : NODE_SAFE_OUTPUT;
+      // .html_safe has no capture group — treat the matched call site as the expression.
+      if (sink.label === 'sink: .html_safe') {
+        /* always report unless on a string literal receiver handled below */
+      } else if (!expression || safe.test(expression)) continue;
+      if (sink.label === 'sink: .html_safe' && /['"`][^'"`]*['"`]\s*\.\s*html_safe/.test(match[0])) continue;
 
       const line = source.slice(0, at).split('\n').length;
       const col = at - source.lastIndexOf('\n', at - 1);

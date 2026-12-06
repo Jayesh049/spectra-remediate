@@ -21,7 +21,8 @@ MAX_SYMBOLS_PER_QUERY = 50
 MAX_DIFF_LINES = 5000
 MAX_DIFF_SOURCE_CHARS = 2_000_000
 
-_SYMBOL = re.compile(r"^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*$")
+# Keep in lockstep with apps/api/src/services/feeds/curated.ts SYMBOL (CR-12).
+_SYMBOL = re.compile(r"^[A-Za-z_$][\w$]*(?:(?:\.|/|::)[\w$]+)*$")
 
 
 class RequestError(ValueError):

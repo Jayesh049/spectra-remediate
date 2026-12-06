@@ -13,6 +13,7 @@ import path from 'node:path';
 import { getArtifactsDir, exec, q1, withTenant, withoutTenant } from '../../db/client';
 import { writeAudit } from '../audit';
 import { openAutomaticPullRequests } from '../remediate';
+import { runFixAttempt, type FixAttemptJobPayload } from '../fixes/runFixAttempt';
 import { runScan } from './pipeline';
 import { readRepository, type InventoryEntry } from './inventory';
 import { isGitRepository, readHistory } from './gitHistory';
@@ -32,11 +33,13 @@ export interface ScanJobPayload {
   installationId?: string;
 }
 
+export type JobPayload = ScanJobPayload | FixAttemptJobPayload;
+
 export interface ClaimedJob {
   id: string;
   tenantId: string;
   type: string;
-  payload: ScanJobPayload;
+  payload: JobPayload;
 }
 
 /** Take the next queued job. Runs with no tenant: the job row says which tenant it belongs to. */
@@ -48,13 +51,21 @@ export async function claimJob(): Promise<ClaimedJob | null> {
   );
   if (!row) return null;
 
-  let payload: ScanJobPayload;
+  let payload: JobPayload;
   try {
-    payload = JSON.parse(row.payload_json) as ScanJobPayload;
+    payload = JSON.parse(row.payload_json) as JobPayload;
   } catch {
     payload = { projectId: '', commitSha: '', trigger: 'manual' };
   }
   return { id: row.id, tenantId: row.tenant_id, type: row.type, payload };
+}
+
+function asScanPayload(payload: JobPayload): ScanJobPayload {
+  return payload as ScanJobPayload;
+}
+
+function asFixPayload(payload: JobPayload): FixAttemptJobPayload {
+  return payload as FixAttemptJobPayload;
 }
 
 async function finishJob(job: ClaimedJob, outcome: { status: 'completed'; result: unknown } | { status: 'failed'; error: string }) {
@@ -102,83 +113,89 @@ export interface RunJobResult {
 
 /** Run one claimed job. Failures are recorded on the job, never thrown at the caller. */
 export async function runJob(job: ClaimedJob): Promise<RunJobResult> {
+  if (job.type === 'fix_attempt') {
+    return runFixAttemptJob(job);
+  }
+
   if (job.type !== 'scan') {
     await finishJob(job, { status: 'completed', result: { note: `nothing to do for a ${job.type} job` } });
     return { jobId: job.id, tenantId: job.tenantId, handled: false, reason: `job type ${job.type}` };
   }
 
+  const scanPayload = asScanPayload(job.payload);
+
   try {
-    let { files, root, skipped } = readSnapshot(job.tenantId, job.payload.projectId);
+    let { files, root, skipped } = readSnapshot(job.tenantId, scanPayload.projectId);
 
     // A connected repository whose local copy is missing, or a push to its default branch: fetch this commit
     // with the App's installation token. Other branches (fix pull requests among them) never replace the copy
     // that fixes are made against.
-    const credentials = job.payload.repoFullName && job.payload.installationId ? await resolveAppCredentials() : null;
+    const credentials = scanPayload.repoFullName && scanPayload.installationId ? await resolveAppCredentials() : null;
     const synced = credentials
       ? await withTenant(job.tenantId, null, () =>
-          q1<{ github_synced_commit: string | null; default_branch: string | null }>('SELECT github_synced_commit, default_branch FROM projects WHERE id = $1', [job.payload.projectId])
+          q1<{ github_synced_commit: string | null; default_branch: string | null }>('SELECT github_synced_commit, default_branch FROM projects WHERE id = $1', [scanPayload.projectId])
         )
       : undefined;
     let syncedCommit = synced?.github_synced_commit ?? null;
     const stale =
       !Object.keys(files).length ||
-      (job.payload.isDefaultBranch === true && /^[0-9a-f]{40}$/.test(job.payload.commitSha) && synced?.github_synced_commit !== job.payload.commitSha);
+      (scanPayload.isDefaultBranch === true && /^[0-9a-f]{40}$/.test(scanPayload.commitSha) && synced?.github_synced_commit !== scanPayload.commitSha);
     if (credentials && stale) {
       try {
         const fetched = await fetchSnapshot(
           {
-            repoFullName: job.payload.repoFullName!,
-            installationId: job.payload.installationId!,
-            commitSha: job.payload.commitSha,
-            branch: job.payload.ref?.replace(/^refs\/heads\//, '') ?? null,
+            repoFullName: scanPayload.repoFullName!,
+            installationId: scanPayload.installationId!,
+            commitSha: scanPayload.commitSha,
+            branch: scanPayload.ref?.replace(/^refs\/heads\//, '') ?? null,
             dest: root,
           },
           fetch,
           credentials
         );
         await withTenant(job.tenantId, null, () =>
-          exec('UPDATE projects SET github_synced_commit = $1, updated_at = $2 WHERE id = $3', [fetched.commitSha, new Date().toISOString(), job.payload.projectId])
+          exec('UPDATE projects SET github_synced_commit = $1, updated_at = $2 WHERE id = $3', [fetched.commitSha, new Date().toISOString(), scanPayload.projectId])
         );
         syncedCommit = fetched.commitSha;
       } catch (error) {
-        const reason = `fetching ${job.payload.repoFullName} from GitHub failed: ${error instanceof Error ? error.message : String(error)}`;
+        const reason = `fetching ${scanPayload.repoFullName} from GitHub failed: ${error instanceof Error ? error.message : String(error)}`;
         await finishJob(job, { status: 'failed', error: reason });
         return { jobId: job.id, tenantId: job.tenantId, handled: false, reason };
       }
-      ({ files, root, skipped } = readSnapshot(job.tenantId, job.payload.projectId));
+      ({ files, root, skipped } = readSnapshot(job.tenantId, scanPayload.projectId));
     }
 
     if (!Object.keys(files).length) {
       // The repository has to be fetched, which needs an App installation token. Saying so is more
       // useful than a scan that silently found nothing.
-      const reason = job.payload.repoFullName
-        ? `no local snapshot of ${job.payload.repoFullName}: fetching it needs a GitHub App installation token`
+      const reason = scanPayload.repoFullName
+        ? `no local snapshot of ${scanPayload.repoFullName}: fetching it needs a GitHub App installation token`
         : 'no source to scan for this project';
       await finishJob(job, { status: 'failed', error: reason });
       return { jobId: job.id, tenantId: job.tenantId, handled: false, reason };
     }
 
     const project = await withTenant(job.tenantId, null, () =>
-      q1<{ id: string; name: string }>('SELECT id, name FROM projects WHERE id = $1', [job.payload.projectId])
+      q1<{ id: string; name: string }>('SELECT id, name FROM projects WHERE id = $1', [scanPayload.projectId])
     );
 
     const history = isGitRepository(root) ? readHistory(root, { maxCommits: 500 }).inputs : [];
 
     // 01 CLEANSE-INFER (P2): the sanitizer ledger, from the Python plane, before the scan.
     const ledger = algorithmEnabled('cleanse-infer')
-      ? await withTenant(job.tenantId, null, async () => (await refreshLedger({ tenantId: job.tenantId, projectId: job.payload.projectId, repoDir: root, files })).confirmed)
+      ? await withTenant(job.tenantId, null, async () => (await refreshLedger({ tenantId: job.tenantId, projectId: scanPayload.projectId, repoDir: root, files })).confirmed)
       : undefined;
 
     const summary = await withTenant(job.tenantId, null, () =>
       runScan({
         tenantId: job.tenantId,
-        projectId: job.payload.projectId,
+        projectId: scanPayload.projectId,
         projectName: project?.name,
-        commitSha: job.payload.commitSha,
-        ref: job.payload.ref ?? null,
-        trigger: job.payload.trigger,
-        prNumber: job.payload.prNumber ?? null,
-        isDefaultBranch: job.payload.isDefaultBranch ?? false,
+        commitSha: scanPayload.commitSha,
+        ref: scanPayload.ref ?? null,
+        trigger: scanPayload.trigger,
+        prNumber: scanPayload.prNumber ?? null,
+        isDefaultBranch: scanPayload.isDefaultBranch ?? false,
         files,
         history,
         skipped,
@@ -194,8 +211,8 @@ export async function runJob(job: ClaimedJob): Promise<RunJobResult> {
         resourceType: 'scan',
         resourceId: summary.scan.id,
         metadata: {
-          projectId: job.payload.projectId,
-          trigger: job.payload.trigger,
+          projectId: scanPayload.projectId,
+          trigger: scanPayload.trigger,
           counts: summary.counts,
           coverage: summary.stats.coverageSummary,
         },
@@ -205,15 +222,15 @@ export async function runJob(job: ClaimedJob): Promise<RunJobResult> {
     // A push to the default branch of a connected repository: its vulnerabilities become findings, and the fixable
     // ones are opened as pull requests for review. A failure here is recorded with the scan, never fails it.
     let automatic: unknown = undefined;
-    if (credentials && job.payload.isDefaultBranch === true && job.payload.repoFullName && job.payload.installationId && syncedCommit) {
+    if (credentials && scanPayload.isDefaultBranch === true && scanPayload.repoFullName && scanPayload.installationId && syncedCommit) {
       try {
         automatic = await withTenant(job.tenantId, null, () =>
           openAutomaticPullRequests({
             tenantId: job.tenantId,
-            projectId: job.payload.projectId,
+            projectId: scanPayload.projectId,
             files,
-            repoFullName: job.payload.repoFullName!,
-            installationId: job.payload.installationId!,
+            repoFullName: scanPayload.repoFullName!,
+            installationId: scanPayload.installationId!,
             baseSha: syncedCommit!,
             baseBranch: synced?.default_branch ?? null,
           })
@@ -225,6 +242,43 @@ export async function runJob(job: ClaimedJob): Promise<RunJobResult> {
 
     await finishJob(job, { status: 'completed', result: { scanId: summary.scan.id, counts: summary.counts, automatic } });
     return { jobId: job.id, tenantId: job.tenantId, handled: true, scanId: summary.scan.id, counts: summary.counts };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    await finishJob(job, { status: 'failed', error: message });
+    return { jobId: job.id, tenantId: job.tenantId, handled: false, reason: message };
+  }
+}
+
+async function runFixAttemptJob(job: ClaimedJob): Promise<RunJobResult> {
+  const payload = asFixPayload(job.payload);
+  if (!payload.fixAttemptId) {
+    const reason = 'fix_attempt job missing fixAttemptId';
+    await finishJob(job, { status: 'failed', error: reason });
+    return { jobId: job.id, tenantId: job.tenantId, handled: false, reason };
+  }
+
+  try {
+    const result = await withTenant(job.tenantId, null, () =>
+      runFixAttempt({
+        tenantId: job.tenantId,
+        fixAttemptId: payload.fixAttemptId,
+      }),
+    );
+    await finishJob(job, {
+      status: 'completed',
+      result: {
+        fixAttemptId: result.attempt.id,
+        state: result.attempt.state,
+        classification: result.attempt.classification,
+        twinReportId: result.twinReportId,
+      },
+    });
+    return {
+      jobId: job.id,
+      tenantId: job.tenantId,
+      handled: true,
+      reason: `fix_attempt ${result.attempt.state}`,
+    };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     await finishJob(job, { status: 'failed', error: message });

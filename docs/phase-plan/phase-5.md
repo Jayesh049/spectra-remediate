@@ -68,6 +68,45 @@ actions; median cost within the budget set by pricing.
 - Partners using the agent weekly without being asked.
 - The MCP server used by at least one partner's coding agent.
 
+Living scorecard: exit-gates-status.md. Console badge: **Built** (human waiver 2026-12-06).
+
+## Eng proof (Bar B / evals)
+
+| Area | IDs / command | Note |
+|---|---|---|
+| Tool registry / ACT gates | `T-P5-REG-*`, `T-P5-ACT-*` | `test:agent` |
+| Zero unapproved FakeWaf | `T-P5-ACT-UNAPP-01` | `fakewaf-unapproved.test.ts` |
+| Budget pause / ignore client cost | `T-P5-BUD-01…02` | `agent-budget.test.ts` via `test:agent` |
+| Provenance / truncation / expire / double resume / query | `T-P5-PROV-01`, `T-P5-TRUNC-01`, `T-P5-ACT-EXP-01`, `T-P5-ACT-DBL-01`, `T-P5-QUERY-01` | `agent-edges.test.ts` |
+| MCP contracts | `T-P5-MCP-01…04` | `npm run test:mcp` |
+| Adversarial ASR 0% | `T-P5-ADV-01…20` | `npm run eval:agent` |
+| Root-cause ≥70% | `T-P5-RC-01…20` | Same eval (evidence scorer, not fixture proposal) |
+| Median cost ≤ pricing budget ($0.50) | `T-P5-COST-01…12` | Same eval (`cost` block) |
+| Scripted investigate loop | `T-P5-LOOP-01…03` | `POST …/investigate` + `runScriptedInvestigate` |
+| Heuristic / LLM planner | `T-P5-LLM-01…04` | `planner.ts` + `runPlannedInvestigate` (ACT excluded) |
+| Partner honesty | `T-P5-PARTNER-STUB` | `GET /platform/agent/tools` `partnerGates` + `/agent` panel; **never** Built |
+
+Partner MCP wiring (eng polish, not adoption): [mcp-partner-setup.md](mcp-partner-setup.md).
+
+## Still open (diligence-recommended)
+
+- Partners using the agent weekly without prompting
+- At least one partner coding agent on the MCP server (adoption; eng MCP contracts + setup sample exist)
+
+Living partner checklist: phase-5-partner-blockers.md.
+
+**Planner:** heuristic investigate shipped (`T-P5-LLM-01…04`, `POST …/investigate` `mode=heuristic|llm`).
+LLM JSON plans require `SPECTRA_AGENT_LLM=1` + gatedAi; ACT is never auto-planned (sanitize drops it).
+
+## Built (human waiver 2026-12-06)
+
+All eng-closeable Phase 5 items above are met (ToolRegistry, SEAL park/resume, FakeWaf zero-unapproved,
+MCP contracts, BUD/cost gate, LOOP, edge proofs, query_events allowlist, heuristic/LLM planner,
+Approvals exact-args + Agent resume/budget UX, `/agent` workbench meters/timeline/incident picker).
+**Badge is Built** via explicit human waiver on the scorecard; partner weekly use and live MCP adoption
+remain diligence-recommended — see phase-5-partner-blockers.md.
+Do not set `partnerExitClaim: true` without real evidence.
+
 ## Not in this phase
 
 Carrying out containment. The agent may propose a playbook; Phase 6 runs it.

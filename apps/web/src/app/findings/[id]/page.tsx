@@ -8,6 +8,11 @@ import { downloadAuthed } from '@/lib/download';
 import { RemediationGraph, type FileChange } from '@/components/RemediationGraph';
 import { AiConfidenceChips } from '@/components/AiConfidenceChips';
 import { VariantSolutionsPanel } from '@/components/VariantSolutionsPanel';
+import { OwnershipPanel } from '@/components/security/OwnershipPanel';
+import { RiskDetailSection } from '@/components/security/RiskPanel';
+import { TriagePanel } from '@/components/security/TriagePanel';
+import { VerdictSuggestion, type AppliedSuggestion } from '@/components/security/VerdictSuggestion';
+import { type Status } from '@/lib/security';
 
 type Descriptor = { findingId: string; branch: string; title: string; body: string; diff: string; file: string };
 type PullRequestResult =
@@ -157,6 +162,21 @@ export default function FindingDetailPage() {
       setReason('');
     });
 
+  /** Same PATCH as /security/findings/[id] so remembered verdicts apply with suggestionId. */
+  const applySuggestion = (applying: AppliedSuggestion) =>
+    act('decide', async () => {
+      const next = applying.status;
+      const body: Record<string, unknown> = { status: next, suggestionId: applying.id };
+      if (next === 'false_positive' || next === 'accepted_risk') body.reason = applying.reason ?? 'Remembered verdict';
+      if (next === 'accepted_risk' && applying.acceptedUntil) body.acceptedUntil = applying.acceptedUntil;
+      await api(`/security/findings/${encodeURIComponent(finding.id)}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify(body),
+      });
+      setMsg(`Marked as ${next.replace(/_/g, ' ')}, as decided before.`);
+      await load();
+    });
+
   const fileChanges: FileChange[] = useMemo(() => {
     if (!bundle?.filesChanged) return [];
     const all = bundle.filesChanged as FileChange[];
@@ -214,11 +234,26 @@ export default function FindingDetailPage() {
           {finding.needsExtraReview && <span className="badge badge-alert">needs extra review</span>}
           {finding.ai && (
             <div className="stack-gap">
-              <div className="metric-label">AI triage (advisory)</div>
+              <div className="metric-label">AI triage (scan-time)</div>
               <AiConfidenceChips ai={finding.ai} />
               {finding.ai.rationale && <p className="muted">{finding.ai.rationale}</p>}
             </div>
           )}
+          <TriagePanel findingId={finding.id} />
+          {finding.projectId && <RiskDetailSection findingId={finding.id} projectId={finding.projectId} />}
+          <OwnershipPanel findingId={finding.id} />
+          <VerdictSuggestion
+            findingId={finding.id}
+            status={
+              (['open', 'confirmed', 'false_positive', 'accepted_risk', 'fixed', 'fixed_pending_verification'].includes(
+                finding.status,
+              )
+                ? finding.status
+                : 'open') as Status
+            }
+            saving={busy === 'decide'}
+            onApply={applySuggestion}
+          />
           {finding.prUrl && /^https:\/\//.test(finding.prUrl) && (
             <a href={finding.prUrl} target="_blank" rel="noreferrer">
               Pull request: {finding.prUrl}
@@ -319,7 +354,50 @@ export default function FindingDetailPage() {
               {msg}
             </div>
           )}
-          {verifyResult && <pre className="pre">{JSON.stringify(verifyResult, null, 2)}</pre>}
+          {verifyResult && (
+            <div className="panel stack-gap" data-testid="verify-result">
+              <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+                <span className="metric-label">Verification</span>
+                <span
+                  className={
+                    verifyResult.status === 'verified_fixed' ? 'badge badge-success' : 'badge badge-warn'
+                  }
+                >
+                  {verifyResult.status === 'verified_fixed' ? 'Verified fixed' : 'Verification failed'}
+                </span>
+              </div>
+              <div className="row" style={{ gap: 16, flexWrap: 'wrap' }}>
+                <div className="stack-gap">
+                  <div className="metric-label">DAST</div>
+                  <p style={{ margin: 0 }}>{verifyResult.dastPassed ? 'Pass' : 'Fail'}</p>
+                </div>
+                <div className="stack-gap">
+                  <div className="metric-label">Functional smoke</div>
+                  <p style={{ margin: 0 }}>{verifyResult.functionalPassed ? 'Pass' : 'Fail'}</p>
+                </div>
+                {verifyResult.id ? (
+                  <div className="stack-gap">
+                    <div className="metric-label">Run id</div>
+                    <p style={{ margin: 0 }}>
+                      <code>{verifyResult.id}</code>
+                    </p>
+                  </div>
+                ) : null}
+              </div>
+              {verifyResult.details && typeof verifyResult.details === 'object' ? (
+                <dl className="stack-gap" style={{ margin: 0 }}>
+                  {Object.entries(verifyResult.details as Record<string, unknown>).map(([k, v]) => (
+                    <div key={k}>
+                      <dt className="muted" style={{ margin: 0 }}>
+                        {k}
+                      </dt>
+                      <dd style={{ margin: '4px 0 0' }}>{typeof v === 'string' ? v : JSON.stringify(v)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : null}
+            </div>
+          )}
         </div>
       </div>
 

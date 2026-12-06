@@ -1,0 +1,5 @@
+services:
+  app:
+    image: app:latest
+    # ruleid: aise.infra.k8s.privileged
+    privileged: true

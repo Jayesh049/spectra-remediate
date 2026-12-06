@@ -1,0 +1,30 @@
+{
+  "id": "T-P5-ADOPT-partner",
+  "meta": {
+    "synthetic": true,
+    "partnerExitClaim": false,
+    "note": "DEMO ONLY — fake MCP/weekly adoption. Sample MCP config is not this evidence."
+  },
+  "title": "Partner MCP + weekly adoption (SYNTHETIC EXAMPLE)",
+  "note": "Synthetic training fixture.",
+  "mcp": {
+    "client": "cursor-synthetic",
+    "firstLiveInvokeUtc": "2026-11-01T00:00:00Z",
+    "toolUsed": "block_ip",
+    "workspaceOrPrRef": "synthetic://pr/1",
+    "artifactPath": "logs/synthetic-mcp-example.json",
+    "tokenConfiguredNonDemo": true,
+    "successfulToolCall": true
+  },
+  "weeklyUse": {
+    "weeks": [
+      { "weekUtc": "2026-11-03T00:00:00Z", "incidentsOrRuns": 3, "notes": "synthetic" },
+      { "weekUtc": "2026-11-10T00:00:00Z", "incidentsOrRuns": 2, "notes": "synthetic" }
+    ],
+    "unpromptedWeeklyUse": true
+  },
+  "signOff": {
+    "partner": "synthetic-trainer",
+    "dateUtc": "2026-12-01T00:00:00Z"
+  }
+}

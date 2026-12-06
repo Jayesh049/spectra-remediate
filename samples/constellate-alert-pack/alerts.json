@@ -1,0 +1,33 @@
+{
+  "meta": {
+    "synthetic": true,
+    "partnerExitClaim": false,
+    "note": "DEMO ONLY — seed-shaped alerts for CONSTELLATE /incident create demos."
+  },
+  "alerts": [
+    {
+      "ruleId": "demo.sqli",
+      "severity": "high",
+      "title": "SQL injection probe on /api/v1/users",
+      "entityHints": [{ "kind": "ip", "key": "203.0.113.10" }, { "kind": "route", "key": "GET /api/v1/users/{id}" }]
+    },
+    {
+      "ruleId": "demo.sqli",
+      "severity": "high",
+      "title": "SQL injection follow-up same IP",
+      "entityHints": [{ "kind": "ip", "key": "203.0.113.10" }, { "kind": "route", "key": "GET /api/v1/users/{id}" }]
+    },
+    {
+      "ruleId": "demo.auth.burst",
+      "severity": "medium",
+      "title": "Auth burst from same IP",
+      "entityHints": [{ "kind": "ip", "key": "203.0.113.10" }, { "kind": "route", "key": "POST /login" }]
+    },
+    {
+      "ruleId": "demo.export",
+      "severity": "high",
+      "title": "Admin export from different IP",
+      "entityHints": [{ "kind": "ip", "key": "198.51.100.7" }, { "kind": "route", "key": "POST /api/v1/admin/export" }]
+    }
+  ]
+}

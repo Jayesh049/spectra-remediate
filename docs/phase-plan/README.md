@@ -14,6 +14,8 @@ AI_Security_Engineer_Phase_Docs/
 Out of thousands of findings, show the few that can actually be reached in the code, are exposed on the
 internet and are being probed right now, and hand over a fix that already builds and passes the tests.
 
+Operator consoles: [ops/console-operator-guide.md](../ops/console-operator-guide.md). Processes / trust zones: [architecture/architecture-map.md](../architecture/architecture-map.md).
+
 ## How each phase narrows the list
 
 | Step | Phase | What it removes |
@@ -29,18 +31,15 @@ internet and are being probed right now, and hand over a fix that already builds
 
 | Phase | Name | What you can say at the end | Page |
 |---|---|---|---|
-| 0 | Foundations | One customer can never see another one, every change is recorded, and scan quality is measured | [phase-0.md](phase-0.md) — **built, waiting for you to try it** |
-| 1 | MVP scanner | It found real issues in our repository, and comments only on new ones in pull requests | [phase-1.md](phase-1.md) — **built, waiting for you to try it** |
-| 2 | Noise reduction and verified fixes | We look at ten things instead of four hundred, and half arrive as a fix we can merge | [phase-2.md](phase-2.md): **slice A built (advisory store, risk v2), waiting for you to try it** |
-| 3 | API discovery and runtime signals | We know which endpoints exist, which are exposed, and which are being hit | [phase-3.md](phase-3.md) |
-| 4 | Entity graph and correlation | Five hundred alerts became five incidents we can read in a minute | [phase-4.md](phase-4.md) |
-| 5 | AI security agent | It does the first hour of an investigation, and our coding agents check with it before committing | [phase-5.md](phase-5.md) |
-| 6 | Approved response | Containment takes one click, expires on its own and is fully recorded | [phase-6.md](phase-6.md) |
-
-Phases 7 and 8 are not planned in detail yet. Phase 7 is enterprise readiness (single sign-on, SCIM, SOC 2,
-data residency, hybrid deployment, high availability). Phase 8 is exit readiness (a metrics system a buyer can
-re-run, clean books, chain of title for the code, a data room and a mock diligence run). Both start later and
-run alongside the build. Phase 7 begins when the first large customer asks for it.
+| 0 | Foundations | One customer can never see another one, every change is recorded, and scan quality is measured | [phase-0.md](phase-0.md) — **built** (AUD-01…06 tip-anchor) |
+| 1 | MVP scanner | It found real issues in our repository, and comments only on new ones in pull requests | [phase-1.md](phase-1.md) — **built** |
+| 2 | Noise reduction and verified fixes | We look at ten things instead of four hundred, and half arrive as a fix we can merge | [phase-2.md](phase-2.md) — **built** |
+| 3 | API discovery and runtime signals | We know which endpoints exist, which are exposed, and which are being hit | [phase-3.md](phase-3.md) — **built** (waiver 2026-12-06; EDGEMAP + DET + PRV-01 + PULSE + AttackLab + eval:discovery + L1/L2-local + collector contract; live soak diligence) |
+| 4 | Entity graph and correlation | Five hundred alerts became five incidents we can read in a minute | [phase-4.md](phase-4.md) — **built** |
+| 5 | AI security agent | It does the first hour of an investigation, and our coding agents check with it before committing | [phase-5.md](phase-5.md) — **built** (waiver 2026-12-06; eng Met; weekly/MCP adoption diligence) |
+| 6 | Approved response | Containment takes one click, expires on its own and is fully recorded | [phase-6.md](phase-6.md) — **built** (human waiver 2026-12-05; partner dry-run + staging game-day diligence recommended) |
+| 7 | Enterprise | SSO, SCIM, sessions, residency, hybrid runners | [phase-7.md](phase-7.md) — **built** (human waiver 2026-12-05; founderGates stay planned; soak/letters/WORM diligence recommended) |
+| 8 | Exit readiness | Metrics/legal isolation a buyer can re-prove | [phase-8.md](phase-8.md) — **built** (human waiver 2026-12-05; diligence follow-ups non-blocking) |
 
 ## How we work
 
@@ -57,7 +56,7 @@ run alongside the build. Phase 7 begins when the first large customer asks for i
 npm run db:pg        # local PostgreSQL 18, no Docker, leave it running
 npm run db:migrate   # schema, roles, row-level security
 npm run seed         # two demo tenants: demo and acme
-npm test             # 278 tests: isolation, audit chain, scanner in 8 stacks, lifecycle, webhooks
+npm test             # core suite (counts move — see phase-0/1 measured blocks); layered: npm run test:bar-b
 npm run bench:security
 npm run dev:api      # then sign in as each tenant and try the other tenant identifiers
 ```

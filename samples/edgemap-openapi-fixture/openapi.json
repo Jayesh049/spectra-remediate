@@ -1,0 +1,37 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "SPECTRA EDGEMAP demo API",
+    "version": "0.1.0",
+    "description": "Synthetic OpenAPI for local EDGEMAP compute demos. Not a live partner soak."
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Liveness",
+        "responses": { "200": { "description": "ok" } }
+      }
+    },
+    "/api/v1/users/{id}": {
+      "get": {
+        "summary": "Get user",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "user" } }
+      }
+    },
+    "/api/v1/admin/export": {
+      "post": {
+        "summary": "Admin export (intentionally sensitive surface for EDGEMAP)",
+        "responses": { "200": { "description": "export" } }
+      }
+    },
+    "/internal/debug": {
+      "get": {
+        "summary": "Internal debug (should score as high-risk exposure)",
+        "responses": { "200": { "description": "debug" } }
+      }
+    }
+  }
+}

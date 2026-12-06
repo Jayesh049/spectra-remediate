@@ -138,5 +138,7 @@ returns 401.
 - **WP-0.1 and WP-0.2** (yours): discovery conversations, design partners, IP assignments, licence inventory.
   The exit gate's licence check in CI waits on that inventory.
 - The verifier runs on demand (`npm run audit:verify`); scheduling it daily is a deployment decision.
-- Deleting the newest audit entry cannot be detected by the chain alone. A periodic anchor (the last hash
-  written somewhere the application cannot reach) closes that gap; it is not built yet.
+- Deleting the newest audit entry cannot be detected by the chain alone. Eng provides
+  `latestAuditTipHash` / `refuseAnchoredTipMismatch` / `verifyAuditWithAnchor` so a tip hash stored
+  outside app reach can catch a truncated tail; scheduling the external write remains a deployment
+  decision (same as daily `npm run audit:verify`).

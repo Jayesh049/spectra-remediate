@@ -1,0 +1,6 @@
+SCREENSHOT 01-login-before-copyright-check.png
+BUG-001 PASS: login copyright present
+SCREENSHOT 01-login-copyright-ok.png
+SCREENSHOT 02-empty-login-disabled.png
+BUG-002 PASS: empty login button disabled (cannot submit)
+SKIP: login form did not hydrate (submit stayed disabled after fill). Restart npm run dev:web, or rely on npm run e2e for console proof.

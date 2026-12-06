@@ -35,7 +35,17 @@ export type GateSettings = {
 };
 
 /** Every outcome but provider_error is a value of ai_calls.outcome (migration 0016). */
-export type GateOutcome = 'ok' | 'rejected_canary' | 'schema_failed' | 'budget' | 'gate_unavailable' | 'span_too_large' | 'bad_token' | 'provider_error';
+export type GateOutcome =
+  | 'ok'
+  | 'rejected_canary'
+  | 'schema_failed'
+  | 'budget'
+  | 'gate_unavailable'
+  | 'span_too_large'
+  | 'bad_token'
+  | 'provider_error'
+  | 'refused_by_policy'
+  | 'schema_repaired';
 
 export type GateCallRecord = {
   id: string;
@@ -52,6 +62,13 @@ export type GateCallRecord = {
   outcome: GateOutcome;
   reason: string | null;
   spansFlagged: number;
+  /** Migration 0027 accounting (optional). */
+  promptId?: string | null;
+  promptSha256?: string | null;
+  modelClass?: 'small' | 'large' | null;
+  redactions?: unknown;
+  costMicros?: number | null;
+  retainUntil?: string | null;
 };
 
 export type FlaggedSpan = {

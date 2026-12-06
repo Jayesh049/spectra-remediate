@@ -1,0 +1,28 @@
+{
+  "id": "T-P3-ROUTEMATCH-labelled",
+  "threshold": 0.85,
+  "handlers": [
+    { "method": "GET", "path": "/api/users" },
+    { "method": "GET", "path": "/api/users/:id" },
+    { "method": "POST", "path": "/api/users" },
+    { "method": "GET", "path": "/health" },
+    { "method": "DELETE", "path": "/sessions/:id" },
+    { "method": "GET", "path": "/shop/cart" },
+    { "method": "PUT", "path": "/v1/items/:sku" },
+    { "method": "GET", "path": "/admin" }
+  ],
+  "observations": [
+    { "method": "GET", "path": "/api/users", "expectMatch": true },
+    { "method": "GET", "path": "/api/users/42", "expectMatch": true },
+    { "method": "POST", "path": "/api/users", "expectMatch": true },
+    { "method": "GET", "path": "/health", "expectMatch": true },
+    { "method": "DELETE", "path": "/sessions/abc", "expectMatch": true },
+    { "method": "GET", "path": "/shop/cart", "expectMatch": true },
+    { "method": "PUT", "path": "/v1/items/SKU-9", "expectMatch": true },
+    { "method": "GET", "path": "/admin", "expectMatch": true },
+    { "method": "GET", "path": "/api/unknown", "expectMatch": false },
+    { "method": "POST", "path": "/health", "expectMatch": false },
+    { "method": "GET", "path": "/api/users/42/extra", "expectMatch": false },
+    { "method": "DELETE", "path": "/sessions", "expectMatch": false }
+  ]
+}

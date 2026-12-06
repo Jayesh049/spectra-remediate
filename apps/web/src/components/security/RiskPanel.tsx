@@ -188,7 +188,7 @@ export function RiskDetailSection({ findingId, projectId }: { findingId: string;
 
       <p className="muted" style={{ margin: 0, fontSize: 12 }}>
         Engine {risk.engineVersion}, scored {when(risk.computedAt)}
-        {detail.v1?.score !== undefined ? ` · Phase 1 score ${detail.v1.score}` : ''}
+        {detail.v1?.score !== undefined ? ` · Base score ${detail.v1.score}` : ''}
       </p>
     </div>
   );

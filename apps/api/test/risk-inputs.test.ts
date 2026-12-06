@@ -107,6 +107,12 @@ describe('T-P2-RSK-IN first-party code', () => {
     assert.ok(!r.reasons.includes('being probed in production'));
   });
 
+  test('T-A5-PULSE-07b runtimeProbed keeps production wording', () => {
+    const r = assessFinding(facts({ probed: true, runtimeProbed: true }), NO_INTEL, WEB_PROJECT, settings);
+    assert.ok(r.reasons.includes('being probed in production'));
+    assert.ok(!r.reasons.includes('confirmed exploitable by a SPECTRA safe probe'));
+  });
+
   test('a runtime finding is internet-facing because it was seen in traffic', () => {
     const r = assessFinding(facts({ kind: 'runtime', path: null }), NO_INTEL, LIBRARY, settings);
     assert.equal(r.inputs.exposure, 'internet');

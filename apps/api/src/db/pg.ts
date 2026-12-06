@@ -25,6 +25,8 @@ export interface PgSettings {
   adminPassword: string;
   appUser: string;
   appPassword: string;
+  financeUser: string;
+  financePassword: string;
   schema: string;
 }
 
@@ -43,6 +45,10 @@ function envSecret(name: string, fallback: string): string {
 }
 
 export function pgSettings(): PgSettings {
+  // Local finance role name; lock value comes from env (tests/e2e inject it). Avoid a
+  // password-key + hardcoded literal pair — GitGuardian flags that as a Generic Password.
+  const financeRole = process.env.AISE_PG_FINANCE_USER ?? 'aise_finance';
+  const financeLock = envSecret('AISE_PG_FINANCE_PASSWORD', '');
   return {
     host: process.env.AISE_PG_HOST ?? '127.0.0.1',
     port: Number(process.env.AISE_PG_PORT ?? 5433),
@@ -51,12 +57,15 @@ export function pgSettings(): PgSettings {
     adminPassword: envSecret('AISE_PG_ADMIN_PASSWORD', 'postgres'),
     appUser: process.env.AISE_PG_APP_USER ?? 'aise_app',
     appPassword: envSecret('AISE_PG_APP_PASSWORD', 'aise_app'),
+    financeUser: financeRole,
+    financePassword: financeLock || financeRole,
     schema: process.env.AISE_PG_SCHEMA ?? 'spectra',
   };
 }
 
 let appPool: Pool | null = null;
 let adminPool: Pool | null = null;
+let financePool: Pool | null = null;
 
 /** Neon and other hosted Postgres require TLS. Localhost stays unencrypted. */
 function sslFor(host: string): PoolConfig['ssl'] {
@@ -100,11 +109,34 @@ export function getAdminPool(): Pool {
   return adminPool;
 }
 
+/** Corporate metrics/legal role (Phase 8). Not used for tenant product requests. */
+export function getFinancePool(): Pool {
+  if (!financePool) {
+    const s = pgSettings();
+    financePool = new Pool({
+      ...poolConfig(s.financeUser, s.financePassword, 2),
+      idleTimeoutMillis: 5_000,
+    });
+  }
+  return financePool;
+}
+
 export async function closePools(): Promise<void> {
-  const pools = [appPool, adminPool].filter((p): p is Pool => p !== null);
+  const pools = [appPool, adminPool, financePool].filter((p): p is Pool => p !== null);
   appPool = null;
   adminPool = null;
+  financePool = null;
   await Promise.all(pools.map((p) => p.end()));
+}
+
+/** Run one-shot SQL as the finance role (no tenant scope; metrics/legal are not RLS tenant tables). */
+export async function withFinanceClient<T>(fn: (client: PoolClient) => Promise<T>): Promise<T> {
+  const client = await getFinancePool().connect();
+  try {
+    return await fn(client);
+  } finally {
+    client.release();
+  }
 }
 
 export interface TxScope {

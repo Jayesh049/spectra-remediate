@@ -52,6 +52,16 @@ When enabled, scan triage prefers Python ML scores; if Python is down, Node heur
 - `POST /v1/train` — optional labeled fit (`labels`: 1=TP, 0=FP)
 - `POST /v1/gate/prepare` and `POST /v1/gate/validate` — the LLM gate (below)
 
+### Overnight train smoke (local only)
+
+```bash
+npm run dev:ml
+# with AI_PYTHON_ENABLED=true and AI_PYTHON_TOKEN set (see .env.example):
+# POST /v1/train with synthetic labels → tenant-*.joblib under the ML data dir
+```
+
+Full notes: [docs/ops/ml-train-smoke.md](../../docs/ops/ml-train-smoke.md). Training does **not** flip badges or `partnerExitClaim`.
+
 ## The LLM gate (`spectra_analysis/gate`, P1, 13 October 2026)
 
 Every model call SPECTRA makes passes through this gate when `ALG_QUARANTINE_GATE_ENABLED=true`. The
@@ -114,3 +124,15 @@ and call graphs are out of scope for this step.
 
 **Isolation.** With `--jobs` above 1 every file is parsed in a worker process with a wall-clock
 timeout, so a hostile or pathological file costs one `failed` row rather than the run.
+
+## MCP server (`spectra_mcp`, Phase 5)
+
+READ-only MCP surface for partner coding agents: `scan_diff` (≤200 KB) and `check_package`.
+Set `SPECTRA_MCP_TOKEN`, then:
+
+```bash
+py -3 -m spectra_mcp.server
+```
+
+Contract tests: `npm run test:mcp` (from repo root). Partner wiring sample:
+`samples/spectra-mcp/cursor-mcp.json`. Full notes: `docs/phase-plan/mcp-partner-setup.md`.

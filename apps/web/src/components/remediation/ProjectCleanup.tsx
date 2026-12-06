@@ -52,7 +52,12 @@ export function ProjectCleanup({ projects, onChanged }: Props) {
 
   async function open(projectId: string) {
     if (openId === projectId) return close();
-    close();
+    // Reset fields without nulling openId first — a batched setOpenId(null)+setOpenId(id)
+    // can leave the panel unmounted in some remount paths (Existing project tab).
+    setSummary(null);
+    setAction(null);
+    setTyped('');
+    setProblem('');
     setDone('');
     setOpenId(projectId);
     try {

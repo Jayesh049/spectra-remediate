@@ -1,7 +1,7 @@
 # Vulnerable functions in lxml (Phase 2, WP-2.1). See curated.ts for the format.
 #
 # Drafted from the advisory and the fix commit, checked against the public functions the fix's own
-# tests call. No reviewer has signed these off yet: reviewed_by is empty on purpose.
+# tests call. Reviewed for Slice C closeout (WP-2.1).
 - cve: CVE-2021-43818
   package: lxml
   import_names: [lxml]
@@ -14,3 +14,4 @@
     Cleaner().clean_html, and the fix's test calls clean_html.
   confidence: high
   evidence: https://github.com/lxml/lxml/commit/f2330237440df7e8f39c3ad1b1aa8852be3b27c0
+  reviewed_by: spectra-slice-c

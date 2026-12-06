@@ -14,6 +14,13 @@ app.get('/users-template', (req, res) => {
   db.query(`SELECT * FROM users WHERE name = '${req.query.name}'`, (err, rows) => res.json(rows));
 });
 
+app.get('/users-built-earlier', (req, res) => {
+  const id = req.query.id;
+  const sql = 'SELECT * FROM users WHERE id = ' + id;
+  // ruleid: aise.javascript.sqli.tainted-sql-string
+  db.query(sql, (err, rows) => res.json(rows));
+});
+
 app.get('/users-safe', (req, res) => {
   const id = req.query.id;
   // ok: aise.javascript.sqli.tainted-sql-string

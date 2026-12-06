@@ -8,7 +8,7 @@
  * Fixtures: test/fixtures/rules/injection-more, one file per language.
  */
 import type { ScanRule } from './types';
-import { CS, JS, JVM, PY, SHARED_LANGUAGES } from './crypto';
+import { CS, GO, JS, JVM, PH, PY, RU, SHARED_LANGUAGES } from './crypto';
 
 const INJECTION = 'A05:2025 - Injection';
 const ACCESS = 'A01:2025 - Broken Access Control';
@@ -18,11 +18,11 @@ const LOGGING = 'A09:2025 - Logging and Alerting Failures';
 
 /** Archive libraries: a file that uses one is unpacking entries whose names it did not choose. */
 const ARCHIVE_IN_FILE =
-  /adm-zip|unzipper|yauzl|jszip|tar-stream|node-tar|decompress|\bZipArchive\b|\bZipFile\b|ExtractToFile|\bTarEntry\b|IArchiveEntry|SharpCompress|\bZipEntry\b|\bZipInputStream\b|\bJarEntry\b|\bTarArchiveEntry\b|\bArchiveEntry\b|\bzipfile\b|\btarfile\b/;
+  /adm-zip|unzipper|yauzl|jszip|tar-stream|node-tar|decompress|\bZipArchive\b|\bZipFile\b|ExtractToFile|\bTarEntry\b|IArchiveEntry|SharpCompress|\bZipEntry\b|\bZipInputStream\b|\bJarEntry\b|\bTarArchiveEntry\b|\bArchiveEntry\b|\bzipfile\b|\btarfile\b|archive\/zip|\bzip\.NewReader\b|Zip::File|Rubyzip/;
 
 /** A containment check before writing: `startsWith(root)`, a canonical path, Python's commonpath. */
 const CONTAINMENT_IN_FILE =
-  /\.\s*startsWith\s*\(|\.\s*StartsWith\s*\(|\bgetCanonicalPath\s*\(|\.\s*startswith\s*\(|\bis_relative_to\s*\(|\bcommonpath\s*\(|\brealpath\s*\([^)]*\)\s*\.\s*startswith/;
+  /\.\s*startsWith\s*\(|\.\s*StartsWith\s*\(|\bgetCanonicalPath\s*\(|\.\s*startswith\s*\(|\bis_relative_to\s*\(|\bcommonpath\s*\(|\brealpath\s*\([^)]*\)\s*\.\s*startswith|strings\s*\.\s*HasPrefix\s*\(|\bfilepath\s*\.\s*Clean\b.*strings\s*\.\s*HasPrefix/;
 
 /** Python upload objects: Flask/Werkzeug, Django, FastAPI and Starlette. */
 const PY_UPLOAD_IN_FILE = /\brequest\s*\.\s*files\b|\brequest\s*\.\s*FILES\b|\bFileStorage\b|\bUploadFile\b|\bUploadedFile\b/;
@@ -53,6 +53,9 @@ export const INJECTION_MORE_RULES: readonly ScanRule[] = [
       /\bPattern\s*\.\s*quote\s*\(/,
       /\bre\s*\.\s*escape\s*\(/,
       /\.replace\s*\(\s*\/\[[^\]]*\\\^[^\]]*\]\/g/,
+      /\bpreg_quote\s*\(/,
+      /\bregexp\s*\.\s*QuoteMeta\s*\(/,
+      /\bRegexp\s*\.\s*escape\s*\(/,
     ],
     sinks: [
       { re: /\bnew\s+RegExp\s*\(/, focus: 0, languages: JS, label: 'sink: new RegExp' },
@@ -65,6 +68,13 @@ export const INJECTION_MORE_RULES: readonly ScanRule[] = [
       { re: /(?<![\w.])Regex\s*\(|\.\s*toRegex\s*\(/, focus: 0, languages: ['kotlin'], label: 'sink: Regex()' },
       // Python
       { re: /\bre\s*\.\s*(?:compile|search|match|fullmatch|findall|finditer|sub|subn|split)\s*\(/, focus: 0, languages: PY, label: 'sink: re.compile' },
+      // PHP
+      { re: /\bpreg_(?:match|match_all|replace|filter|grep|split)\s*\(/, focus: 0, languages: PH, label: 'sink: preg_match pattern' },
+      // Go
+      { re: /\bregexp\s*\.\s*(?:MustCompile|Compile|CompilePOSIX)\s*\(/, focus: 0, languages: GO, label: 'sink: regexp.Compile' },
+      // Ruby
+      { re: /\bRegexp\s*\.\s*(?:new|compile)\s*\(/, focus: 0, languages: RU, label: 'sink: Regexp.new' },
+      { re: /%r\{\s*#\{/, focus: 'match', languages: RU, label: 'sink: interpolated regex' },
     ],
   },
   {
@@ -99,6 +109,13 @@ export const INJECTION_MORE_RULES: readonly ScanRule[] = [
       { re: /\b\w*[lL]ogger\w*\s*\.\s*Log(?:Information|Warning|Error|Debug|Trace|Critical)?\s*\(/, focus: 'any', languages: CS, label: 'sink: ILogger' },
       { re: /\b(?:log|logger|LOG|LOGGER|Log|Logger|log4j|slf4jLogger)\s*\.\s*(?:info|warn|error|debug|trace|fatal|severe|warning|fine)\s*\(/, focus: 'any', languages: JVM, label: 'sink: logger' },
       { re: /\b(?:logging|logger|log|LOG|_logger|_log|self\s*\.\s*logger|self\s*\.\s*log)\s*\.\s*(?:info|warning|warn|error|debug|critical|exception)\s*\(/, focus: 'any', languages: PY, label: 'sink: logging' },
+      // PHP
+      { re: /\berror_log\s*\(/, focus: 'any', languages: PH, label: 'sink: error_log' },
+      { re: /\bLog\s*::\s*(?:channel\s*\([^)]*\)\s*->)?(?:info|warning|error|debug|alert|critical)\s*\(/, focus: 'any', languages: PH, label: 'sink: Log::info' },
+      // Go
+      { re: /\b(?:log|slog)\s*\.\s*(?:Print|Printf|Println|Info|Warn|Error|Debug)(?:f|Context|ln)?\s*\(/, focus: 'any', languages: GO, label: 'sink: log.Printf' },
+      // Ruby
+      { re: /\b(?:Rails\s*\.\s*logger|logger)\s*\.\s*(?:info|warn|error|debug|fatal)\s*\(/, focus: 'any', languages: RU, label: 'sink: Rails.logger' },
     ],
   },
   {
@@ -139,6 +156,21 @@ export const INJECTION_MORE_RULES: readonly ScanRule[] = [
         label: 'sink: **request.json',
       },
       { re: /\bfields\s*=\s*["']__all__["']/, focus: 'match', languages: PY, requireInFile: /\bModelForm\b|\bModelSerializer\b/, label: "sink: fields = '__all__'" },
+      // PHP: Laravel/Symfony mass assignment from the whole request.
+      {
+        re: /\b(?:create|update|fill|forceFill)\s*\(\s*\$request\s*->\s*all\s*\(\s*\)\s*\)/,
+        focus: 'match',
+        languages: PH,
+        label: 'sink: create($request->all())',
+      },
+      // Ruby: strong-params bypass.
+      {
+        re: /\b(?:update|update!|update_attributes|assign_attributes)\s*\(\s*params\s*\)/,
+        focus: 'match',
+        languages: RU,
+        unless: /\bpermit\s*\(/,
+        label: 'sink: update(params)',
+      },
     ],
   },
   {
@@ -206,6 +238,42 @@ export const INJECTION_MORE_RULES: readonly ScanRule[] = [
         unless: /\bsecure_filename\s*\(|\bos\s*\.\s*path\s*\.\s*basename\s*\(|\buuid\d?\s*\(/,
         label: 'sink: path built from the upload name',
       },
+      // PHP
+      {
+        re: /\bmove_uploaded_file\s*\(/,
+        focus: 'call',
+        languages: PH,
+        require: /\$_FILES\b|\$request\s*->\s*file\s*\(/,
+        unless: /\bbasename\s*\(/,
+        label: 'sink: move_uploaded_file client name',
+      },
+      {
+        re: /\bstoreAs\s*\(/,
+        focus: 'call',
+        languages: PH,
+        require: /\bgetClientOriginalName\s*\(\s*\)/,
+        unless: /\bbasename\s*\(/,
+        label: 'sink: storeAs client name',
+      },
+      // Go
+      {
+        re: /\b(?:os|ioutil)\s*\.\s*(?:WriteFile|Create|OpenFile)\s*\(/,
+        focus: 'call',
+        languages: GO,
+        require: /\b(?:Filename|filename|OriginalFilename)\b/,
+        requireInFile: /\bmultipart\b|\bFormFile\b|\bFileHeader\b/,
+        unless: /\bfilepath\s*\.\s*Base\s*\(|\buuid\b/,
+        label: 'sink: WriteFile with upload name',
+      },
+      // Ruby
+      {
+        re: /\bFile\s*\.\s*(?:open|write)\s*\(/,
+        focus: 'call',
+        languages: RU,
+        require: /\boriginal_filename\b|\bparams\s*\[\s*:?file\s*\]/,
+        unless: /\bFile\.basename\b|\buuid\b|SecureRandom/,
+        label: 'sink: File.open upload name',
+      },
     ],
   },
   {
@@ -264,6 +332,34 @@ export const INJECTION_MORE_RULES: readonly ScanRule[] = [
         requireInFile: /\.\s*(?:infolist|getmembers|namelist|getnames)\s*\(/,
         unlessInFile: CONTAINMENT_IN_FILE,
         label: 'sink: path built from an archive member',
+      },
+      // PHP: ZipArchive::extractTo without containment.
+      {
+        re: /\bextractTo\s*\(/,
+        focus: 'call',
+        languages: PH,
+        requireInFile: /\bZipArchive\b/,
+        unlessInFile: CONTAINMENT_IN_FILE,
+        label: 'sink: ZipArchive::extractTo',
+      },
+      // Go: archive/zip entry path.
+      {
+        re: /\bfilepath\s*\.\s*Join\s*\(/,
+        focus: 'call',
+        languages: GO,
+        require: /\b(?:Name|FileHeader)\b/,
+        requireInFile: ARCHIVE_IN_FILE,
+        unlessInFile: CONTAINMENT_IN_FILE,
+        label: 'sink: filepath.Join with zip entry',
+      },
+      // Ruby: zip entry extract.
+      {
+        re: /\bentry\s*\.\s*extract\s*\(/,
+        focus: 'call',
+        languages: RU,
+        requireInFile: ARCHIVE_IN_FILE,
+        unlessInFile: CONTAINMENT_IN_FILE,
+        label: 'sink: zip entry.extract',
       },
     ],
   },

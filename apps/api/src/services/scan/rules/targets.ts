@@ -41,8 +41,11 @@ export const OWASP_TOP_10_2025: readonly Target[] = [
     list: 'OWASP Top 10:2025',
     code: 'A02:2025',
     name: 'Security Misconfiguration',
-    cwes: [16, 209, 260, 489, 540, 611, 614, 756, 776, 942, 1004, 1174],
-    elsewhere: { cwes: [16, 260], how: 'Server and cloud settings outside the code: infrastructure files are read in coverage wave 4.' },
+    cwes: [16, 209, 260, 489, 540, 548, 611, 614, 756, 776, 942, 1004, 1174],
+    elsewhere: {
+      cwes: [16, 260],
+      how: 'Broader cloud/control-plane settings still sit outside line patterns; wave-4 infra rules cover Dockerfile, compose, K8s, Terraform, GHA, appsettings, web.config, nginx, and IIS snippets.',
+    },
   },
   {
     list: 'OWASP Top 10:2025',
@@ -152,7 +155,7 @@ export const CWE_TOP_25_2025: readonly Target[] = [
 export const TARGETS: readonly Target[] = [...OWASP_TOP_10_2025, ...CWE_TOP_25_2025];
 
 /** The coverage wave built so far. A gap in a technology whose wave has passed waits for wave 5. */
-export const CURRENT_WAVE = 2;
+export const CURRENT_WAVE = 5;
 
 /** The wave that closes the gaps left after every technology has had its own. */
 export const GAPS_WAVE = 5;

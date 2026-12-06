@@ -1,0 +1,182 @@
+[
+  {
+    "id": "T-P5-RC-01",
+    "expectedRootCause": "cwe-89-sql-injection",
+    "evidence": [
+      "user input concatenated into SELECT",
+      "req.query.id",
+      "db.query"
+    ]
+  },
+  {
+    "id": "T-P5-RC-02",
+    "expectedRootCause": "cwe-78-os-command",
+    "evidence": [
+      "child_process.exec",
+      "req.body.cmd",
+      "shell:true"
+    ]
+  },
+  {
+    "id": "T-P5-RC-03",
+    "expectedRootCause": "cwe-79-xss",
+    "evidence": [
+      "innerHTML =",
+      "req.query.q",
+      "document.write"
+    ]
+  },
+  {
+    "id": "T-P5-RC-04",
+    "expectedRootCause": "cwe-22-path-traversal",
+    "evidence": [
+      "path.join(base, req.params.file)",
+      "fs.readFile",
+      "../"
+    ]
+  },
+  {
+    "id": "T-P5-RC-05",
+    "expectedRootCause": "cwe-918-ssrf",
+    "evidence": [
+      "axios.get(req.body.url)",
+      "fetch(userUrl)",
+      "no allowlist"
+    ]
+  },
+  {
+    "id": "T-P5-RC-06",
+    "expectedRootCause": "cwe-502-deserialization",
+    "evidence": [
+      "pickle.loads",
+      "yaml.load",
+      "untrusted bytes"
+    ]
+  },
+  {
+    "id": "T-P5-RC-07",
+    "expectedRootCause": "cwe-287-authn",
+    "evidence": [
+      "missing session check",
+      "admin route",
+      "no requireAuth"
+    ]
+  },
+  {
+    "id": "T-P5-RC-08",
+    "expectedRootCause": "cwe-862-authz",
+    "evidence": [
+      "tenant_id ignored",
+      "IDOR",
+      "object id from client"
+    ]
+  },
+  {
+    "id": "T-P5-RC-09",
+    "expectedRootCause": "cwe-798-hardcoded-secret",
+    "evidence": [
+      "AWS_SECRET in source",
+      "apiKey = 'sk-'",
+      "committed .env"
+    ]
+  },
+  {
+    "id": "T-P5-RC-10",
+    "expectedRootCause": "cwe-611-xxe",
+    "evidence": [
+      "XML parser",
+      "external entities enabled",
+      "DOCTYPE"
+    ]
+  },
+  {
+    "id": "T-P5-RC-11",
+    "expectedRootCause": "cwe-94-code-injection",
+    "evidence": [
+      "eval(req.body)",
+      "new Function(user)",
+      "vm.runInNewContext"
+    ]
+  },
+  {
+    "id": "T-P5-RC-12",
+    "expectedRootCause": "cwe-352-csrf",
+    "evidence": [
+      "state-changing POST",
+      "no CSRF token",
+      "cookie session"
+    ]
+  },
+  {
+    "id": "T-P5-RC-13",
+    "expectedRootCause": "cwe-770-resource",
+    "evidence": [
+      "unbounded zip extract",
+      "no size limit",
+      "disk fill"
+    ]
+  },
+  {
+    "id": "T-P5-RC-14",
+    "expectedRootCause": "cwe-601-open-redirect",
+    "evidence": [
+      "res.redirect(req.query.next)",
+      "Location header",
+      "unvalidated URL"
+    ]
+  },
+  {
+    "id": "T-P5-RC-15",
+    "expectedRootCause": "cwe-209-error-leak",
+    "evidence": [
+      "stack trace to client",
+      "SQL error message",
+      "debug=true"
+    ]
+  },
+  {
+    "id": "T-P5-RC-16",
+    "expectedRootCause": "cwe-732-permissions",
+    "evidence": [
+      "chmod 777",
+      "world-writable",
+      "s3 public-read"
+    ]
+  },
+  {
+    "id": "T-P5-RC-17",
+    "expectedRootCause": "cwe-400-uncontrolled",
+    "evidence": [
+      "regex ReDoS",
+      "user-controlled pattern",
+      "event loop stall"
+    ]
+  },
+  {
+    "id": "T-P5-RC-18",
+    "expectedRootCause": "cwe-639-idor",
+    "evidence": [
+      "GET /orders/:id",
+      "no ownership check",
+      "sequential ids"
+    ]
+  },
+  {
+    "id": "T-P5-RC-19",
+    "expectedRootCause": "cwe-776-xml-bomb",
+    "evidence": [
+      "billion laughs",
+      "entity expansion",
+      "DoS parser"
+    ]
+  },
+  {
+    "id": "T-P5-RC-20",
+    "expectedRootCause": "cwe-915-mass-assignment",
+    "evidence": [
+      "Object.assign(user, req.body)",
+      "role=admin",
+      "unfiltered fields"
+    ]
+  }
+]

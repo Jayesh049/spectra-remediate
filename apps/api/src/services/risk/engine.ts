@@ -66,8 +66,15 @@ export interface RiskInputs {
   reach: Reach;
   epssPercentile: number | null;
   kev: boolean;
-  /** Runtime evidence that someone is exercising it now. */
+  /**
+   * Production/runtime evidence that someone is exercising it now (Phase 3 ROUTE-PULSE / live traffic).
+   * Safe verification probes from Phase 1/2 must NOT set this — use `safeProbed` instead.
+   */
   activelyProbed: boolean;
+  /** Phase 1/2 SPECTRA safe verification probe (does not lift exploitation to "active"). */
+  safeProbed?: boolean;
+  /** Explicit Phase 3 runtime probe flag; when set, drives `activelyProbed`. */
+  runtimeProbed?: boolean;
   /** First-party code: a high-confidence finding in a weakness class that is easy to exploit. */
   readilyExploitable: boolean;
   exposure: Exposure;

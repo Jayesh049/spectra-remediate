@@ -27,12 +27,15 @@ import {
   type ProjectContext,
   type Statement,
 } from './taint';
+import YAML from 'yaml';
 import { isPhase1Language, languageOfPath, meaningfulTokens, tokenize, type ScanLanguage } from './tokenize';
 import { builtParts, callAt } from './structure';
 import { ProjectIndex, type FunctionRef } from './project';
+import { expandPhpSameScopeIncludes } from './phpIncludes';
 import { scanTemplate, templateOf } from './templates';
 import { scanSqlScript, sqlScriptOf } from './sqlScripts';
 import { aiConfigOf, scanAiCodeArtifacts, scanAiConfig } from './rules/aiSecurity';
+import { infraOf, scanInfra } from './infra';
 import { isPhase1bLanguage } from './lexers';
 
 export interface TraceStep {
@@ -181,6 +184,8 @@ const FIXED_VALUE = new RegExp(
     // Zero-filled: Buffer.alloc(16), new byte[16], new Uint8Array(16), Python bytes(16), b"\x00" * 16.
     String.raw`^(?:Buffer\s*\.\s*alloc|new\s+(?:Uint8Array|byte\s*\[)|new\s+byte\s*\[|bytes|bytearray|ByteArray)\s*[\(\[]?\s*\d+\s*[\)\]]?(?:\s*\{\s*\})?$`,
     String.raw`^${LITERAL}\s*\*\s*\d+$`,
+    // Go: []byte("k") / []byte(`k`) used as a fixed key or IV.
+    String.raw`^\[\s*\]\s*byte\s*\(\s*${LITERAL}\s*\)$`,
     // Buffer.from('k'), CryptoJS.enc.Utf8.parse('k' or environment.k), Encoding.UTF8.GetBytes("k"),
     // Convert.FromBase64String("k"), new TextEncoder().encode('k'), bytes("k", "utf-8"), bytes.fromhex("..."),
     // base64.b64decode("..."), Base64.getDecoder().decode("..."), DatatypeConverter.parseHexBinary("...").
@@ -192,7 +197,7 @@ const FIXED_VALUE = new RegExp(
 
 /**
  * What a name was last given before a statement, or null when it was not assigned where the statement
- * can see. `property` answers what a key is set to in the project's .properties files.
+ * can see. `property` answers what a key is set to in the project's `.properties` and config YAML files.
  */
 export type ValueOf = ((name: string, statement: Statement) => string | null) & { property?: (key: string) => string | undefined };
 
@@ -293,20 +298,56 @@ function valueResolver(statements: readonly Statement[], properties?: ReadonlyMa
   return resolve;
 }
 
+const SPRING_YAML = /(?:^|[/\\])(?:application|bootstrap)(?:-[^/\\]+)?\.ya?ml$/i;
+
+function isConfigYaml(path: string): boolean {
+  return SPRING_YAML.test(path) || /(?:^|[/\\])(?:config|resources)[/\\][^/\\]+\.ya?ml$/i.test(path);
+}
+
 /**
- * Every `key=value` (or `key: value`) in the project's .properties files. Java code often reads its
- * algorithm from one, and the value there, not the default written in the code, is what runs.
+ * Every `key=value` (or `key: value`) in the project's `.properties` files, plus flattened keys from
+ * config YAML (`application*.yml`, `bootstrap*.yml`, and YAML under `config/` or `resources/`). Java code
+ * often reads its algorithm from config, and the value there, not the default written in the code, is what runs.
+ * `.properties` overrides the same key from YAML, matching Spring Boot.
  */
 export function propertiesOf(files: Record<string, string>): Map<string, string> {
-  const properties = new Map<string, string>();
+  const fromYaml = new Map<string, string>();
+  const fromProperties = new Map<string, string>();
+  for (const [path, source] of Object.entries(files)) {
+    if (isConfigYaml(path)) flattenYamlScalars(source, fromYaml);
+  }
   for (const [path, source] of Object.entries(files)) {
     if (!/\.properties$/i.test(path)) continue;
     for (const line of source.split(/\r?\n/)) {
       const m = /^\s*([^#!\s=:][^=:\s]*)\s*[=:]\s*(.*?)\s*$/.exec(line);
-      if (m && !properties.has(m[1])) properties.set(m[1], m[2]);
+      if (m && !fromProperties.has(m[1])) fromProperties.set(m[1], m[2]);
     }
   }
+  const properties = new Map(fromYaml);
+  for (const [key, value] of fromProperties) properties.set(key, value);
   return properties;
+}
+
+/** Best-effort flatten of Spring-style YAML into dotted keys (string/number/bool leaves only). */
+function flattenYamlScalars(source: string, into: Map<string, string>): void {
+  try {
+    const root = YAML.parse(source);
+    if (!root || typeof root !== 'object') return;
+    const walk = (node: unknown, prefix: string) => {
+      if (node == null) return;
+      if (typeof node === 'string' || typeof node === 'number' || typeof node === 'boolean') {
+        if (prefix && !into.has(prefix)) into.set(prefix, String(node));
+        return;
+      }
+      if (Array.isArray(node) || typeof node !== 'object') return;
+      for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
+        walk(v, prefix ? `${prefix}.${k}` : k);
+      }
+    };
+    walk(root, '');
+  } catch {
+    // Malformed YAML: leave properties map unchanged for this file.
+  }
 }
 
 /** The request values in this expression are all route parameters or headers, which are strings. */
@@ -405,11 +446,24 @@ function siteKey(finding: RawFinding): string {
  * The project index for the languages that follow data across files, and the findings those calls
  * lead to. A function is summarised for one tainted parameter at a time: whatever its rules find with
  * that parameter tainted, and did not find without it, is reached through the call.
+ *
+ * Phase 1b languages are indexed from their structure splitter. JavaScript/TypeScript and Python use
+ * the Phase 1 splitter and register `this.method` / `function Name` / `def name` for the Phase 2
+ * cross-file MVP.
  */
 function crossFileAnalysis(eligible: ReadonlyArray<[string, string, ScanLanguage]>) {
-  const followed = eligible.filter(([, , language]) => isPhase1bLanguage(language));
-  if (!followed.length) return null;
-  const index = new ProjectIndex(Object.fromEntries(followed.map(([path, source]) => [path, source])));
+  const phase1b = eligible.filter(([, , language]) => isPhase1bLanguage(language));
+  const script = eligible.filter(([, , language]) => isScriptLanguage(language));
+  const python = eligible.filter(([, , language]) => language === 'python');
+  if (!phase1b.length && !script.length && !python.length) return null;
+  const index = new ProjectIndex(Object.fromEntries(phase1b.map(([path, source]) => [path, source])));
+  for (const [path, source, language] of script) {
+    index.registerScriptFunctions(path, source, language, statementsOf(source, language));
+  }
+  for (const [path, source, language] of python) {
+    index.registerPythonFunctions(path, source, language, statementsOf(source, language));
+  }
+  if (python.length) index.refreshPythonImportBinds();
   if (!index.size) return null;
 
   const findings = new Map<string, RawFinding>();
@@ -420,8 +474,8 @@ function crossFileAnalysis(eligible: ReadonlyArray<[string, string, ScanLanguage
   const findingsFor = (fn: FunctionRef, state: ReturnType<typeof trackTaint>) =>
     evaluateStatements(fn.body, index.source(fn.path), fn.path, fn.language, state);
 
-  const sinksReached = (fn: FunctionRef, param: number, built: boolean): RawFinding[] => {
-    const key = `${fn.id}:${param}:${built}`;
+  const sinksReached = (fn: FunctionRef, param: number, built: boolean, objectShaped = false): RawFinding[] => {
+    const key = `${fn.id}:${param}:${built}:${objectShaped ? 'obj' : 'scalar'}`;
     const known = reached.get(key);
     if (known === 'pending') return []; // recursion: the answer is being worked out further up
     if (known) return known;
@@ -432,13 +486,13 @@ function crossFileAnalysis(eligible: ReadonlyArray<[string, string, ScanLanguage
       baselines.set(fn.id, baseline);
     }
     const own = baseline;
-    const result = findingsFor(fn, analysis.analyseFunction(fn, param, built)).filter((f) => !own.has(lineAndRule(f)));
+    const result = findingsFor(fn, analysis.analyseFunction(fn, param, built, objectShaped)).filter((f) => !own.has(lineAndRule(f)));
     reached.set(key, result);
     return result;
   };
 
-  const analysis: ProjectAnalysis = new ProjectAnalysis(index, (fn, param, built, statement, label, fromPath) => {
-    for (const finding of sinksReached(fn, param, built)) {
+  const analysis: ProjectAnalysis = new ProjectAnalysis(index, (fn, param, built, statement, label, fromPath, objectShaped) => {
+    for (const finding of sinksReached(fn, param, built, objectShaped)) {
       const key = siteKey(finding);
       if (findings.has(key)) continue;
       // From the caller's source, through the call, to the sink in the function it reaches.
@@ -495,7 +549,12 @@ function evaluateRule(
       // The line from the statement, not by counting from the top of the file for every match.
       const matchLine = script ? statement.line + newlinesBefore(statement.text, match.index) : 0;
       if (script && reportedLines.has(matchLine)) continue;
-      const focused = focusedExpression(source, offset, sink, statement.end, language, match[0]);
+      // Prefer the real file when the match sits there. Synthetic / fragment bodies
+      // (e.g. `run = partial(os.system)` → body `os.system(cmd)`) parse from statement text.
+      const matchInFile = offset >= 0 && source.startsWith(match[0], offset);
+      const focused = matchInFile
+        ? focusedExpression(source, offset, sink, statement.end, language, match[0])
+        : focusedExpression(statement.text, match.index, sink, statement.text.length, language, match[0]);
       if (!focused) continue;
       if (sink.require && !sink.require.test(focused.callText)) continue;
       if (sink.unless && sink.unless.test(focused.callText)) continue;
@@ -623,18 +682,36 @@ function evaluateStatements(
 
 /**
  * Scan one file with every rule that applies to its language. With a project context, a call that
- * hands untrusted data to a function elsewhere is followed there (see scanFiles).
+ * hands untrusted data to a function elsewhere is followed there (see scanFiles). Pass `files` so
+ * PHP same-scope require/include of a resolvable project file can merge that file's top-level
+ * assignments into this file's analysis.
  */
-export function scanFile(path: string, source: string, project?: ProjectContext, properties?: ReadonlyMap<string, string>): RawFinding[] {
+export function scanFile(
+  path: string,
+  source: string,
+  project?: ProjectContext,
+  properties?: ReadonlyMap<string, string>,
+  files?: Record<string, string>,
+): RawFinding[] {
+  const infraFindings =
+    infraOf(path) || /\.ya?ml$/i.test(path) || /(?:^|\/)(?:appsettings[^/]*\.json|web\.config)$/i.test(path.replace(/\\/g, '/'))
+      ? scanInfra(path, source)
+      : [];
+  // Note: `a || b ? x : y` binds as `(a || b) ? x : y` — intentional for path / yaml / config.
   const language = languageOfPath(path);
-  if (!language) return [];
+  if (!language) return keepBestPerSite(infraFindings);
 
   const rules = rulesFor(language);
-  if (!rules.length) return [];
+  if (!rules.length) return keepBestPerSite(infraFindings);
 
-  const statements = statementsOf(source, language);
+  let statements = statementsOf(source, language);
+  if (language === 'php' && files) statements = expandPhpSameScopeIncludes(path, statements, files);
   const taint = trackTaint(statements, language, project);
-  return keepBestPerSite([...evaluateStatements(statements, source, path, language, taint, properties), ...scanAiCodeArtifacts(path, source, language)]);
+  return keepBestPerSite([
+    ...evaluateStatements(statements, source, path, language, taint, properties),
+    ...scanAiCodeArtifacts(path, source, language),
+    ...infraFindings,
+  ]);
 }
 
 /**
@@ -686,10 +763,11 @@ export function scanFiles(files: Record<string, string>, limits: IngestLimits = 
   }
 
   const project = crossFileAnalysis(eligible);
+  const fileMap = Object.fromEntries(eligible.map(([path, source]) => [path, source]));
   for (const [path, source, language] of eligible) {
     scanned += 1;
     bytes += Buffer.byteLength(source, 'utf8');
-    findings.push(...scanFile(path, source, project?.analysis.context(path, language), properties));
+    findings.push(...scanFile(path, source, project?.analysis.context(path, language), properties, fileMap));
   }
 
   // Sinks reached through calls into other files, unless the callee's own file already reported them.
@@ -698,7 +776,7 @@ export function scanFiles(files: Record<string, string>, limits: IngestLimits = 
     for (const finding of project.findings.values()) if (!reported.has(siteKey(finding))) findings.push(finding);
   }
 
-  // Server-side templates (EJS, Pug, Handlebars, Razor): where they write a value out unescaped.
+  // Server-side templates (EJS, Pug, Handlebars, Razor, Blade, ERB): unescaped output.
   for (const [path, source] of Object.entries(files)) {
     if (!templateOf(path)) continue;
     if (Buffer.byteLength(source, 'utf8') > limits.maxAnalysisFileBytes) {
@@ -732,6 +810,21 @@ export function scanFiles(files: Record<string, string>, limits: IngestLimits = 
     scanned += 1;
     bytes += Buffer.byteLength(source, 'utf8');
     findings.push(...scanAiConfig(path, source));
+  }
+
+  // Infrastructure: Dockerfile, compose, Kubernetes, Terraform, GitHub Actions, appsettings, web.config.
+  for (const [path, source] of Object.entries(files)) {
+    const norm = path.replace(/\\/g, '/');
+    if (!infraOf(path) && !/\.ya?ml$/i.test(path) && !/(?:^|\/)(?:appsettings[^/]*\.json|web\.config)$/i.test(norm)) continue;
+    if (Buffer.byteLength(source, 'utf8') > limits.maxAnalysisFileBytes) {
+      skipped += 1;
+      continue;
+    }
+    const infraFindings = scanInfra(path, source);
+    if (!infraFindings.length && !infraOf(path)) continue;
+    scanned += 1;
+    bytes += Buffer.byteLength(source, 'utf8');
+    findings.push(...infraFindings);
   }
 
   return {

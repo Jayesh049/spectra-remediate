@@ -22,5 +22,6 @@ func Hash(password string) [16]byte {
 
 func Checksum(content []byte) [16]byte {
 	// ok: aise.generic.crypto.weak-password-hash
+	// ruleid: aise.generic.crypto.weak-hash
 	return md5.Sum(content)
 }

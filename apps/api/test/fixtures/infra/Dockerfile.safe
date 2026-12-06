@@ -1,0 +1,7 @@
+FROM node:20-alpine
+WORKDIR /app
+COPY . .
+RUN npm ci --omit=dev
+# ok: aise.infra.docker.root-user
+USER node
+CMD ["node", "server.js"]

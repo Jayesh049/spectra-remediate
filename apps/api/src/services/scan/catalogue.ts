@@ -9,6 +9,7 @@
 import { ALL_RULES } from './rules/catalog';
 import { TEMPLATE_RULES } from './templates';
 import { SQL_RULE } from './sqlScripts';
+import { INFRA_RULES } from './infra';
 import { SECRET_DETECTORS } from './secrets';
 import { DEPENDENCY_FILES, ECOSYSTEMS } from './dependencies';
 import { CURRENT_WAVE, GAPS_WAVE, TARGETS, TECHNOLOGY_WAVE, type Target } from './rules/targets';
@@ -34,7 +35,17 @@ const TECHNOLOGY: Record<ScanLanguage, string> = {
 const CODE_TECHNOLOGIES = ['JavaScript / TypeScript', 'C# / .NET', 'Java / Kotlin', 'Python', 'PHP', 'Go', 'Ruby'];
 
 /** Weaknesses that exist only in a browser or only in JavaScript objects: no gap in other languages. */
-const SCRIPT_ONLY_CWES = new Set([201, 346, 922, 1321]);
+const SCRIPT_ONLY_CWES = new Set([201, 346, 540, 922, 1321]);
+
+/**
+ * Covered by Configuration and infrastructure rules (or infra-adjacent exposure), not a
+ * per-language application-code gap.
+ */
+const INFRA_ONLY_CWES = new Set([200, 548]);
+
+/** LLM / agent / MCP packs ship for JS and Python first; other stacks are not a wave-5 code gap. */
+const AI_STACK_CWES = new Set([732, 1427, 494, 829]);
+const AI_TECHNOLOGIES = new Set(['JavaScript / TypeScript', 'Python']);
 
 /**
  * Weaknesses a language does not have: Java, C# and Go have no `eval` of their own source, so their
@@ -42,6 +53,9 @@ const SCRIPT_ONLY_CWES = new Set([201, 346, 922, 1321]);
  */
 const NOT_IN_LANGUAGE: Record<number, readonly string[]> = {
   95: ['Java / Kotlin', 'C# / .NET', 'Go'],
+  // Go has no gadget deserialiser and its encoding/xml does not resolve external entities.
+  502: ['Go'],
+  611: ['Go'],
 };
 
 /** Found for every technology by the secrets and dependency scanners rather than by code rules. */
@@ -55,7 +69,7 @@ const SCANNER_CWES = new Map<number, string>([
 export interface CatalogueRule {
   id: string;
   title: string;
-  kind: 'code' | 'template' | 'sql';
+  kind: 'code' | 'template' | 'sql' | 'infra';
   mode: ScanRule['mode'];
   technologies: string[];
   cwe: number[];
@@ -104,6 +118,7 @@ export interface Catalogue {
 
 function technologiesOf(rule: ScanRule, kind: CatalogueRule['kind']): string[] {
   if (kind === 'sql') return ['SQL'];
+  if (kind === 'infra') return ['Configuration and infrastructure'];
   return [...new Set(rule.languages.map((language) => TECHNOLOGY[language]))];
 }
 
@@ -116,6 +131,7 @@ export function buildCatalogue(): Catalogue {
     ...ALL_RULES.map((rule) => ({ rule, kind: 'code' as const })),
     ...TEMPLATE_RULES.map((rule) => ({ rule, kind: 'template' as const })),
     { rule: SQL_RULE, kind: 'sql' as const },
+    ...INFRA_RULES.map((rule) => ({ rule, kind: 'infra' as const })),
   ].map(({ rule, kind }) => ({
     id: rule.id,
     title: rule.title,
@@ -148,12 +164,19 @@ export function buildCatalogue(): Catalogue {
     // The secrets and dependency scanners read every project, whatever its language.
     if (scanners.length) for (const technology of CODE_TECHNOLOGIES) if (!byTechnology.has(technology)) byTechnology.set(technology, new Set());
 
-    const ruleCwes = coveredCwes.filter((cwe) => !SCANNER_CWES.has(cwe));
+    // Elsewhere CWEs are covered by runtime/design review, not by adding a code rule per language.
+    const elsewhereCwes = new Set(target.elsewhere?.cwes ?? []);
+    const ruleCwes = coveredCwes.filter((cwe) => !SCANNER_CWES.has(cwe) && !elsewhereCwes.has(cwe));
     const planned = CODE_TECHNOLOGIES.flatMap((technology) => {
       const has = byTechnology.get(technology) ?? new Set<number>();
-      const missing = ruleCwes.filter(
-        (cwe) => !has.has(cwe) && !(SCRIPT_ONLY_CWES.has(cwe) && technology !== 'JavaScript / TypeScript') && !NOT_IN_LANGUAGE[cwe]?.includes(technology)
-      );
+      const missing = ruleCwes.filter((cwe) => {
+        if (has.has(cwe)) return false;
+        if (SCRIPT_ONLY_CWES.has(cwe) && technology !== 'JavaScript / TypeScript') return false;
+        if (INFRA_ONLY_CWES.has(cwe)) return false;
+        if (AI_STACK_CWES.has(cwe) && !AI_TECHNOLOGIES.has(technology)) return false;
+        if (NOT_IN_LANGUAGE[cwe]?.includes(technology)) return false;
+        return true;
+      });
       const wave = (TECHNOLOGY_WAVE[technology] ?? GAPS_WAVE) > CURRENT_WAVE ? TECHNOLOGY_WAVE[technology] : GAPS_WAVE;
       return missing.length ? [{ technology, wave, cwes: missing }] : [];
     });

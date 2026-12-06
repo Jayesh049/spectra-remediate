@@ -210,12 +210,12 @@ export function isVendored(relPath: string): boolean {
 
 /** What a file is, from its path alone. */
 export function classifyPath(relPath: string): { kind: FileKind; language: string | null; analysed: boolean } {
+  // Templates first: `.blade.php` would otherwise classify as PHP source.
+  const template = templateOf(relPath);
+  if (template) return { kind: 'code', language: template.name, analysed: true };
   // Analysed means the rules engine has rules for the language, not merely that it can read it.
   const readable = languageOfPath(relPath);
   if (readable && rulesFor(readable).length) return { kind: 'code', language: LANGUAGE_NAMES[readable], analysed: true };
-  // EJS, Pug, Handlebars, Razor: read for the places they write a value out unescaped.
-  const template = templateOf(relPath);
-  if (template) return { kind: 'code', language: template.name, analysed: true };
   // SQL scripts: read for stored procedures that run SQL built from their parameters.
   const sqlScript = sqlScriptOf(relPath);
   if (sqlScript) return { kind: 'code', language: sqlScript.name, analysed: true };

@@ -110,8 +110,14 @@ function dependencyInfo(f: NormalisedFinding): DependencyInfo | null {
 function cacheKey(files: readonly ReachFile[], queries: readonly ReachQuery[]): string {
   const h = crypto.createHash('sha256');
   h.update(REACH_ENGINE_VERSION).update('\0');
-  for (const f of files) h.update(f.path).update('\0').update(f.content).update('\0');
-  h.update(JSON.stringify(queries));
+  // Paths sorted so the same tree always hashes the same regardless of Map/Object insert order.
+  for (const f of [...files].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))) {
+    h.update(f.path).update('\0').update(f.content).update('\0');
+  }
+  const ordered = [...queries]
+    .map((q) => ({ id: q.id, symbols: [...q.symbols].sort() }))
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  h.update(JSON.stringify(ordered));
   return h.digest('hex');
 }
 

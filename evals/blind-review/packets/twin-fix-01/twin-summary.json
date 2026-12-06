@@ -1,0 +1,15 @@
+{
+  "fixId": "twin-fix-01",
+  "slot": 1,
+  "title": "Parameterize SQL lookup",
+  "cwe": "CWE-89",
+  "language": "js",
+  "twin": {
+    "beforeFindings": 1,
+    "afterFindings": 0,
+    "note": "Synthetic twin counts for blind review packet"
+  },
+  "filesChanged": [
+    "src/handler.js"
+  ]
+}

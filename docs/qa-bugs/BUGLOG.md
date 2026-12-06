@@ -1,6 +1,6 @@
 # QA Bug Log — SPECTRA Remediate
 
-Run: 2026-09-09T09:08:04.177Z
+Run: 2026-12-06T00:29:52.679Z
 
 ## Screenshots
 - ![01-login-before-copyright-check.png](./01-login-before-copyright-check.png)
@@ -40,7 +40,7 @@ Run: 2026-09-09T09:08:04.177Z
 - BUG-004 PASS: shell copyright present
 - SCREENSHOT 04-footer-copyright-ok.png
 - SCREENSHOT 05-surface-map.png
-- BUG-005 PASS: tenant node shows: TENANT | Demo Corp | 22
+- BUG-005 PASS: tenant node shows: TENANT | Demo Corp | 30
 - SCREENSHOT 06-findings.png
 - SCREENSHOT 07-finding-detail-graph.png
 - BUG-006 PASS: remediation graph present (fixed navigation to Diff Experience)
@@ -56,3 +56,29 @@ Run: 2026-09-09T09:08:04.177Z
 - None open in this pass
 
 © 2026 AI Security / SPECTRA Remediate. All rights reserved.
+
+## Round 2
+Run: 2026-12-06T00:33:23.285Z
+- SCREENSHOT 12-round2-start.png
+- BUG-008 PASS: $where→find(q) and sanitizeMongoQuery applied
+- SCREENSHOT 13-upload-empty-before.png
+- SCREENSHOT 13-upload-empty-after.png
+- BUG-009 PASS: upload empty shows error
+- SCREENSHOT 14-verify-empty-before.png
+- SCREENSHOT 14-verify-empty-after.png
+- BUG-010 PASS: verify button disabled without URL
+- SCREENSHOT 14-bug010-fixed-disabled.png
+- SCREENSHOT 15-surface-round2.png
+- BUG-011 PASS: surface shows 1 remediation graph(s)
+- SCREENSHOT 15-bug011-graphs-ok.png
+- BUG-012 PASS: copyright footer persists
+- SCREENSHOT 16-api-auth-check-context.png
+- BUG-013 PASS: invalid JWT returns 401
+
+### Open after round 2
+- None
+
+### Fixes applied this round
+- **BUG-006**: Finding row/title links + wait for Diff Experience navigation
+- **BUG-008**: $where remediation now uses `find(q)` and always wraps `find(req.query)` with sanitizeMongoQuery
+- Copyright footer + LICENSE configured

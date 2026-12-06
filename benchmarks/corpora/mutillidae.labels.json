@@ -290,6 +290,24 @@
       "why": "require_once($lPage) with the page from $_REQUEST at the insecure levels"
     },
     {
+      "id": "e30",
+      "file": "src/dns-lookup.php",
+      "start": 173,
+      "end": 173,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "FormatError echoes the target host in the catch path (same shape as e9/e14)"
+    },
+    {
+      "id": "e31",
+      "file": "src/test-connectivity.php",
+      "start": 99,
+      "end": 99,
+      "cwe": 79,
+      "mustDetect": true,
+      "why": "FormatError echoes the server URL in the catch path (same shape as e9/e14)"
+    },
+    {
       "id": "w1-1",
       "file": "src/javascript/html5-secrets.js",
       "start": 2,

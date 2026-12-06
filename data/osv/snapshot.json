@@ -4,48 +4,81 @@
   "advisories": [
     {
       "id": "GHSA-35jh-r3h4-6jhm",
-      "aliases": ["CVE-2021-23337"],
+      "aliases": [
+        "CVE-2021-23337"
+      ],
       "ecosystem": "npm",
       "package": "lodash",
       "summary": "lodash allows command injection through its template function.",
       "cvss": 7.2,
-      "ranges": [{ "introduced": "0", "fixed": "4.17.21" }],
+      "ranges": [
+        {
+          "introduced": "0",
+          "fixed": "4.17.21"
+        }
+      ],
       "fixedVersion": "4.17.21",
-      "references": ["https://github.com/advisories/GHSA-35jh-r3h4-6jhm"],
+      "references": [
+        "https://github.com/advisories/GHSA-35jh-r3h4-6jhm"
+      ],
       "published": "2021-02-15T00:00:00Z"
     },
     {
       "id": "GHSA-93q8-gq69-wqmw",
-      "aliases": ["CVE-2021-3749"],
+      "aliases": [
+        "CVE-2021-3749"
+      ],
       "ecosystem": "npm",
       "package": "axios",
       "summary": "axios is vulnerable to inefficient regular expression complexity, which can hang the process.",
       "cvss": 7.5,
-      "ranges": [{ "introduced": "0", "fixed": "0.21.4" }],
+      "ranges": [
+        {
+          "introduced": "0",
+          "fixed": "0.21.4"
+        }
+      ],
       "fixedVersion": "0.21.4",
-      "references": ["https://github.com/advisories/GHSA-93q8-gq69-wqmw"],
+      "references": [
+        "https://github.com/advisories/GHSA-93q8-gq69-wqmw"
+      ],
       "published": "2021-08-31T00:00:00Z"
     },
     {
       "id": "GHSA-c2qf-rxjj-qqgw",
-      "aliases": ["CVE-2021-23364"],
+      "aliases": [
+        "CVE-2021-23364"
+      ],
       "ecosystem": "npm",
       "package": "browserslist",
       "summary": "browserslist is vulnerable to a regular expression denial of service.",
       "cvss": 5.3,
-      "ranges": [{ "introduced": "4.0.0", "fixed": "4.16.5" }],
+      "ranges": [
+        {
+          "introduced": "4.0.0",
+          "fixed": "4.16.5"
+        }
+      ],
       "fixedVersion": "4.16.5"
     },
     {
       "id": "GHSA-9c47-m6qq-7p4h",
-      "aliases": ["CVE-2022-46175"],
+      "aliases": [
+        "CVE-2022-46175"
+      ],
       "ecosystem": "npm",
       "package": "json5",
       "summary": "json5 parse can be made to pollute the prototype of an object.",
       "cvss": 7.1,
       "ranges": [
-        { "introduced": "0", "fixed": "1.0.2" },
-        { "introduced": "2.0.0", "fixed": "2.2.2" }
+        {
+          "introduced": "0",
+          "fixed": "1.0.2"
+        },
+        {
+          "introduced": "2.0.0",
+          "fixed": "2.2.2"
+        }
       ],
       "fixedVersion": "2.2.2"
     },
@@ -56,61 +89,105 @@
       "package": "event-stream-utils",
       "summary": "This release contains code that reads environment variables and posts them to a remote host.",
       "cvss": 10,
-      "versions": ["3.3.6"],
-      "ranges": [{ "introduced": "3.3.6", "lastAffected": "3.3.6" }],
+      "versions": [
+        "3.3.6"
+      ],
+      "ranges": [
+        {
+          "introduced": "3.3.6",
+          "lastAffected": "3.3.6"
+        }
+      ],
       "published": "2026-03-02T00:00:00Z"
     },
     {
       "id": "GHSA-hrpp-h998-j3pp",
-      "aliases": ["CVE-2022-24999"],
+      "aliases": [
+        "CVE-2022-24999"
+      ],
       "ecosystem": "npm",
       "package": "qs",
       "summary": "qs is vulnerable to prototype pollution when parsing a crafted query string.",
       "cvss": 7.5,
-      "ranges": [{ "introduced": "0", "fixed": "6.10.3" }],
+      "ranges": [
+        {
+          "introduced": "0",
+          "fixed": "6.10.3"
+        }
+      ],
       "fixedVersion": "6.10.3"
     },
     {
       "id": "GHSA-h5c8-rqwp-cp95",
-      "aliases": ["CVE-2023-30861"],
+      "aliases": [
+        "CVE-2023-30861"
+      ],
       "ecosystem": "PyPI",
       "package": "flask",
       "summary": "Flask may send a session cookie to the wrong client when a caching proxy sits in front of it.",
       "cvss": 7.5,
       "ranges": [
-        { "introduced": "0", "fixed": "2.2.5" },
-        { "introduced": "2.3.0", "fixed": "2.3.2" }
+        {
+          "introduced": "0",
+          "fixed": "2.2.5"
+        },
+        {
+          "introduced": "2.3.0",
+          "fixed": "2.3.2"
+        }
       ],
       "fixedVersion": "2.3.2"
     },
     {
       "id": "GHSA-8495-4g3g-x7pr",
-      "aliases": ["CVE-2023-32681"],
+      "aliases": [
+        "CVE-2023-32681"
+      ],
       "ecosystem": "PyPI",
       "package": "requests",
       "summary": "requests leaks the Proxy-Authorization header to the destination server on redirect.",
       "cvss": 6.1,
-      "ranges": [{ "introduced": "2.3.0", "fixed": "2.31.0" }],
+      "ranges": [
+        {
+          "introduced": "2.3.0",
+          "fixed": "2.31.0"
+        }
+      ],
       "fixedVersion": "2.31.0"
     },
     {
-      "id": "GHSA-rhm9-p9w5-fwm7",
-      "aliases": ["CVE-2020-1747"],
+      "id": "GHSA-8q59-q68h-6hv4",
+      "aliases": [
+        "CVE-2020-14343",
+        "PYSEC-2021-142"
+      ],
       "ecosystem": "PyPI",
       "package": "pyyaml",
-      "summary": "PyYAML full_load and FullLoader can execute arbitrary code from crafted input.",
+      "summary": "Improper Input Validation in PyYAML",
       "cvss": 9.8,
-      "ranges": [{ "introduced": "0", "fixed": "5.3.1" }],
-      "fixedVersion": "5.3.1"
+      "ranges": [
+        {
+          "introduced": "0",
+          "fixed": "5.4"
+        }
+      ],
+      "fixedVersion": "5.4"
     },
     {
       "id": "GHSA-w596-4wvx-j9j6",
-      "aliases": ["CVE-2022-42969"],
+      "aliases": [
+        "CVE-2022-42969"
+      ],
       "ecosystem": "PyPI",
       "package": "py",
       "summary": "The py library is vulnerable to a regular expression denial of service in its subversion support.",
       "cvss": 7.5,
-      "ranges": [{ "introduced": "0", "fixed": "1.11.0" }],
+      "ranges": [
+        {
+          "introduced": "0",
+          "fixed": "1.11.0"
+        }
+      ],
       "fixedVersion": "1.11.0"
     }
   ]

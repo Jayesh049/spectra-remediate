@@ -13,7 +13,7 @@ public class FixtureTests
     {
         var (doc, _) = Result.Value;
         Assert.Equal("full", doc.Diagnostics.SemanticResolution);
-        Assert.Equal(6, doc.Files);
+        Assert.Equal(7, doc.Files);
         Assert.Contains(doc.Diagnostics.Notes, n => n.StartsWith("Microsoft.AspNetCore.App:", StringComparison.Ordinal) && !n.Contains("not found", StringComparison.Ordinal));
     }
 

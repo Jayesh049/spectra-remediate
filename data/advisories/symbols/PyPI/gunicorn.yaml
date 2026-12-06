@@ -1,0 +1,12 @@
+# Vulnerable functions in gunicorn (Phase 2, WP-2.1). See curated.ts for the format.
+- cve: CVE-2024-1135
+  package: gunicorn
+  import_names: [gunicorn]
+  affected: "< 22.0.0"
+  symbols: [gunicorn.http.message.Message]
+  note: >-
+    HTTP request smuggling / header parsing issues in older gunicorn. Message parsing is the
+    vulnerable surface when gunicorn fronts the app.
+  confidence: medium
+  evidence: https://nvd.nist.gov/vuln/detail/CVE-2024-1135
+  reviewed_by: spectra-slice-c

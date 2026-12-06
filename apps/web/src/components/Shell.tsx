@@ -12,8 +12,13 @@ import { usePathname, useRouter } from 'next/navigation';
 import { api, getToken, setToken } from '@/lib/api';
 import { forgetAllSecrets } from '@/lib/apiClientApi';
 import { forgetAllPlaces } from '@/lib/resume';
+import { usePhasesMap } from '@/hooks/usePhaseStatus';
+import { defaultPhaseStatus, phaseStatusLabel } from '@/lib/phases';
 
-const NAV: Array<{ group: string; links: Array<{ href: string; label: string }> }> = [
+const NAV: Array<{
+  group: string;
+  links: Array<{ href: string; label: string; phaseId?: number }>;
+}> = [
   {
     group: 'Overview',
     links: [
@@ -26,15 +31,27 @@ const NAV: Array<{ group: string; links: Array<{ href: string; label: string }> 
   {
     group: 'Detect',
     links: [
-      { href: '/security', label: 'Security' },
-      { href: '/findings', label: 'Findings' },
+      { href: '/security', label: 'Security', phaseId: 2 },
+      { href: '/findings', label: 'Findings', phaseId: 2 },
+      { href: '/edgemap', label: 'EDGEMAP', phaseId: 3 },
+      { href: '/alerts', label: 'Runtime alerts', phaseId: 3 },
+    ],
+  },
+  {
+    group: 'Correlate',
+    links: [
+      { href: '/incidents', label: 'Incidents', phaseId: 4 },
+      { href: '/entities', label: 'Entities', phaseId: 4 },
     ],
   },
   {
     group: 'Fix',
     links: [
-      { href: '/remediate', label: 'Remediate' },
-      { href: '/downloads', label: 'Downloads' },
+      { href: '/remediate', label: 'Remediate', phaseId: 2 },
+      { href: '/agent', label: 'Agent', phaseId: 5 },
+      { href: '/approvals', label: 'Approvals', phaseId: 5 },
+      { href: '/response', label: 'Response', phaseId: 6 },
+      { href: '/downloads', label: 'Downloads', phaseId: 2 },
     ],
   },
   {
@@ -47,8 +64,11 @@ const NAV: Array<{ group: string; links: Array<{ href: string; label: string }> 
   {
     group: 'Govern',
     links: [
-      { href: '/audit', label: 'Audit' },
-      { href: '/shield', label: 'Shield' },
+      { href: '/audit', label: 'Audit', phaseId: 0 },
+      { href: '/shield', label: 'Shield', phaseId: 3 },
+      { href: '/enterprise', label: 'Enterprise', phaseId: 7 },
+      { href: '/exit', label: 'Exit', phaseId: 8 },
+      { href: '/settings', label: 'Settings', phaseId: 2 },
     ],
   },
 ];
@@ -58,6 +78,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const year = new Date().getFullYear();
   const [tenant, setTenant] = useState('');
+  const phases = usePhasesMap();
 
   // The workspace name, for the rail. A failure here is not worth an error on every page.
   useEffect(() => {
@@ -88,9 +109,28 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <div className="nav-group">{section.group}</div>
               {section.links.map((link) => {
                 const active = link.href === '/' ? pathname === '/' : pathname.startsWith(link.href);
+                const status =
+                  link.phaseId === undefined
+                    ? null
+                    : phases.get(link.phaseId) ?? defaultPhaseStatus(link.phaseId);
                 return (
-                  <Link key={link.href} href={link.href} className={active ? 'nav-active' : ''} aria-current={active ? 'page' : undefined}>
-                    {link.label}
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className={active ? 'nav-active' : ''}
+                    aria-current={active ? 'page' : undefined}
+                  >
+                    <span>{link.label}</span>
+                    {status ? (
+                      <span
+                        className={`nav-count nav-phase nav-phase-${status}`}
+                        data-testid="nav-phase-chip"
+                        data-status={status}
+                        title={phaseStatusLabel(status)}
+                      >
+                        {phaseStatusLabel(status)}
+                      </span>
+                    ) : null}
                   </Link>
                 );
               })}

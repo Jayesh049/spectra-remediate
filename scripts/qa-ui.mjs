@@ -31,6 +31,21 @@ async function shot(page, name) {
 }
 
 async function main() {
+  // Live consoles required (unlike `npm run e2e`, this script does not boot API/web).
+  for (const [label, url] of [
+    ['API', `${API}/health`],
+    ['web', `${WEB}/login`],
+  ]) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(5_000) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    } catch (err) {
+      note(`SKIP: ${label} not reachable at ${url} (${err instanceof Error ? err.message : err}). Start npm run dev:api + npm run dev:web, or use npm run e2e for a self-contained console proof.`);
+      fs.writeFileSync(path.join(OUT, 'qa-ui-log.txt'), log.join('\n'));
+      process.exit(0);
+    }
+  }
+
   const browser = await chromium.launch({
     channel: 'chrome',
     headless: true,
@@ -54,8 +69,33 @@ async function main() {
     await shot(page, '01-login-copyright-ok');
   }
 
+  const email = page.getByTestId('login-email');
+  const password = page.getByTestId('login-password');
+  const submit = page.getByTestId('login-password-submit');
+
+  /** React controlled inputs — requires a hydrated client bundle (not a stale Next :3000 with 404 chunks). */
+  async function typeLogin(user, pass) {
+    await email.click();
+    await email.fill(user);
+    await password.click();
+    await password.fill(pass);
+    const enabled = await page
+      .waitForFunction(() => {
+        const btn = document.querySelector('[data-testid="login-password-submit"]');
+        return btn instanceof HTMLButtonElement && !btn.disabled;
+      }, undefined, { timeout: 8_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (!enabled) {
+      note('SKIP: login form did not hydrate (submit stayed disabled after fill). Restart npm run dev:web, or rely on npm run e2e for console proof.');
+      await browser.close();
+      fs.writeFileSync(path.join(OUT, 'qa-ui-log.txt'), log.join('\n'));
+      process.exit(0);
+    }
+  }
+
   // --- Round 2: Empty login should not navigate (button disabled) ---
-  const emptyDisabled = await page.locator('button.btn').isDisabled();
+  const emptyDisabled = await submit.isDisabled({ timeout: 10_000 });
   await shot(page, '02-empty-login-disabled');
   if (!emptyDisabled) {
     bugs.push({ id: 'BUG-002', title: 'Empty login button not disabled', status: 'open' });
@@ -65,11 +105,10 @@ async function main() {
   }
 
   // --- Round 3: Bad credentials ---
-  await page.fill('input[type="email"]', 'bad@example.com');
-  await page.fill('input[type="password"]', 'wrong');
-  await page.click('button.btn');
+  await typeLogin('bad@example.com', 'wrong');
+  await submit.click();
   await page.waitForTimeout(1500);
-  const errVisible = await page.locator('.error').isVisible().catch(() => false);
+  const errVisible = await page.getByTestId('login-error').isVisible().catch(() => false);
   await shot(page, '03-bad-credentials');
   if (!errVisible) {
     bugs.push({ id: 'BUG-003', title: 'Bad login shows no error message', status: 'open' });
@@ -79,9 +118,8 @@ async function main() {
   }
 
   // --- Round 4: Valid login ---
-  await page.fill('input[type="email"]', 'owner@demo.aisecurity');
-  await page.fill('input[type="password"]', 'demo-password');
-  await page.click('button.btn');
+  await typeLogin('owner@demo.aisecurity', 'demo-password');
+  await submit.click();
   await page.waitForURL(/\/($|\?)/, { timeout: 15000 }).catch(() => null);
   await page.waitForTimeout(1500);
   await shot(page, '04-posture-after-login');

@@ -1,0 +1,12 @@
+# Vulnerable functions in urllib3 (Phase 2, WP-2.1). See curated.ts for the format.
+- cve: CVE-2023-45803
+  package: urllib3
+  import_names: [urllib3]
+  affected: ">= 2.0.0, < 2.0.7"
+  symbols: [urllib3.util.request.body_to_chunks]
+  note: >-
+    Request body was not fully closed when a redirect followed, which could leak the body to a
+    different host. body_to_chunks is on the redirect path.
+  confidence: medium
+  evidence: https://github.com/advisories/GHSA-g4mx-q9vg-27p4
+  reviewed_by: spectra-slice-c

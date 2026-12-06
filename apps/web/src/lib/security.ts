@@ -5,7 +5,13 @@
 
 import type { CompatibilityRisk, Confidence, ImpactAssessment, LifecycleState, Origin, Remediation, RemediationClass, RootCause, WhereFacts } from './intelligence';
 
-export type Status = 'open' | 'confirmed' | 'false_positive' | 'accepted_risk' | 'fixed';
+export type Status =
+  | 'open'
+  | 'confirmed'
+  | 'false_positive'
+  | 'accepted_risk'
+  | 'fixed'
+  | 'fixed_pending_verification';
 
 export interface TraceStep {
   path: string;
@@ -197,6 +203,7 @@ export const STATUS_LABEL: Record<Status, string> = {
   false_positive: 'Not a problem',
   accepted_risk: 'Accepted',
   fixed: 'Fixed',
+  fixed_pending_verification: 'Fixed — pending verification',
 };
 
 export const SKIP_LABEL: Record<SkipReason, string> = {

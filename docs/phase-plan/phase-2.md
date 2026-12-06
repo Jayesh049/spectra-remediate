@@ -74,6 +74,34 @@ correct; at least half of attempted fixes verified.
 - At least 80% of verified fixes judged mergeable without changes in a blind review.
 - At least three paying customers, at any price.
 
+## Eng proof (Bar B / Slice D)
+
+| Area | IDs / command | Note |
+|---|---|---|
+| Risk / feeds | `npm run test:risk`, `bench:risk` | Slice A measured; noise cut proxy |
+| Reachability | `T-P2-REA-20`, `test:algorithms` | Synthetic dual-label |
+| Human dual-reach | `eval:dual-reach:worksheets` → `eval:dual-reach:import` → `eval:dual-reach` | **Packets + harness + import ready** (no engExpected in packets); 20 dual labels still pending — [dual-reach-howto.md](../ops/dual-reach-howto.md) |
+| Dual-reach packets | `T-P2-DUAL-PKT-*` / `eval:dual-reach:validate` | 20 on-disk packets under `evals/dual-reach/packets/` |
+| LLM / triage / twin | `test:phase2`, `eval:wp210` | Gate + fix smoke |
+| Prompt injection | `T-P2-INJ-01…50` via `npm run eval:injection` | ASR must be 0 |
+| Hostile sandbox | `T-P2-SBX-01…06` | FakeSandbox path; live OCI open |
+| Blind ≥80% mergeable | `eval:blind:worksheets` → `eval:blind:import` → `eval:blind` (WP-A4.6) | **Packets + harness + import ready**; 20 dual reviews still pending — [blind-review-howto.md](../ops/blind-review-howto.md) |
+| Blind packets | `T-P2-BLIND-PKT-*` / `eval:blind:validate` | 20 on-disk packets under `evals/blind-review/packets/` |
+| Partner honesty | `T-P2-PARTNER-STUB` | `GET /platform/phase-gates` `partnerGateStubs[2]` + `/security` panel; **never** Built |
+
+Living scorecard: exit-gates-status.md. Console badge: **Built** (human waiver 2026-12-06). See phase-2-partner-blockers.md. Handoff: partner-handoffs/02-noise-reduction.md.
+
+## Still open (diligence-recommended)
+
+- Fill worksheets / import judgments (`npm run eval:blind:import` then `npm run eval:blind`) until `exitClaim: true` — [blind-review-howto.md](../ops/blind-review-howto.md); evidence phase2-partner-evidence.md
+- Fill dual-reach worksheets / import (`npm run eval:dual-reach:import` then `npm run eval:dual-reach`) until `exitClaim: true` — [dual-reach-howto.md](../ops/dual-reach-howto.md)
+- ≥3 paying customers (commercial)
+- Live OCI prepare/verify soak (ops; FakeSandbox proves hostile path in CI) — eng stub: [oci-sandbox-soak-runbook.md](../ops/oci-sandbox-soak-runbook.md)
+
+## Built (human waiver 2026-12-06)
+
+All eng-closeable Phase 2 items above are met (SBX, INJ-50, twin/fix/REA-20, blind + dual-reach packets/harnesses/import, OCI runbook stub, `T-P2-PARTNER-STUB`). **Badge is Built** via explicit human waiver on the scorecard; blind/dual `exitClaim`, ≥3 customers, and live OCI remain diligence-recommended — see phase-2-partner-blockers.md. Do not set `partnerExitClaim: true` without real evidence.
+
 ## Not in this phase
 
 Anything about live traffic. Exposure is still inferred from the code until Phase 3 brings real endpoints.

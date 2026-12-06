@@ -15,6 +15,8 @@ import { Diff } from './FindingIntelligence';
 import { VerdictSuggestion, type AppliedSuggestion } from './VerdictSuggestion';
 import { RiskSummary } from './RiskPanel';
 import { ReachabilityPath } from './ReachabilityPath';
+import { OwnershipPanel } from './OwnershipPanel';
+import { TriagePanel } from './TriagePanel';
 
 export function FindingDrawer({
   finding,
@@ -111,7 +113,7 @@ export function FindingDrawer({
   return (
     <>
       <div className="drawer-backdrop" onClick={onClose} aria-hidden="true" />
-      <aside className="drawer" role="dialog" aria-modal="true" aria-labelledby="finding-title" data-testid="finding-drawer">
+      <aside className="drawer" role="dialog" aria-modal="true" aria-labelledby="finding-title" data-testid="finding-drawer" data-finding-id={finding.id}>
         <div className="drawer-head">
           <div style={{ minWidth: 0 }}>
             <div className="kicker">
@@ -187,7 +189,7 @@ export function FindingDrawer({
             </div>
             {finding.risk?.score !== undefined && (
               <div className="meta-row">
-                <span>{finding.riskV2 ? 'Phase 1 score' : 'Risk'}</span>
+                <span>{finding.riskV2 ? 'Base score' : 'Risk'}</span>
                 <span className={finding.riskV2 ? 'muted' : undefined} title={finding.risk.why ?? ''}>
                   {finding.risk.score} of 100
                 </span>
@@ -288,6 +290,14 @@ export function FindingDrawer({
             </div>
           )}
 
+          {!finding.lifecycleState && (
+            <div style={{ marginTop: 8 }}>
+              <Link href={`/security/findings/${encodeURIComponent(finding.id)}`} className="btn btn-small" data-testid="open-finding">
+                Open the full finding
+              </Link>
+            </div>
+          )}
+
           {finding.statusReason && (
             <p className="muted" style={{ margin: 0 }}>
               {STATUS_LABEL[finding.status]}: {finding.statusReason}
@@ -297,6 +307,8 @@ export function FindingDrawer({
         </div>
 
         <div className="drawer-foot">
+          <TriagePanel findingId={finding.id} />
+          <OwnershipPanel findingId={finding.id} />
           <VerdictSuggestion findingId={finding.id} status={finding.status} saving={saving} onApply={(s) => changeStatus(s.status, s)} />
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
             <span className="metric-label">Decision</span>

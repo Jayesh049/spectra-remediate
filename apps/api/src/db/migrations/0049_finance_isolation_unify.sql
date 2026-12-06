@@ -1,0 +1,21 @@
+-- B12: unify dual-0038 grant story (additive). Both 0038 vocabularies stay; grants are canonical here.
+
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'aise_finance') THEN
+    CREATE ROLE aise_finance LOGIN NOINHERIT;
+  ELSE
+    ALTER ROLE aise_finance WITH LOGIN;
+  END IF;
+END $$;
+
+REVOKE ALL ON SCHEMA metrics FROM PUBLIC, aise_app;
+REVOKE ALL ON SCHEMA legal FROM PUBLIC, aise_app;
+REVOKE ALL ON ALL TABLES IN SCHEMA metrics FROM PUBLIC, aise_app;
+REVOKE ALL ON ALL TABLES IN SCHEMA legal FROM PUBLIC, aise_app;
+
+GRANT USAGE ON SCHEMA metrics, legal TO aise_finance;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA metrics TO aise_finance;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA legal TO aise_finance;
+ALTER DEFAULT PRIVILEGES IN SCHEMA metrics GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO aise_finance;
+ALTER DEFAULT PRIVILEGES IN SCHEMA legal GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO aise_finance;

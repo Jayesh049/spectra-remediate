@@ -32,8 +32,22 @@ import { captureVerdict, REASON_CLASSES } from '../services/algorithms/verdicts/
 import { getRiskDetail } from '../services/risk/service';
 import { reachEnabled } from '../services/reach/assess';
 import { findingReachability, projectSource } from '../services/reach/read';
+import { latestTriage, recordTriageFeedback, runAdviceTriage } from '../services/triage/service';
+import {
+  enqueueFixAttempt,
+  FixAttemptError,
+  listFixAttempts,
+} from '../services/fixes/fixAttempts';
+import { EntitlementError, requireEntitlement } from '../services/billing/entitlements';
 
-const STATUSES: FindingStatus[] = ['open', 'confirmed', 'false_positive', 'accepted_risk', 'fixed'];
+const STATUSES: FindingStatus[] = [
+  'open',
+  'confirmed',
+  'false_positive',
+  'accepted_risk',
+  'fixed',
+  'fixed_pending_verification',
+];
 
 export async function registerSecurityRoutes(app: FastifyInstance) {
   const auth = { preHandler: [app.authenticate] };
@@ -150,7 +164,76 @@ export async function registerSecurityRoutes(app: FastifyInstance) {
     return { ...detail, v1: finding.risk };
   });
 
-  /** Whether the vulnerable functions of a dependency finding can be reached, and the call path when they can (Phase 2, WP-2.3). */
+  /** Advice-only triage suggestion (WP-2.5). Never changes finding status. */
+  app.get('/security/findings/:id/triage', auth, async (req, reply) => {
+    const finding = await getFinding(req.user.tenantId, (req.params as { id: string }).id);
+    if (!finding) return reply.code(404).send({ error: 'Not found' });
+    const suggestion = await latestTriage(finding.id);
+    return { suggestion };
+  });
+
+  app.post('/security/findings/:id/triage', auth, async (req, reply) => {
+    const finding = await getFinding(req.user.tenantId, (req.params as { id: string }).id);
+    if (!finding) return reply.code(404).send({ error: 'Not found' });
+    // WP-2.5: gated advice-only path; never changes finding status.
+    const suggestion = await runAdviceTriage({
+      tenantId: req.user.tenantId,
+      projectId: finding.projectId,
+      userId: req.user.id,
+      finding,
+    });
+    return reply.code(201).send({ suggestion });
+  });
+
+  app.post('/security/findings/:id/triage/feedback', auth, async (req, reply) => {
+    const finding = await getFinding(req.user.tenantId, (req.params as { id: string }).id);
+    if (!finding) return reply.code(404).send({ error: 'Not found' });
+    const body = (req.body ?? {}) as { suggestionId?: string; feedback?: string };
+    if (!body.suggestionId || (body.feedback !== 'agree' && body.feedback !== 'disagree')) {
+      return reply.code(400).send({ error: 'suggestionId and feedback (agree|disagree) are required' });
+    }
+    const latest = await latestTriage(finding.id);
+    if (!latest || latest.id !== body.suggestionId) return reply.code(404).send({ error: 'Not found' });
+    const suggestion = await recordTriageFeedback(body.suggestionId, body.feedback);
+    return { suggestion };
+  });
+
+  /** Enqueue a worker-owned fix_attempt (WP-2.6/2.7). Does not open a PR. */
+  app.post('/security/findings/:id/fix-attempts', auth, async (req, reply) => {
+    const finding = await getFinding(req.user.tenantId, (req.params as { id: string }).id);
+    if (!finding) return reply.code(404).send({ error: 'Not found' });
+    const body = (req.body ?? {}) as { idempotencyKey?: string };
+    try {
+      await requireEntitlement(req.user.tenantId, 'fix_pr');
+      const result = await enqueueFixAttempt({
+        tenantId: req.user.tenantId,
+        projectId: finding.projectId,
+        findingId: finding.id,
+        idempotencyKey: body.idempotencyKey,
+      });
+      return reply.code(result.replayed ? 200 : 201).send({
+        attempt: result.attempt,
+        jobId: result.jobId || null,
+        replayed: result.replayed,
+      });
+    } catch (error) {
+      if (error instanceof EntitlementError) {
+        return reply.code(error.status).send({ error: error.message, code: error.code, plan: error.plan, feature: error.feature });
+      }
+      if (error instanceof FixAttemptError) {
+        return reply.code(error.status).send({ error: error.message, code: error.code });
+      }
+      throw error;
+    }
+  });
+
+  app.get('/security/findings/:id/fix-attempts', auth, async (req, reply) => {
+    const finding = await getFinding(req.user.tenantId, (req.params as { id: string }).id);
+    if (!finding) return reply.code(404).send({ error: 'Not found' });
+    const attempts = await listFixAttempts(req.user.tenantId, finding.id);
+    return { attempts };
+  });
+
   app.get('/security/findings/:id/reachability', auth, async (req, reply) => {
     const { id } = req.params as { id: string };
     const finding = await getFinding(req.user.tenantId, id);
@@ -281,9 +364,20 @@ async function sendScanSbom(reply: FastifyReply, tenantId: string, scan: ScanRec
   ]);
 
   const severities = new Set(['critical', 'high', 'medium', 'low', 'info']);
+  const sbomStatuses = new Set<NonNullable<SbomVulnerabilityInput['status']>>([
+    'open',
+    'confirmed',
+    'false_positive',
+    'accepted_risk',
+    'fixed',
+  ]);
   const vulnerabilities: SbomVulnerabilityInput[] = depFindings.map((f) => {
     const extra = f.extra ?? {};
     const sev = severities.has(f.severity) ? (f.severity as SbomVulnerabilityInput['severity']) : 'unknown';
+    // CycloneDX analysis omits verification-pending; treat as still open.
+    const status = sbomStatuses.has(f.status as NonNullable<SbomVulnerabilityInput['status']>)
+      ? (f.status as NonNullable<SbomVulnerabilityInput['status']>)
+      : 'open';
     return {
       id: typeof extra.advisoryId === 'string' && extra.advisoryId ? extra.advisoryId : f.ruleId,
       aliases: Array.isArray(extra.aliases) ? extra.aliases.filter((x): x is string => typeof x === 'string') : [],
@@ -296,7 +390,7 @@ async function sendScanSbom(reply: FastifyReply, tenantId: string, scan: ScanRec
       packageVersion: typeof extra.version === 'string' ? extra.version : undefined,
       ecosystem: typeof extra.ecosystem === 'string' ? extra.ecosystem : undefined,
       manifest: f.occurrence?.path,
-      status: f.status,
+      status,
     };
   });
 

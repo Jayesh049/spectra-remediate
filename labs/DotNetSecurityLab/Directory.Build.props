@@ -1,0 +1,7 @@
+<Project>
+  <!-- Lab twins keep TreatWarningsAsErrors for C#; NuGet audit advisories on transitive
+       System.Security.Cryptography.Pkcs must not fail intentional Vulnerable/Secure builds. -->
+  <PropertyGroup>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+  </PropertyGroup>
+</Project>

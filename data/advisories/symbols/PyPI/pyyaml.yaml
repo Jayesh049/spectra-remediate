@@ -9,3 +9,4 @@
     affected versions when no Loader is given.
   confidence: high
   evidence: https://nvd.nist.gov/vuln/detail/CVE-2020-14343
+  reviewed_by: spectra-slice-c

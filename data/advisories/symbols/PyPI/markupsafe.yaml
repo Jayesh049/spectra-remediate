@@ -1,0 +1,12 @@
+# Vulnerable functions in markupsafe (Phase 2, WP-2.1). See curated.ts for the format.
+- cve: CVE-2024-22195
+  package: markupsafe
+  import_names: [markupsafe]
+  affected: "< 2.1.4"
+  symbols: [markupsafe.escape]
+  note: >-
+    Escape handling edge cases with certain input forms. escape is the common call site from
+    template engines.
+  confidence: medium
+  evidence: https://github.com/pallets/markupsafe/security/advisories
+  reviewed_by: spectra-slice-c

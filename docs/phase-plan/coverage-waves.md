@@ -45,9 +45,9 @@ builds it from the rules on each request, so no count is typed by hand.
 |---|---|---|
 | **1 (done)** | JavaScript/TypeScript (Angular, React, Express), .NET, SQL scripts | See below. |
 | **2 (done)** | Java/Kotlin, Python | The same groups of checks in these languages, and each language's own gaps. See "Wave 2 in detail". |
-| 3 | PHP, Go, Ruby | The same groups of checks, completing the 8 languages. |
-| 4 | Dockerfile, docker-compose, Kubernetes, Terraform, GitHub Actions, `appsettings*.json`, `web.config` | Misconfiguration: root containers, privileged pods, secrets in environment files, public buckets, risky workflow triggers, debug switched on. Needs one vulnerable sample to score against; it will be listed with its size and asked about first. |
-| 5 | All | The remaining gaps the catalogue shows, then a re-score of every language. |
+| **3 (done)** | PHP, Go, Ruby | The same groups of checks, completing the 8 languages. |
+| **4 (done)** | Dockerfile, docker-compose, Kubernetes, Terraform, GitHub Actions, appsettings, web.config, nginx, IIS | Misconfig rules in `infra.ts` with annotated fixtures under `test/fixtures/infra/` (fixture corpus = wave-4 score bar). |
+| **5 (done)** | All | Parity packs + catalogue honesty (`CURRENT_WAVE = 5`, 0 planned technology gaps). Real-app `bench:corpora` re-scored 2026-12-05 — all language floors ok (java XSS FPs from XPath cleared; PHP include-scope LFI + `$html .=` / `$_SESSION` / DOM textContent; php recall 100%). NodeGoat `$where` + pygoat CMDI cross-file closed by Phase 2 JS/Python MVPs. Residual: Express CSRF absence; stored SSTI/XSS by design (pygoat e8, juice j18/j20). |
 
 What wave 1 added, in groups:
 
@@ -268,9 +268,9 @@ All of these are additions:
 - **A sink can report a narrower CWE:** `setSecure(false)` is CWE-614 and `setHttpOnly(false)` is CWE-1004.
 - **A sink can require a value, followed through assignments** (`requireValue`). This is how
   `Cipher.getInstance(algorithm)` sees what `algorithm` holds.
-- **`.properties` files are read.** When Java code calls `getProperty("cryptoAlg1", "DES/ECB/...")`, the value
-  configured in the project's `.properties` is what runs, not the default in the code. This is how a Spring app
-  picks its algorithms.
+- **`.properties` and config YAML are read.** When Java code calls `getProperty("cryptoAlg1", "DES/ECB/...")`, the
+  value configured in the project's `.properties` or `application.yml` (and the same-shaped config YAML) is what
+  runs, not the default in the code; `.properties` wins on the same key. This is how a Spring app picks its algorithms.
 - **A sink can require an enclosing block** (`requireGuardedBy`), for Kotlin's `csrf { disable() }`.
 - **Other fixes:**
   - a buffer filled by a random generator after it is made (`new byte[16]` then `nextBytes`) is not a fixed IV;
@@ -285,7 +285,7 @@ All of these are additions:
   - `web-config/WebConfig.java`, `SecurityConfig.kt`, `web_config.py`, `settings.py`;
   - `injection-more/*.java`, `*.py`;
   - `java/Wave2Controller.java`, `python/wave2.py`;
-  - a `.properties` test that checks the configured value wins in both directions.
+  - `.properties` and `application.yml` tests that check the configured value wins in both directions.
 
   348 API tests pass, and Playwright passes 17 of 17.
 - **OWASP Benchmark (Java), scored against its official answer key.** Five more categories are now scored,
@@ -323,18 +323,16 @@ All of these are additions:
 
 ### What the catalogue shows now
 
-Java/Kotlin and Python have every check the other finished stacks have. What is still open is listed for
-wave 5:
-- CSRF, unsafe reflection and trust boundary in JavaScript;
-- trust boundary in C#.
+`CURRENT_WAVE = 5`: every CODE technology has the CWEs the finished stacks cover (0 planned technology gaps in the catalogue assert). Residual hygiene is absence-class checks (Express CSRF middleware never present as a line) and real-app corpus re-score (`npm run bench:corpora`).
 
-"What we check" marks Java/Kotlin and Python "Done in wave 2".
+"What we check" marks Java/Kotlin and Python "Done in wave 2"; waves 3–5 closed PHP/Go/Ruby shared packs, infra, and language parity.
 
 ## Known limits
 
-- The PHP, Go and Ruby versions of the shared checks arrive in wave 3. The catalogue shows exactly which.
-- CSRF in Express, unsafe reflection and trust boundary in JavaScript, and deserialisation in Go have no rule
-  yet; they are listed for wave 5.
-- `.properties` files are read; YAML configuration (`application.yml`) is not yet.
+- Wave 3 shared packs (`crypto.ts`, `web-config.ts`, `injection-more.ts`) list PHP, Go and Ruby in `SHARED_LANGUAGES` with language-specific sinks and fixtures under `test/fixtures/rules/{crypto,web-config,injection-more}/`.
+- Wave 4 infra pack (`infra.ts`) covers Docker/K8s/GHA/Terraform/ASP.NET config/nginx/IIS with fixtures.
+- Wave 5 language parity + catalogue honesty: `CURRENT_WAVE = 5`, 0 planned technology gaps. Missing Express CSRF middleware remains hard (absence is not a line). Go has no gadget deserialiser / XXE class (by language design; catalogue `NOT_IN_LANGUAGE`).
+- Real-app `bench:corpora` (2026-12-05 continued): all language floors ok. PHP **100%/100%**; JS **100%/92.9%** after opaque `shell_exec` returns, `is_numeric` rebuilds, `$lProtectAgainst*` XSS guards, FormatError e30/e31 labels, eval→taint, DomSanitizer captcha/challenge `unless`, and Phase-2 JS/Python ProjectIndex MVPs (seed/return/class/object/require/import/re-export). Residual FNs are stored-data by design (pygoat e8, juice j18/j19/j20). Express CSRF middleware absence remains hygiene (not a line).
+- Config YAML is limited to `application*.yml`, `bootstrap*.yml`, and YAML under `config/` or `resources/`, not every `.yml` in the repo.
 - A key read through a qualified name in another file (`Models.User.TokenSecret`) is reported where it is
   defined, not where it is used.

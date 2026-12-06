@@ -1,6 +1,6 @@
 # Documentation
 
-Start with the [project README](../README.md). This page lists everything else, in the order a reviewer is likely to need it.
+Start with the [project README](../README.md) or [HOW_TO_USE.md](../HOW_TO_USE.md). This page lists everything else, in the order a reviewer is likely to need it.
 
 ## Proof and security
 
@@ -36,6 +36,15 @@ Start with the [project README](../README.md). This page lists everything else, 
 | --- | --- |
 | [Phase plan](phase-plan/README.md) | The product in phases, from foundations (Phase 0) to approved response (Phase 6) |
 | [Coverage waves](phase-plan/coverage-waves.md) | Which languages get which checks, and when |
+
+## Console operators
+
+| Document | What it covers |
+| --- | --- |
+| [How to use (fast path)](ops/HOW_TO_USE.md) | One-page operator path into the Built consoles |
+| [Console operator guide](ops/console-operator-guide.md) | Index of how-tos for every Built console route |
+| [Synthetic training fixtures](ops/synthetic-training-fixtures.md) | Demo-only partner measurement examples (never real exit claims) |
+| [Sample repositories](../samples/README.md) | Vulnerable demos + MCP + Newman packs |
 
 ## Running it
 

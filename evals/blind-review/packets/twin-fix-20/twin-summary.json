@@ -1,0 +1,15 @@
+{
+  "fixId": "twin-fix-20",
+  "slot": 20,
+  "title": "Log redaction",
+  "cwe": "CWE-532",
+  "language": "py",
+  "twin": {
+    "beforeFindings": 1,
+    "afterFindings": 0,
+    "note": "Synthetic twin counts for blind review packet"
+  },
+  "filesChanged": [
+    "app/views.py"
+  ]
+}

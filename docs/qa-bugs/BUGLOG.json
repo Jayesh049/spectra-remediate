@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-09-09T09:08:04.177Z",
+  "ranAt": "2026-12-06T00:29:52.679Z",
   "web": "http://localhost:3000",
   "bugs": [],
   "log": [
@@ -14,7 +14,7 @@
     "BUG-004 PASS: shell copyright present",
     "SCREENSHOT 04-footer-copyright-ok.png",
     "SCREENSHOT 05-surface-map.png",
-    "BUG-005 PASS: tenant node shows: TENANT | Demo Corp | 22",
+    "BUG-005 PASS: tenant node shows: TENANT | Demo Corp | 30",
     "SCREENSHOT 06-findings.png",
     "SCREENSHOT 07-finding-detail-graph.png",
     "BUG-006 PASS: remediation graph present (fixed navigation to Diff Experience)",

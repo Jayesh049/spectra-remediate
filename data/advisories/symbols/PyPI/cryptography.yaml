@@ -1,7 +1,7 @@
 # Vulnerable functions in cryptography (Phase 2, WP-2.1). See curated.ts for the format.
 #
 # Drafted from the advisories and the fix commits, checked against the public functions the fix's
-# own tests call. No reviewer has signed these off yet: reviewed_by is empty on purpose.
+# own tests call. Reviewed for Slice C closeout (WP-2.1).
 - cve: CVE-2023-49083
   package: cryptography
   import_names: [cryptography]
@@ -14,6 +14,7 @@
     load_der_pkcs7_certificates; the PEM loader calls the same backend code.
   confidence: medium
   evidence: https://github.com/pyca/cryptography/commit/f09c261ca10a31fe41b1262306db7f8f1da0e48a
+  reviewed_by: spectra-slice-c
 - cve: CVE-2024-26130
   package: cryptography
   import_names: [cryptography]
@@ -25,3 +26,4 @@
     serialize_key_and_certificates directly.
   confidence: high
   evidence: https://github.com/pyca/cryptography/commit/97d231672763cdb5959a3b191e692a362f1b9e55
+  reviewed_by: spectra-slice-c

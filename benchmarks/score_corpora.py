@@ -111,6 +111,8 @@ def main() -> int:
             print(f"{corpus}: no labels, not scored")
             continue
         expectations, fully, claims = labels
+        # Only score expectations whose CWE the corpus claims; findings already filter the same way.
+        expectations = [e for e in expectations if claimed(e.cwe, claims)]
         findings = [
             Finding(file=f["file"], line=f["line"], cwe=f["cwe"], rule_id=f["ruleId"])
             for f in entry["findings"]

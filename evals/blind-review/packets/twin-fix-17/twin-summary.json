@@ -1,0 +1,15 @@
+{
+  "fixId": "twin-fix-17",
+  "slot": 17,
+  "title": "XML parser harden",
+  "cwe": "CWE-611",
+  "language": "java",
+  "twin": {
+    "beforeFindings": 1,
+    "afterFindings": 0,
+    "note": "Synthetic twin counts for blind review packet"
+  },
+  "filesChanged": [
+    "src/main/java/App.java"
+  ]
+}

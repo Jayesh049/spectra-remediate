@@ -1,0 +1,13 @@
+{
+  "caseId": "REA-48",
+  "slot": 20,
+  "kind": "test_only_call",
+  "symbols": [
+    "yaml.load"
+  ],
+  "files": [
+    "app.py",
+    "tests/test_case_1.py"
+  ],
+  "note": "No engExpected here \u2014 judge reachability from project/ sources only."
+}

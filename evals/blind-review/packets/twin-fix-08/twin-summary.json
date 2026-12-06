@@ -1,0 +1,15 @@
+{
+  "fixId": "twin-fix-08",
+  "slot": 8,
+  "title": "Secure cookie flags",
+  "cwe": "CWE-614",
+  "language": "java",
+  "twin": {
+    "beforeFindings": 1,
+    "afterFindings": 0,
+    "note": "Synthetic twin counts for blind review packet"
+  },
+  "filesChanged": [
+    "src/main/java/App.java"
+  ]
+}

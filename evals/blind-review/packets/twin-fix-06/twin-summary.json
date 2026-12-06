@@ -1,0 +1,15 @@
+{
+  "fixId": "twin-fix-06",
+  "slot": 6,
+  "title": "CSRF on state-changing views",
+  "cwe": "CWE-352",
+  "language": "py",
+  "twin": {
+    "beforeFindings": 1,
+    "afterFindings": 0,
+    "note": "Synthetic twin counts for blind review packet"
+  },
+  "filesChanged": [
+    "app/views.py"
+  ]
+}

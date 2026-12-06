@@ -13,6 +13,7 @@ const INTEGRITY = 'A08:2025 - Software and Data Integrity Failures';
 // OWASP Top 10:2025 folded SSRF into Broken Access Control (relabelled 29 Sep 2026).
 const SSRF = 'A01:2025 - Broken Access Control';
 const MISCONFIG = 'A02:2025 - Security Misconfiguration';
+const DESIGN = 'A06:2025 - Insecure Design';
 
 /** A plain call, with or without brackets: `system(` or `system "`, not `obj.system`. */
 const fn = (names: string) => new RegExp(`(?<![\\w.:@$])(?:${names})(?:\\s*\\(|\\s+(?=[\\w"'\`%:@$\\[]))`);
@@ -47,6 +48,12 @@ export const RUBY_RULES: readonly ScanRule[] = [
     sinks: [
       {
         re: method('where|not|find_by|find_by_sql|select|order|reorder|group|having|joins|pluck|exists\\?|delete_all|update_all|destroy_by|delete_by|calculate|from|lock'),
+        focus: 0,
+        label: 'sink: ActiveRecord query',
+      },
+      // Bare `select("#{col}")` / `where("...")` inside a model scope (implicit receiver), not only `.select(`.
+      {
+        re: fn('where|not|find_by|find_by_sql|select|order|reorder|group|having|joins|pluck|exists\\?|delete_all|update_all|destroy_by|delete_by|calculate|from|lock'),
         focus: 0,
         label: 'sink: ActiveRecord query',
       },
@@ -153,7 +160,7 @@ export const RUBY_RULES: readonly ScanRule[] = [
     id: 'aise.ruby.codei.tainted-code',
     languages: ['ruby'],
     mode: 'taint',
-    cwe: [94],
+    cwe: [94, 95, 470],
     owasp: [INJECTION],
     severity: 'critical',
     confidence: 'high',
@@ -205,5 +212,190 @@ export const RUBY_RULES: readonly ScanRule[] = [
     message: 'Nokogiri is told to substitute entities or load external DTDs, so a crafted document can read local files or make the server call other hosts.',
     remediation: 'Parse with the default options (no NOENT, no DTDLOAD). Nokogiri is safe by default; these flags turn that off.',
     sinks: [{ re: /\bnoent\b|\bNOENT\b|\bdtdload\b|\bDTDLOAD\b/, focus: 'match', label: 'sink: Nokogiri NOENT' }],
+  },
+  {
+    id: 'aise.ruby.trust.tainted-session',
+    languages: ['ruby'],
+    mode: 'pattern',
+    skipTests: true,
+    cwe: [501],
+    owasp: [DESIGN],
+    severity: 'low',
+    confidence: 'medium',
+    likelihood: 'medium',
+    impact: 'medium',
+    frameworks: ['rails', 'sinatra'],
+    title: 'Request data stored in the session as if it were trusted',
+    message:
+      'A value from the request is put into the session, where the rest of the application treats session values as trusted (checked, or set by the server). Mixing the two lets a user plant values the application relies on.',
+    remediation:
+      'Validate the value against what it should be before storing it in the session, and keep request data and server-decided values under separate, clearly named keys.',
+    sinks: [
+      {
+        re: /\bsession\s*\[\s*[^\]]+\]\s*=\s*(?:params|request)\b/,
+        focus: 'match',
+        label: 'sink: session[key] = params',
+      },
+    ],
+  },
+  {
+    id: 'aise.ruby.nosqli.tainted-filter',
+    languages: ['ruby'],
+    mode: 'pattern',
+    skipTests: true,
+    cwe: [943],
+    owasp: [INJECTION],
+    severity: 'high',
+    confidence: 'medium',
+    likelihood: 'medium',
+    impact: 'high',
+    frameworks: ['mongo', 'mongoid'],
+    title: 'NoSQL filter built from untrusted input',
+    message:
+      'Untrusted input is merged into a MongoDB query (often via JSON.parse or operator keys), so an attacker can change which documents match with operators such as $ne and $where.',
+    remediation:
+      'Build criteria with fixed keys and typed values. Never JSON.parse request bodies into find/where queries.',
+    sinks: [
+      {
+        re: /\.(?:find|find_one|find_one_and_update|update_one|update_many|delete_one|delete_many)\s*\(\s*JSON\.parse\s*\(/,
+        focus: 'match',
+        requireInFile: /\bMongo::|Mongoid\b|\bMongo::Collection\b/,
+        label: 'sink: Mongo find(JSON.parse)',
+      },
+      {
+        re: /\.(?:where|find)\s*\(\s*(?::?\$where|["']\$where["'])\s*=>/,
+        focus: 'match',
+        label: 'sink: Mongo $where',
+      },
+    ],
+  },
+  {
+    id: 'aise.ruby.ssti.tainted-template',
+    languages: ['ruby'],
+    mode: 'pattern',
+    skipTests: true,
+    cwe: [1336, 94],
+    owasp: [INJECTION],
+    severity: 'critical',
+    confidence: 'medium',
+    likelihood: 'medium',
+    impact: 'high',
+    frameworks: ['erb', 'liquid', 'slim', 'haml'],
+    title: 'Template built from untrusted input',
+    message:
+      'The template text itself comes from the request, and ERB/Liquid can evaluate Ruby when not sandboxed, so an attacker can write a template that runs code on the server.',
+    remediation:
+      'Keep templates in files you ship and pass user data as locals. For user-editable templates use Liquid with a strict environment, never ERB.result on request bodies.',
+    sinks: [
+      {
+        re: /\bERB\s*\.\s*new\s*\(\s*(?:params|request|body|template)\b/,
+        focus: 'match',
+        label: 'sink: ERB.new(params)',
+      },
+      {
+        re: /\bERB\s*\.\s*new\s*\(\s*\$/,
+        focus: 'match',
+        label: 'sink: ERB.new($var)',
+      },
+      {
+        re: /\bLiquid\s*::\s*Template\s*\.\s*parse\s*\(\s*(?:params|request|body)\b/,
+        focus: 'match',
+        label: 'sink: Liquid::Template.parse(params)',
+      },
+    ],
+  },
+  {
+    id: 'aise.ruby.ldapi.tainted-filter',
+    languages: ['ruby'],
+    mode: 'pattern',
+    skipTests: true,
+    cwe: [90],
+    owasp: [INJECTION],
+    severity: 'high',
+    confidence: 'medium',
+    likelihood: 'medium',
+    impact: 'high',
+    frameworks: ['net-ldap', 'ldap'],
+    title: 'LDAP filter built from untrusted input',
+    message:
+      'Untrusted input is interpolated into an LDAP filter, so characters such as *, ( and ) change the query: finding every user, or logging in without the right password.',
+    remediation:
+      'Escape filter values (Net::LDAP::Filter.escape) or build filters with Filter.eq / Filter.construct from fixed attributes.',
+    sinks: [
+      {
+        re: /\b(?:filter|Filter)\s*(?::|=)\s*(?:["'][^"']*#\{|%\{|%Q\{)/,
+        focus: 'match',
+        requireInFile: /\bNet::LDAP\b|\bLDAP\b|\.search\b/,
+        label: 'sink: LDAP filter interpolate',
+      },
+      {
+        re: /\.search\s*\([^\)]*filter:\s*["'][^"']*#\{/,
+        focus: 'match',
+        label: 'sink: LDAP search filter: interpolate',
+      },
+    ],
+  },
+  {
+    id: 'aise.ruby.xpathi.tainted-expression',
+    languages: ['ruby'],
+    mode: 'pattern',
+    skipTests: true,
+    cwe: [643],
+    owasp: [INJECTION],
+    severity: 'high',
+    confidence: 'medium',
+    likelihood: 'medium',
+    impact: 'medium',
+    frameworks: ['nokogiri', 'rexml'],
+    title: 'XPath expression built from untrusted input',
+    message:
+      'Untrusted input is interpolated into an XPath expression, so an attacker can change which nodes it selects and read data outside their own.',
+    remediation:
+      'Build the expression from fixed fragments and pass values as XPath variables, or reject anything but the characters you expect before interpolating.',
+    sinks: [
+      {
+        re: /\.(?:xpath|at_xpath)\s*\([^)]*#\{/,
+        focus: 'match',
+        label: 'sink: xpath interpolate',
+      },
+      {
+        re: /\.(?:xpath|at_xpath)\s*\(\s*%\{/,
+        focus: 'match',
+        label: 'sink: xpath %{}',
+      },
+    ],
+  },
+  {
+    id: 'aise.ruby.redirect.tainted-url',
+    languages: ['ruby'],
+    mode: 'taint',
+    strictNames: true,
+    cwe: [601],
+    owasp: [ACCESS],
+    severity: 'medium',
+    confidence: 'medium',
+    likelihood: 'medium',
+    impact: 'medium',
+    frameworks: ['rails', 'sinatra'],
+    title: 'Redirect to an address from untrusted input',
+    message:
+      'The redirect target comes from the request, so a link to this site can send users on to a lookalike page that asks for their password.',
+    remediation:
+      'Use redirect_to only with a path you choose, or allow only relative paths (start_with?("/")). Prefer redirect_to controller/action hashes over raw URLs.',
+    sinks: [
+      {
+        re: /\bredirect_to(?:\s|\()/,
+        focus: 'any',
+        unless: /redirect_to\s+(?:\(?\s*)?(?:['"]\/(?!\/)|action:|controller:|root_path|root_url)/,
+        unlessGuardedBy: /allowed_host|safe_url|start_with\?\s*\(\s*["']\//,
+        label: 'sink: redirect_to',
+      },
+      {
+        re: /\bredirect\s+(?:\(?\s*)?(?:params|request|url|uri|to)\b/,
+        focus: 'any',
+        unlessGuardedBy: /allowed_host|safe_url|start_with\?\s*\(\s*["']\//,
+        label: 'sink: redirect params',
+      },
+    ],
   },
 ];

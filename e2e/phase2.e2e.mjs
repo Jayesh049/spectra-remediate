@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
-import { WEB, launch, seededAccounts, shot, signIn } from './helpers.mjs';
+import { API, WEB, launch, seededAccounts, shot, signIn } from './helpers.mjs';
 
 const RANK = { act: 3, attend: 2, track_star: 1, track: 0 };
 
@@ -104,19 +104,60 @@ describe('Phase 2: the few findings worth fixing first, and why', () => {
   test('crown-jewel criticality re-scores the project without moving any bucket', async () => {
     const { page } = session;
     await openProject(page);
-    const before = await buckets(page);
-    const scoreOf = async () => Number(await page.locator('[data-testid="findings-table"] tbody .priority-score').first().innerText());
-    const firstScore = await scoreOf();
+    const projectId = new URL(page.url()).searchParams.get('projectId');
+    assert.ok(projectId);
+
+    const riskSnapshot = async () =>
+      page.evaluate(async ({ api, pid }) => {
+        const token = localStorage.getItem('aisec_token');
+        const res = await fetch(`${api}/security/findings?projectId=${pid}&sort=risk`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const body = await res.json();
+        return (body.findings ?? [])
+          .map((f) => ({ bucket: f.riskV2?.bucket ?? null, score: f.riskV2?.score ?? null }))
+          .filter((f) => f.bucket);
+      }, { api: API, pid: projectId });
+
+    const before = await riskSnapshot();
+    assert.ok(before.length > 0, 'expected scored findings before criticality change');
+    const beforeBuckets = before.map((f) => f.bucket).sort();
+    const beforeScores = before.map((f) => f.score);
 
     await page.getByTestId('criticality-select').selectOption('3');
     await page.getByTestId('criticality-notice').waitFor();
     assert.match(await page.getByTestId('criticality-notice').innerText(), /Crown jewel: \d+ findings? re-scored/);
+
+    // API is the source of truth for the bucket invariant (UI refetch can briefly under-count pills).
     await page.waitForFunction(
-      (score) => Number(document.querySelector('[data-testid="findings-table"] tbody .priority-score')?.textContent) !== score || score >= 100,
-      firstScore,
-      { timeout: 30_000 }
+      async ({ api, pid, beforeScores: prev }) => {
+        const token = localStorage.getItem('aisec_token');
+        const res = await fetch(`${api}/security/findings?projectId=${pid}&sort=risk`, {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const body = await res.json();
+        const scores = (body.findings ?? []).map((f) => f.riskV2?.score).filter((s) => s != null);
+        if (scores.length !== prev.length) return false;
+        return scores.some((s, i) => s !== prev[i]) || prev.every((s) => s >= 100);
+      },
+      { api: API, pid: projectId, beforeScores },
+      { timeout: 60_000 },
     );
-    assert.deepEqual([...(await buckets(page))].sort(), [...before].sort(), 'the same buckets, only the order inside them may change');
+
+    const after = await riskSnapshot();
+    assert.deepEqual(
+      after.map((f) => f.bucket).sort(),
+      beforeBuckets,
+      'criticality scales scores but must not move any bucket',
+    );
+    const sum = (rows) => rows.reduce((s, f) => s + (f.score ?? 0), 0);
+    assert.ok(
+      sum(after) > sum(before) || before.every((f) => (f.score ?? 0) >= 100),
+      'crown-jewel criticality should raise total priority score',
+    );
+
+    // Console still shows the notice and a priority list after reload.
+    await page.getByTestId('findings-table').locator('tbody [data-testid="bucket-pill"]').first().waitFor({ timeout: 30_000 });
 
     // Back to normal, so the next run starts from the same place.
     await page.getByTestId('criticality-select').selectOption('2');

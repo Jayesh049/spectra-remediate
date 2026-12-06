@@ -1,0 +1,15 @@
+{
+  "fixId": "twin-fix-16",
+  "slot": 16,
+  "title": "Shell args as list",
+  "cwe": "CWE-78",
+  "language": "py",
+  "twin": {
+    "beforeFindings": 1,
+    "afterFindings": 0,
+    "note": "Synthetic twin counts for blind review packet"
+  },
+  "filesChanged": [
+    "app/views.py"
+  ]
+}

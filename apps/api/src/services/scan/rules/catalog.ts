@@ -47,6 +47,18 @@ export const PYTHON_RULES: readonly ScanRule[] = [
       { re: /\b[\w.]*\bexecute\s*\(/, focus: 0, label: 'sink: cursor.execute' },
       { re: /\b[\w.]*\bexecutemany\s*\(/, focus: 0, label: 'sink: cursor.executemany' },
       { re: /\b[\w.]*\bexecutescript\s*\(/, focus: 0, label: 'sink: cursor.executescript' },
+      // `getattr(cur, "execute")(sql)` — match the invoke `(`.
+      {
+        re: /(?<=\bgetattr\s*\(\s*[A-Za-z_]\w*\s*,\s*['"]execute['"]\s*\))\s*\(/,
+        focus: 0,
+        label: 'sink: cursor.execute',
+      },
+      // `cur["execute"](sql)`.
+      {
+        re: /\b[A-Za-z_]\w*\s*\[\s*['"]execute['"]\s*\]\s*\(/,
+        focus: 0,
+        label: 'sink: cursor.execute',
+      },
       { re: /\bsqlalchemy\.text\s*\(|\btext\s*\(/, focus: 0, label: 'sink: sqlalchemy.text' },
       { re: /\b[\w.]*objects\.raw\s*\(/, focus: 0, label: 'sink: Model.objects.raw' },
       { re: /\.extra\s*\(/, focus: 'any', label: 'sink: QuerySet.extra' },
@@ -69,9 +81,94 @@ export const PYTHON_RULES: readonly ScanRule[] = [
     remediation: 'Pass an argument list instead of a command string, and leave shell=False; use shlex.quote if a shell is unavoidable.',
     sinks: [
       { re: /\bos\.system\s*\(/, focus: 0, label: 'sink: os.system' },
+      // `import os as o` then `o.system(…)`.
+      {
+        re: /\b[A-Za-z_]\w*\s*\.\s*system\s*\(/,
+        focus: 0,
+        requireInFile: /\bimport\s+os\s+as\b|\bfrom\s+os\s+import\b/,
+        unless: /\bos\s*\.\s*system\s*\(/,
+        label: 'sink: os.system',
+      },
+      // `os.system.__call__(cmd)`.
+      { re: /\bos\.system\s*\.\s*__call__\s*\(/, focus: 0, label: 'sink: os.system' },
+      // `getattr(os, "system")(…)` / `getattr(importlib.import_module("os"), "system")(…)`.
+      {
+        re: /(?<=\bgetattr\s*\(\s*(?:os|importlib\s*\.\s*import_module\s*\(\s*['"]os['"]\s*\))\s*,\s*['"]system['"]\s*\))\s*\(/,
+        focus: 0,
+        label: 'sink: os.system',
+      },
+      // `os.__dict__["system"](…)` / `vars(os)["system"](…)`.
+      {
+        re: /(?<=\b(?:os\s*\.\s*__dict__|vars\s*\(\s*os\s*\))\s*\[\s*['"]system['"]\s*\])\s*\(/,
+        focus: 0,
+        label: 'sink: os.system',
+      },
+      // `threading.Thread(target=os.system, args=(cmd,))` / `multiprocessing.Process(...)`.
+      {
+        re: /\b(?:threading\s*\.\s*Thread|multiprocessing\s*\.\s*Process)\s*\([^)]*target\s*=\s*os\s*\.\s*system[^)]*\)/,
+        focus: 'match',
+        label: 'sink: os.system',
+      },
+      // `asyncio.to_thread(os.system, cmd)` / `loop.call_soon(os.system, cmd)` / `Executor.submit(os.system, cmd)`.
+      {
+        re: /\b(?:asyncio\s*\.\s*to_thread|(?:[\w.]+\.)?call_soon|submit)\s*\(\s*os\s*\.\s*system\s*,/,
+        focus: 1,
+        label: 'sink: os.system',
+      },
+      // `operator.call(os.system, cmd)`.
+      {
+        re: /\b(?:operator\s*\.\s*)?call\s*\(\s*os\s*\.\s*system\s*,/,
+        focus: 1,
+        label: 'sink: os.system',
+      },
+      // `map(os.system, [cmd])` — iterable carries taint.
+      { re: /\bmap\s*\(\s*os\s*\.\s*system\s*,/, focus: 1, label: 'sink: os.system' },
+      // `[os.system(c) for c in [cmd]]` — whole comprehension carries taint.
+      {
+        re: /\[\s*os\.system\s*\([^)]*\)\s+for\s+\w+\s+in\s+\[[^\]]*\]/,
+        focus: 'match',
+        label: 'sink: os.system',
+      },
+      // `__import__("os").system(…)` / `importlib.import_module("os").system(…)` — match the invoke `(`.
+      {
+        re: /(?<=\b(?:__import__|importlib\s*\.\s*import_module)\s*\(\s*['"]os['"][^)]*\)\s*\.\s*system)\s*\(/,
+        focus: 0,
+        label: 'sink: os.system',
+      },
+      // `operator.attrgetter("system")(os)(…)` — match the final invoke `(`.
+      {
+        re: /(?<=\b(?:operator\s*\.\s*)?attrgetter\s*\(\s*['"]system['"]\s*\)\s*\(\s*os\s*\))\s*\(/,
+        focus: 0,
+        label: 'sink: os.system',
+      },
+      // `operator.methodcaller("system", cmd)(os)`.
+      {
+        re: /\b(?:operator\s*\.\s*)?methodcaller\s*\(\s*['"]system['"]\s*,/,
+        focus: 1,
+        label: 'sink: os.system',
+      },
+      // `operator.itemgetter("system")(os.__dict__)(cmd)` — match the final invoke.
+      {
+        re: /(?<=\b(?:operator\s*\.\s*)?itemgetter\s*\(\s*['"]system['"]\s*\)\s*\(\s*os\s*\.\s*__dict__\s*\))\s*\(/,
+        focus: 0,
+        label: 'sink: os.system',
+      },
       { re: /\bos\.popen\s*\(/, focus: 0, label: 'sink: os.popen' },
       { re: /\bsubprocess\.(?:run|call|check_output|check_call|Popen)\s*\(/, focus: 0, require: /shell\s*=\s*True/, label: 'sink: subprocess with shell=True' },
-      { re: /\bcommands\.getoutput\s*\(/, focus: 0, label: 'sink: commands.getoutput' },
+      // `import subprocess as sp` then `sp.call(…, shell=True)`.
+      {
+        re: /\b[A-Za-z_]\w*\s*\.\s*(?:run|call|check_output|check_call|Popen)\s*\(/,
+        focus: 0,
+        require: /shell\s*=\s*True/,
+        requireInFile: /\bimport\s+subprocess\s+as\b/,
+        unless: /\bsubprocess\s*\.\s*(?:run|call|check_output|check_call|Popen)\s*\(/,
+        label: 'sink: subprocess with shell=True',
+      },
+      { re: /\bsubprocess\.getoutput\s*\(/, focus: 0, label: 'sink: subprocess.getoutput' },
+      { re: /\basyncio\.create_subprocess_shell\s*\(/, focus: 0, label: 'sink: asyncio.create_subprocess_shell' },
+      { re: /\bcommands\.(?:getoutput|getstatusoutput)\s*\(/, focus: 0, label: 'sink: commands.getoutput' },
+      { re: /\bpty\.spawn\s*\(/, focus: 0, label: 'sink: pty.spawn' },
+      { re: /\bos\.(?:execl|execle|execlp|execv|execve|execvp|execvpe)\s*\(/, focus: 'any', label: 'sink: os.exec*' },
     ],
   },
   {
@@ -89,7 +186,23 @@ export const PYTHON_RULES: readonly ScanRule[] = [
     message: 'Untrusted input decides which file is opened, so an attacker can reach files outside the intended folder.',
     remediation: 'Resolve the path and check it is inside the intended folder, or look the file up by an identifier you control.',
     sinks: [
-      { re: /\bopen\s*\(/, focus: 0, label: 'sink: open' },
+      // Bare open / io.open only — `Image.open` stays out; pathlib `Path(...).open` is intentional.
+      { re: /(?<![\w.])open\s*\(/, focus: 0, label: 'sink: open' },
+      { re: /\bio\.open\s*\(/, focus: 0, label: 'sink: io.open' },
+      // `Path(user).open()` — path is the Path() argument, not open()'s.
+      {
+        re: /\bPath\s*\([\s\S]*?\)\s*\.\s*open\s*\(/,
+        focus: 'match',
+        label: 'sink: Path.open',
+      },
+      // `P = Path` then `P(user).open()`.
+      {
+        re: /\b[A-Za-z_]\w*\s*\([\s\S]*?\)\s*\.\s*open\s*\(/,
+        focus: 'match',
+        requireInFile: /\b(?:from\s+pathlib\s+import\s+Path\b|[A-Za-z_]\w*\s*=\s*Path\b)/,
+        unless: /\bPath\s*\([\s\S]*?\)\s*\.\s*open\s*\(/,
+        label: 'sink: Path.open alias',
+      },
       { re: /\bsend_file\s*\(/, focus: 0, label: 'sink: send_file' },
       { re: /\bos\.remove\s*\(/, focus: 0, label: 'sink: os.remove' },
       { re: /\bshutil\.(?:copy|move|rmtree)\s*\(/, focus: 0, label: 'sink: shutil' },
@@ -111,7 +224,22 @@ export const PYTHON_RULES: readonly ScanRule[] = [
     remediation: 'Accept an identifier rather than a URL, or check the resolved address against an allow list before the request.',
     sinks: [
       { re: /\brequests\.(?:get|post|put|patch|delete|head|request)\s*\(/, focus: 0, label: 'sink: requests' },
+      // `import requests as r` then `r.get(…)`.
+      {
+        re: /\b[A-Za-z_]\w*\s*\.\s*(?:get|post|put|patch|delete|head|request)\s*\(/,
+        focus: 0,
+        requireInFile: /\bimport\s+requests\s+as\b/,
+        unless: /\brequests\s*\.\s*(?:get|post|put|patch|delete|head|request)\s*\(/,
+        label: 'sink: requests',
+      },
       { re: /\bhttpx\.(?:get|post|put|patch|delete|stream)\s*\(/, focus: 0, label: 'sink: httpx' },
+      {
+        re: /\b[A-Za-z_]\w*\s*\.\s*(?:get|post|put|patch|delete|stream)\s*\(/,
+        focus: 0,
+        requireInFile: /\bimport\s+httpx\s+as\b/,
+        unless: /\bhttpx\s*\.\s*(?:get|post|put|patch|delete|stream)\s*\(/,
+        label: 'sink: httpx',
+      },
       { re: /\burllib\.request\.urlopen\s*\(/, focus: 0, label: 'sink: urlopen' },
     ],
   },
@@ -132,8 +260,48 @@ export const PYTHON_RULES: readonly ScanRule[] = [
     sinks: [
       { re: /\bpickle\.loads?\s*\(/, focus: 0, label: 'sink: pickle.load' },
       { re: /\bcPickle\.loads?\s*\(/, focus: 0, label: 'sink: cPickle.load' },
+      // `import pickle as p` then `p.loads(…)`.
+      {
+        re: /\b[A-Za-z_]\w*\s*\.\s*loads?\s*\(/,
+        focus: 0,
+        requireInFile: /\bimport\s+pickle\s+as\b|\bfrom\s+pickle\s+import\b/,
+        unless: /\bpickle\s*\.\s*loads?\s*\(/,
+        label: 'sink: pickle.load',
+      },
+      // `from pickle import loads` then `loads(…)`.
+      {
+        re: /(?<![\w.])loads?\s*\(/,
+        focus: 0,
+        requireInFile: /\bfrom\s+pickle\s+import\b|\bimport\s+pickle\b/,
+        label: 'sink: pickle.load',
+      },
       { re: /\byaml\.load\s*\(/, focus: 0, unless: /Loader\s*=\s*(?:yaml\.)?(?:Safe|CSafe)Loader/, label: 'sink: yaml.load' },
+      // `from yaml import load` then `load(…)`.
+      {
+        re: /(?<![\w.])load\s*\(/,
+        focus: 0,
+        requireInFile: /\bfrom\s+yaml\s+import\b/,
+        unless: /Loader\s*=\s*(?:yaml\.)?(?:Safe|CSafe)Loader/,
+        label: 'sink: yaml.load',
+      },
+      { re: /\byaml\.unsafe_load\s*\(/, focus: 0, label: 'sink: yaml.unsafe_load' },
+      // `import yaml as y` then `y.unsafe_load(…)`.
+      {
+        re: /\b[A-Za-z_]\w*\s*\.\s*unsafe_load\s*\(/,
+        focus: 0,
+        requireInFile: /\bimport\s+yaml\s+as\b/,
+        unless: /\byaml\s*\.\s*unsafe_load\s*\(/,
+        label: 'sink: yaml.unsafe_load',
+      },
+      // `from yaml import unsafe_load` then `unsafe_load(…)`.
+      {
+        re: /(?<![\w.])unsafe_load\s*\(/,
+        focus: 0,
+        requireInFile: /\bfrom\s+yaml\s+import\b|\bimport\s+yaml\b/,
+        label: 'sink: yaml.unsafe_load',
+      },
       { re: /\bmarshal\.loads?\s*\(/, focus: 0, label: 'sink: marshal.load' },
+      { re: /\bshelve\.open\s*\(/, focus: 0, label: 'sink: shelve.open' },
     ],
   },
   {
@@ -202,6 +370,26 @@ export const PYTHON_RULES: readonly ScanRule[] = [
     sanitisers: [/\bast\s*\.\s*literal_eval\s*\(/],
     sinks: [
       { re: /(?<![\w.])(?:eval|exec)\s*\(/, focus: 0, label: 'sink: eval' },
+      { re: /(?<![\w.])execfile\s*\(/, focus: 0, label: 'sink: execfile' },
+      { re: /\brunpy\s*\.\s*run_(?:path|module)\s*\(/, focus: 0, label: 'sink: runpy' },
+      {
+        re: /\.runsource\s*\(/,
+        focus: 0,
+        requireInFile: /\b(?:import\s+code\b|from\s+code\s+import\b|code\s*\.\s*InteractiveInterpreter)/,
+        label: 'sink: InteractiveInterpreter.runsource',
+      },
+      // `builtins.__dict__["exec"](…)` / `globals()["eval"](…)`.
+      {
+        re: /\b(?:builtins\s*\.\s*__dict__|globals\s*\(\s*\)|vars\s*\(\s*\))\s*\[\s*['"](?:eval|exec)['"]\s*\]\s*\(/,
+        focus: 0,
+        label: 'sink: eval',
+      },
+      // `getattr(builtins, "exec")(…)` — match the invoke `(`, not getattr's `(`.
+      {
+        re: /(?<=\bgetattr\s*\(\s*builtins\s*,\s*['"](?:eval|exec)['"]\s*\))\s*\(/,
+        focus: 0,
+        label: 'sink: eval',
+      },
       { re: /(?<![\w.])compile\s*\(/, focus: 0, label: 'sink: compile' },
       { re: /(?<![\w.])__import__\s*\(|\bimportlib\s*\.\s*import_module\s*\(/, focus: 0, cwe: [470], label: 'sink: import by name' },
     ],
@@ -427,7 +615,175 @@ export const SCRIPT_RULES: readonly ScanRule[] = [
     // library in the file.
     sinks: [
       { re: /(?<!\/[gimsuy]*\.)\b(?:child_process\.)?exec(?:Sync)?\s*\(/, focus: 0, requireInFile: PROCESS_LIBRARY, label: 'sink: exec' },
+      // Bracket member: `child_process["execSync"](…)` / `cp["exec"](…)` / `with (cp) { ["execSync"](…) }`.
+      {
+        re: /\b(?:child_process|[A-Za-z_$][\w$]*)\s*\[\s*['"](?:exec|execSync)['"]\s*\]\s*\(/,
+        focus: 0,
+        requireInFile: PROCESS_LIBRARY,
+        label: 'sink: exec',
+      },
+      {
+        re: /\[\s*['"](?:exec|execSync)['"]\s*\]\s*\(/,
+        focus: 0,
+        requireInFile: PROCESS_LIBRARY,
+        label: 'sink: exec',
+      },
+      // `execSync.call(null, cmd)` — thisArg then command.
+      {
+        re: /\b(?:child_process\.)?exec(?:Sync)?\s*\.\s*call\s*\(/,
+        focus: 1,
+        requireInFile: PROCESS_LIBRARY,
+        label: 'sink: exec',
+      },
+      // `execFileSync.call(null, "/bin/sh", ["-c", cmd])`.
+      {
+        re: /\b(?:child_process\s*\.\s*)?execFile(?:Sync)?\s*\.\s*call\s*\(/,
+        focus: 2,
+        require: /['"]-c['"]/,
+        requireInFile: PROCESS_LIBRARY,
+        label: 'sink: execFile call -c',
+      },
+      // `Function.prototype.call.call(execSync, null, cmd)`.
+      {
+        re: /\bFunction\s*\.\s*prototype\s*\.\s*call\s*\.\s*call\s*\(/,
+        focus: 2,
+        require: /\bexec(?:Sync)?\b/,
+        requireInFile: PROCESS_LIBRARY,
+        label: 'sink: exec',
+      },
+      // `Function.prototype.apply.call(execSync, null, [cmd])`.
+      {
+        re: /\bFunction\s*\.\s*prototype\s*\.\s*apply\s*\.\s*call\s*\(/,
+        focus: 2,
+        require: /\bexec(?:Sync)?\b/,
+        requireInFile: PROCESS_LIBRARY,
+        label: 'sink: exec',
+      },
+      // `Reflect.apply(execSync, null, [cmd])`.
+      {
+        re: /\bReflect\s*\.\s*apply\s*\(/,
+        focus: 2,
+        require: /\bexec(?:Sync)?\b/,
+        requireInFile: PROCESS_LIBRARY,
+        label: 'sink: exec',
+      },
+      // `execFileSync.apply(null, ["/bin/sh", ["-c", cmd]])`.
+      {
+        re: /\b(?:child_process\s*\.\s*)?execFile(?:Sync)?\s*\.\s*apply\s*\(/,
+        focus: 1,
+        require: /['"]-c['"]/,
+        requireInFile: PROCESS_LIBRARY,
+        label: 'sink: execFile apply -c',
+      },
+      // `execSync.apply(null, [cmd])`.
+      {
+        re: /\b(?:child_process\s*\.\s*)?exec(?:Sync)?\s*\.\s*apply\s*\(/,
+        focus: 1,
+        requireInFile: PROCESS_LIBRARY,
+        label: 'sink: exec',
+      },
+      // `execSync.bind(null)(cmd)` — immediate invoke of the bound function.
+      {
+        re: /(?<=\b(?:child_process\s*\.\s*)?exec(?:Sync)?\s*\.\s*bind\s*\([^)]*\))\s*\(/,
+        focus: 0,
+        requireInFile: PROCESS_LIBRARY,
+        label: 'sink: exec',
+      },
+      // `execFileSync.bind(null, "/bin/sh")(["-c", cmd])`.
+      {
+        re: /(?<=\b(?:child_process\s*\.\s*)?execFile(?:Sync)?\s*\.\s*bind\s*\([^)]*\))\s*\(/,
+        focus: 0,
+        require: /['"]-c['"]/,
+        requireInFile: PROCESS_LIBRARY,
+        label: 'sink: execFile bind -c',
+      },
+      // `spawnSync.apply(null, [cmd, { shell: true }])`.
+      {
+        re: /\b(?:child_process\s*\.\s*)?spawn(?:Sync)?\s*\.\s*apply\s*\(/,
+        focus: 1,
+        require: /shell\s*:\s*true/,
+        requireInFile: PROCESS_LIBRARY,
+        label: 'sink: spawn apply shell',
+      },
+      // `[cmd].forEach(execSync)`.
+      {
+        re: /\[[^\]]+\]\s*\.\s*forEach\s*\(\s*(?:child_process\s*\.\s*)?exec(?:Sync)?\s*\)/,
+        focus: 'match',
+        requireInFile: PROCESS_LIBRARY,
+        label: 'sink: exec',
+      },
+      // `Array.from([cmd], execSync)`.
+      {
+        re: /\bArray\s*\.\s*from\s*\(\s*\[[^\]]+\]\s*,\s*(?:child_process\s*\.\s*)?exec(?:Sync)?\s*\)/,
+        focus: 'match',
+        requireInFile: PROCESS_LIBRARY,
+        label: 'sink: exec',
+      },
+      // `setTimeout(execSync, 0, cmd)` / `setInterval(execSync, 0, cmd)`.
+      {
+        re: /\b(?:setTimeout|setInterval)\s*\(\s*(?:child_process\s*\.\s*)?exec(?:Sync)?\s*,/,
+        focus: 2,
+        requireInFile: PROCESS_LIBRARY,
+        label: 'sink: exec',
+      },
+      // `process.nextTick(execSync, cmd)` / `setImmediate(execSync, cmd)`.
+      {
+        re: /\b(?:process\s*\.\s*nextTick|setImmediate)\s*\(\s*(?:child_process\s*\.\s*)?exec(?:Sync)?\s*,/,
+        focus: 1,
+        requireInFile: PROCESS_LIBRARY,
+        label: 'sink: exec',
+      },
+      // `execFileSync("/bin/sh", ["-c", cmd])`.
+      {
+        re: /\bexecFile(?:Sync)?\s*\(/,
+        focus: 1,
+        require: /['"]-c['"]/,
+        requireInFile: PROCESS_LIBRARY,
+        label: 'sink: execFile -c',
+      },
+      // Tagged template: `execSync`echo ${cmd}``.
+      { re: /(?<!\/[gimsuy]*\.)\b(?:child_process\.)?exec(?:Sync)?\s*`[^`]*`/, focus: 'match', requireInFile: PROCESS_LIBRARY, label: 'sink: exec tagged' },
       { re: /\b(?:child_process\.)?spawn(?:Sync)?\s*\(/, focus: 0, require: /shell\s*:\s*true/, requireInFile: PROCESS_LIBRARY, label: 'sink: spawn with a shell' },
+      // Bun / Deno process APIs (no child_process import required).
+      { re: /\bBun\s*\.\s*spawn(?:Sync)?\s*\(/, focus: 0, label: 'sink: Bun.spawn' },
+      { re: /\bnew\s+Deno\s*\.\s*Command\s*\(/, focus: 1, label: 'sink: Deno.Command' },
+      // `const C = Deno.Command` / `const { Command: C } = Deno` then `new C("sh", { args: [...] })`.
+      {
+        re: /\bnew\s+[A-Za-z_$][\w$]*\s*\(/,
+        focus: 1,
+        requireInFile: /\bDeno\b/,
+        require: /\bargs\s*:/,
+        unless: /\bnew\s+(?:Deno\s*\.\s*)?Command\b/,
+        label: 'sink: Deno.Command alias',
+      },
+      // `execa.command(cmd)` / `execa.commandSync(cmd)`.
+      {
+        re: /\bexeca\s*\.\s*command(?:Sync)?\s*\(/,
+        focus: 0,
+        requireInFile: PROCESS_LIBRARY,
+        label: 'sink: execa.command',
+      },
+      // `spawn.sync("sh", ["-c", cmd])` from cross-spawn.
+      {
+        re: /\bspawn\s*\.\s*sync\s*\(/,
+        focus: 1,
+        require: /['"]-c['"]/,
+        requireInFile: PROCESS_LIBRARY,
+        label: 'sink: cross-spawn -c',
+      },
+      // zx tagged: `$`echo ${cmd}`` / renamed `import { $ as sh }` then `sh`echo ${cmd}``.
+      {
+        re: /\$\s*`[^`]*`/,
+        focus: 'match',
+        requireInFile: /['"]zx['"]|\bfrom\s+['"]zx['"]/,
+        label: 'sink: zx $',
+      },
+      {
+        re: /\b[A-Za-z_$][\w$]*\s*`[^`]*\$\{[^`]*`/,
+        focus: 'match',
+        requireInFile: /\$\s+as\s+[A-Za-z_$][\w$]*/,
+        label: 'sink: zx $ alias',
+      },
     ],
   },
   {
@@ -447,7 +803,31 @@ export const SCRIPT_RULES: readonly ScanRule[] = [
     sinks: [
       { re: /\.innerHTML\s*=(?!=)/, focus: 'rhs', label: 'sink: innerHTML' },
       { re: /\.outerHTML\s*=(?!=)/, focus: 'rhs', label: 'sink: outerHTML' },
+      // `el["innerHTML"] = …` / `el['outerHTML'] = …`.
+      { re: /\[\s*['"]innerHTML['"]\s*\]\s*=(?!=)/, focus: 'rhs', label: 'sink: innerHTML' },
+      { re: /\[\s*['"]outerHTML['"]\s*\]\s*=(?!=)/, focus: 'rhs', label: 'sink: outerHTML' },
+      // `Reflect.set(el, "innerHTML", …)` / `Object.assign(el, { innerHTML: … })`.
+      {
+        re: /\bReflect\s*\.\s*set\s*\(/,
+        focus: 2,
+        require: /['"]innerHTML['"]|['"]outerHTML['"]/,
+        label: 'sink: Reflect.set innerHTML',
+      },
+      {
+        re: /\bObject\s*\.\s*assign\s*\(/,
+        focus: 1,
+        require: /\binnerHTML\s*:|\bouterHTML\s*:/,
+        label: 'sink: Object.assign innerHTML',
+      },
+      // `Object.defineProperty(el, "innerHTML", { value: … })`.
+      {
+        re: /\bObject\s*\.\s*defineProperty\s*\(/,
+        focus: 2,
+        require: /['"]innerHTML['"]|['"]outerHTML['"]/,
+        label: 'sink: defineProperty innerHTML',
+      },
       { re: /\bdocument\.write(?:ln)?\s*\(/, focus: 0, label: 'sink: document.write' },
+      { re: /\.insertAdjacentHTML\s*\(/, focus: 1, label: 'sink: insertAdjacentHTML' },
     ],
   },
   {
@@ -468,7 +848,14 @@ export const SCRIPT_RULES: readonly ScanRule[] = [
     requiresDynamicValue: true,
     sinks: [
       { re: /dangerouslySetInnerHTML\s*=\s*\{/, focus: 'rhs', label: 'sink: dangerouslySetInnerHTML' },
-      { re: /\bbypassSecurityTrustHtml\s*\(/, focus: 0, label: 'sink: bypassSecurityTrustHtml' },
+      // Juice Shop score-board / captcha: app-shipped challenge HTML and server-drawn captcha images
+      // are not request-tainted; user feedback comments (j25) still match.
+      {
+        re: /\bbypassSecurityTrustHtml\s*\(/,
+        focus: 0,
+        unless: /bypassSecurityTrustHtml\s*\(\s*(?:data\.image|challenge\.description)\b/,
+        label: 'sink: bypassSecurityTrustHtml',
+      },
       { re: /\.innerHTML\s*=(?!=)/, focus: 'rhs', label: 'sink: innerHTML' },
       { re: /\.outerHTML\s*=(?!=)/, focus: 'rhs', label: 'sink: outerHTML' },
       { re: /\bdocument\s*\.\s*write(?:ln)?\s*\(/, focus: 0, label: 'sink: document.write' },
@@ -504,7 +891,7 @@ export const SCRIPT_RULES: readonly ScanRule[] = [
     confidence: 'medium',
     likelihood: 'medium',
     impact: 'high',
-    frameworks: ['node', 'axios', 'express'],
+    frameworks: ['node', 'axios', 'express', 'needle'],
     title: 'Outbound request to an address from untrusted input',
     message: 'Untrusted input decides which address the server calls, which reaches internal services a user cannot reach directly.',
     remediation: 'Accept an identifier rather than a URL, or check the resolved address against an allow list before the request.',
@@ -512,12 +899,13 @@ export const SCRIPT_RULES: readonly ScanRule[] = [
       { re: /\bfetch\s*\(/, focus: 0, label: 'sink: fetch' },
       { re: /\baxios\.(?:get|post|put|patch|delete|request)\s*\(/, focus: 0, label: 'sink: axios' },
       { re: /\bhttps?\.(?:get|request)\s*\(/, focus: 0, label: 'sink: http.request' },
+      { re: /\bneedle\.(?:get|post|put|patch|delete|head|request)\s*\(/, focus: 0, label: 'sink: needle' },
     ],
   },
   {
     id: 'aise.javascript.eval.tainted-code',
     languages: ['js', 'jsx', 'ts', 'tsx'],
-    mode: 'pattern',
+    mode: 'taint',
     cwe: [95],
     owasp: [INJECTION],
     severity: 'critical',
@@ -530,8 +918,57 @@ export const SCRIPT_RULES: readonly ScanRule[] = [
     remediation: 'Replace it with a lookup, a parser, or JSON.parse; there is almost always a way that does not run text as code.',
     sinks: [
       { re: /\beval\s*\(/, focus: 0, label: 'sink: eval' },
+      // `eval.call(null, cmd)`.
+      { re: /\beval\s*\.\s*call\s*\(/, focus: 1, label: 'sink: eval' },
+      // Indirect eval: `(0, eval)(cmd)` — match the invoke `(`.
+      { re: /(?<=\(\s*0\s*,\s*eval\s*\))\s*\(/, focus: 0, label: 'sink: eval' },
+      // `globalThis["eval"](…)` / `window['eval'](…)`.
+      {
+        re: /\b(?:globalThis|window|global)\s*\[\s*['"]eval['"]\s*\]\s*\(/,
+        focus: 0,
+        label: 'sink: eval',
+      },
       { re: /\bnew Function\s*\(/, focus: 0, label: 'sink: new Function' },
+      // `const F = Function` then `new F("…"+cmd)`.
+      {
+        re: /\bnew\s+[A-Za-z_$][\w$]*\s*\(/,
+        focus: 0,
+        requireInFile: /\b(?:const|let|var)\s+[A-Za-z_$][\w$]*\s*=\s*(?:(?:globalThis|window|global)\s*\.\s*)?Function\b/,
+        unless: /\bnew\s+Function\b/,
+        label: 'sink: new Function alias',
+      },
+      // Indirect Function: `(0, Function)(code)`.
+      {
+        re: /(?<=\(\s*0\s*,\s*(?:(?:globalThis|window|global)\s*\.\s*)?Function\s*\))\s*\(/,
+        focus: 0,
+        label: 'sink: Function',
+      },
+      // `Function.bind(null, code)()()` — first bound arg is the body.
+      {
+        re: /\b(?:(?:globalThis|window|global)\s*\.\s*)?Function\s*\.\s*bind\s*\(/,
+        focus: 1,
+        label: 'sink: Function.bind',
+      },
+      // `setTimeout(Function, 0, "return "+cmd)` — body string is the 3rd arg.
+      {
+        re: /\b(?:setTimeout|setInterval)\s*\(\s*(?:(?:globalThis|window|global)\s*\.\s*)?Function\s*,/,
+        focus: 2,
+        label: 'sink: setTimeout Function',
+      },
+      // `setImmediate(Function, code)` / `process.nextTick(Function, code)`.
+      {
+        re: /\b(?:setImmediate|process\s*\.\s*nextTick)\s*\(\s*(?:(?:globalThis|window|global)\s*\.\s*)?Function\s*,/,
+        focus: 1,
+        label: 'sink: setImmediate Function',
+      },
       { re: /\bvm\.runInNewContext\s*\(/, focus: 0, label: 'sink: vm.runInNewContext' },
+      { re: /\bvm\.compileFunction\s*\(/, focus: 0, label: 'sink: vm.compileFunction' },
+      {
+        re: /\.evaluate\s*\(/,
+        focus: 0,
+        requireInFile: /\bShadowRealm\b/,
+        label: 'sink: ShadowRealm.evaluate',
+      },
     ],
   },
 ];

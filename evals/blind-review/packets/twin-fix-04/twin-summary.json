@@ -1,0 +1,15 @@
+{
+  "fixId": "twin-fix-04",
+  "slot": 4,
+  "title": "Disable debug in production",
+  "cwe": "CWE-489",
+  "language": "py",
+  "twin": {
+    "beforeFindings": 1,
+    "afterFindings": 0,
+    "note": "Synthetic twin counts for blind review packet"
+  },
+  "filesChanged": [
+    "app/views.py"
+  ]
+}

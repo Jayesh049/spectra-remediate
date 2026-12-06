@@ -1,0 +1,15 @@
+{
+  "fixId": "twin-fix-19",
+  "slot": 19,
+  "title": "AuthZ check before update",
+  "cwe": "CWE-639",
+  "language": "js",
+  "twin": {
+    "beforeFindings": 1,
+    "afterFindings": 0,
+    "note": "Synthetic twin counts for blind review packet"
+  },
+  "filesChanged": [
+    "src/handler.js"
+  ]
+}

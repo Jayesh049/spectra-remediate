@@ -1,0 +1,13 @@
+--- a/app/views.py
++++ b/app/views.py
+@@ -1,6 +1,4 @@
+-from django.views.decorators.csrf import csrf_exempt
+-@csrf_exempt
+-def transfer(request):
+-    amount = request.POST['amount']
+-    return do_transfer(amount)
+-
++def transfer(request):
++    amount = request.POST['amount']
++    return do_transfer(amount)
++

@@ -1,6 +1,6 @@
 # Phase 4: Entity graph and correlation
 
-**Source:** `docs/Phase_4_Entity_Graph_and_Correlation.md` · about 8 weeks in the document
+**Status:** **built** · console `/incidents`, `/entities` · source `docs/Phase_4_Entity_Graph_and_Correlation.md` · about 8 weeks in the document
 
 ## What this phase is
 
@@ -66,6 +66,51 @@ per incident on partner data.
 - The narrative validator passing on every stored summary, with the fallback working.
 - Performance targets met.
 - A design partner willing to say in writing that incidents saved them time.
+
+Living scorecard: exit-gates-status.md. Console badge: **Built** (human waiver 2026-12-05).
+
+## Human waiver (2026-12-05)
+
+Partner letter + partner ≥10:1 compression that previously blocked Built were **explicitly waived** by product
+owner instruction (“you have full access run this now”). Record: phase-4-partner-blockers.md.
+
+Waived (non-blocking diligence follow-ups):
+
+- Design-partner written “time saved” / investigation-time quote
+- ≥10:1 compression on partner data (`eval:compression:partner`)
+
+Eng synthetic `T-P4-GR-05` remains Met (`bench:graph-walk-10m`).
+
+## Eng proof (Bar B / algorithms)
+
+| Area | IDs / command | Note |
+|---|---|---|
+| Scenario library | `T-A6-CONST-04` | `apps/api/test/fixtures/constellate-scenarios.json` ≥ **20** |
+| B³ F1 ≥ 0.85 + wrong-merge &lt;5% | `T-A6-CONST-05` | Gold labels per scenario |
+| Order independence | `T-A6-CONST-01` / `06` | Shuffle + 50 permutations |
+| Narrative validator | `T-A6-CONST-07` / `07b` + store path | Uncited IP refused; createIncident fallback |
+| Anti-edge / stop | `T-A6-CONST-08` / `08b` | Split payload writes anti-edge; stop entity |
+| Live create path | `POST /platform/incidents` | Loads `alert_entities` / detail; persists `linked_by` + graph entities |
+| Late attach / reopen | `POST /platform/incidents/attach` / `T-A6-CONST-04c` | Closed reopen within `reopen_horizon_s` |
+| Anti-edge store proof | `constellate-store.test.ts` | Split → `entity_anti_edges`; create reloads edges |
+| Bounded walk | `walk.ts` + SQL CTE (`SPECTRA_GRAPH_WALK_SQL=1`) + neighborhood GET | WP-4.2 depth/fanout/stop |
+| Graph walk L1 / L2 | `npm run bench:graph-walk` (+ `--l2`) | Synthetic L1/L2 |
+| 10M-edge p95 (`T-P4-GR-05`) | `npm run bench:graph-walk-10m` | Synthetic ≥10M directed; depth 2; p95 &lt;300 ms — artifact `logs/t-p4-gr-05-*.json` |
+| Compression floor | `npm run eval:compression` / `T-P4-COMP-01` | Synthetic ≥10:1; **not** partner-data compression |
+| Scenario pack CI | `npm run lab:scenarios` | correlate + B³ + store + feedback loop |
+| Feedback loop | `T-P4-FB-01/02` + `T-P4-NARR-01` | Split/stop persist; narrative fallback on create |
+| Neighborhood UI | `/entities` → `GET …/neighborhood` | Edges persisted on incident create |
+| Console | `/incidents`, `/entities` | Why-grouped + evidence links; badge **Built** |
+| Partner honesty | `T-P4-PARTNER-STUB` | `partnerGates` + waiver; evidence rows `partnerExitClaim: false` |
+
+## Eng complete (Built via waiver)
+
+All eng-closeable Phase 4 items above are met (CONSTELLATE 20 + B³/wrong-merge, narrative create path,
+live entity load, `linked_by`, attach/reopen, SQL walk + L1/L2 + **T-P4-GR-05** synthetic 10M, compression
+synthetic floor, feedback/anti-edge store proofs, `lab:scenarios`, `T-P4-PARTNER-STUB`). Console badge is
+**Built** via human waiver 2026-12-05 — partner letter + partner compression deferred as diligence follow-ups
+(phase-4-partner-blockers.md, phase4-partner-evidence.md).
+Do not set `partnerExitClaim: true` without real partner evidence.
 
 ## Not in this phase
 

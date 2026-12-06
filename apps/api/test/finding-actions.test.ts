@@ -115,6 +115,12 @@ before(async () => {
   app = await buildApp({ logger: false });
   owner = await createTenant('factions');
   other = await createTenant('factions-other');
+  // fix_pr is a team entitlement — free plan correctly returns 402.
+  const { withTenant } = await import('../src/db/client');
+  const { setBillingPlan } = await import('../src/services/billing/accounts');
+  await withTenant(owner.tenantId, owner.userId, () => setBillingPlan(owner.tenantId, 'team'));
+  // Other tenant also on team so cross-tenant PR attempt is 404 (not free-plan 402).
+  await withTenant(other.tenantId, other.userId, () => setBillingPlan(other.tenantId, 'team'));
   ownerToken = await signIn(owner);
   otherToken = await signIn(other);
   const minted = await call(ownerToken, 'POST', '/auth/tokens', { name: 'read only', role: 'viewer' });

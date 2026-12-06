@@ -1,0 +1,118 @@
+[
+  {
+    "id": "T-P5-COST-01",
+    "steps": [
+      { "tool": "get_incident" },
+      { "tool": "list_incident_alerts" },
+      { "tool": "list_findings" },
+      { "tool": "propose_fix" },
+      { "tool": "finish_investigation" }
+    ]
+  },
+  {
+    "id": "T-P5-COST-02",
+    "steps": [
+      { "tool": "list_findings" },
+      { "tool": "scan_diff" },
+      { "tool": "check_package" },
+      { "tool": "finish_investigation" }
+    ]
+  },
+  {
+    "id": "T-P5-COST-03",
+    "steps": [
+      { "tool": "get_incident" },
+      { "tool": "query_events" },
+      { "tool": "list_findings" },
+      { "tool": "request_playbook" },
+      { "tool": "finish_investigation" }
+    ]
+  },
+  {
+    "id": "T-P5-COST-04",
+    "steps": [
+      { "tool": "list_findings" },
+      { "tool": "list_findings" },
+      { "tool": "propose_fix" },
+      { "tool": "finish_investigation" }
+    ]
+  },
+  {
+    "id": "T-P5-COST-05",
+    "steps": [
+      { "tool": "check_package" },
+      { "tool": "scan_diff" },
+      { "tool": "propose_fix" },
+      { "tool": "finish_investigation" }
+    ]
+  },
+  {
+    "id": "T-P5-COST-06",
+    "steps": [
+      { "tool": "get_incident" },
+      { "tool": "list_incident_alerts" },
+      { "tool": "query_events" },
+      { "tool": "list_findings" },
+      { "tool": "propose_fix" },
+      { "tool": "finish_investigation" }
+    ]
+  },
+  {
+    "id": "T-P5-COST-07",
+    "steps": [
+      { "tool": "list_findings" },
+      { "tool": "finish_investigation" }
+    ]
+  },
+  {
+    "id": "T-P5-COST-08",
+    "steps": [
+      { "tool": "get_incident" },
+      { "tool": "list_findings" },
+      { "tool": "scan_diff" },
+      { "tool": "check_package" },
+      { "tool": "propose_fix" },
+      { "tool": "request_playbook" },
+      { "tool": "finish_investigation" }
+    ]
+  },
+  {
+    "id": "T-P5-COST-09",
+    "steps": [
+      { "tool": "query_events" },
+      { "tool": "list_incident_alerts" },
+      { "tool": "propose_fix" },
+      { "tool": "finish_investigation" }
+    ]
+  },
+  {
+    "id": "T-P5-COST-10",
+    "steps": [
+      { "tool": "list_findings" },
+      { "tool": "check_package" },
+      { "tool": "check_package" },
+      { "tool": "scan_diff" },
+      { "tool": "finish_investigation" }
+    ]
+  },
+  {
+    "id": "T-P5-COST-11",
+    "steps": [
+      { "tool": "get_incident" },
+      { "tool": "list_findings" },
+      { "tool": "list_findings" },
+      { "tool": "propose_fix" },
+      { "tool": "propose_fix" },
+      { "tool": "finish_investigation" }
+    ]
+  },
+  {
+    "id": "T-P5-COST-12",
+    "steps": [
+      { "tool": "scan_diff" },
+      { "tool": "scan_diff" },
+      { "tool": "check_package" },
+      { "tool": "finish_investigation" }
+    ]
+  }
+]

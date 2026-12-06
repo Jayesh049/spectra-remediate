@@ -8,7 +8,7 @@
  * that must be joinable later (a session, a principal, a client address) is hashed with a
  * per-process salt, so two requests can be seen to belong together without either being readable.
  */
-import { createHash, createHmac, randomBytes } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import type { AuthenticationContext, Parameter, SessionContext } from '../security-core/models';
 
 /** Header names whose values are kept. Nothing on this list can carry a credential. */
@@ -76,7 +76,24 @@ const SESSION_COOKIE = /^(?:\.AspNetCore\.(?:Session|Identity\.Application|Cooki
 /** Custom request headers are inputs too; standard ones the browser sets are not. */
 const STANDARD_REQUEST_HEADER = /^(?:accept|accept-encoding|accept-language|cache-control|connection|content-length|content-type|host|origin|pragma|referer|user-agent|upgrade-insecure-requests|sec-fetch-\w+|sec-ch-ua\w*|te|trailer|transfer-encoding|upgrade|via|x-forwarded-\w+|x-real-ip|dnt|if-\w+|range|expect|keep-alive|cookie|authorization|proxy-authorization)$/i;
 
-const SALT = process.env.SPECTRA_HASH_SALT || process.env.JWT_SECRET || randomBytes(16).toString('hex');
+/**
+ * One salt for the whole deployment so proxy and .NET Observer hashes match across restarts.
+ * Prefer SPECTRA_HASH_SALT; JWT_SECRET is allowed only outside production. Never invent a
+ * per-process random salt (that broke cross-restart correlation).
+ */
+function resolveHashSalt(): string {
+  const dedicated = process.env.SPECTRA_HASH_SALT?.trim();
+  if (dedicated) return dedicated;
+  const jwt = process.env.JWT_SECRET?.trim();
+  if (jwt) return jwt;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('SPECTRA_HASH_SALT (or JWT_SECRET) must be set in production so actor hashes stay stable');
+  }
+  // Dev/test only: fixed string so restarts still correlate; never randomBytes.
+  return 'spectra-dev-hash-salt';
+}
+
+const SALT = resolveHashSalt();
 
 export function sha256(text: string): string {
   return createHash('sha256').update(text).digest('hex');

@@ -1,0 +1,15 @@
+{
+  "fixId": "twin-fix-10",
+  "slot": 10,
+  "title": "Parameterize PHP query",
+  "cwe": "CWE-89",
+  "language": "php",
+  "twin": {
+    "beforeFindings": 1,
+    "afterFindings": 0,
+    "note": "Synthetic twin counts for blind review packet"
+  },
+  "filesChanged": [
+    "public/index.php"
+  ]
+}

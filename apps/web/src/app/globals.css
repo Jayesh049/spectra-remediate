@@ -73,10 +73,25 @@ a {
 }
 
 .nav a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: 13px;
   color: var(--spectra-text-muted);
   padding: 6px 0;
   border-bottom: 1px solid transparent;
+}
+
+/* Fallback chip spacing if console.css fails to load (HMR chunk flake). */
+.nav-phase {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  flex-shrink: 0;
+  margin-left: 0.35em;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .nav a:hover,
