@@ -299,7 +299,7 @@ function SecurityInner() {
   }
 
   return (
-    <div className="stack-gap">
+    <div className="page-shell stack-gap">
       <header className="page-head">
         <div>
           <div className="kicker">Detect</div>

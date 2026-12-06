@@ -405,8 +405,8 @@ function AgentPageInner() {
   }
 
   return (
-    <div className="stack-gap">
-      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
+    <div className="page-shell stack-gap">
+      <div className="page-head">
         <div>
           <h1 className="h1">AI security agent</h1>
           <p className="muted" style={{ marginBottom: 4 }}>
@@ -439,7 +439,7 @@ function AgentPageInner() {
           </button>
           <button
             type="button"
-            className="primary-btn btn-small"
+            className="btn btn--primary btn-small"
             disabled={busy}
             onClick={startRun}
             data-testid="agent-start-run"
@@ -599,7 +599,7 @@ function AgentPageInner() {
               </label>
               <button
                 type="button"
-                className="primary-btn btn-small"
+                className="btn btn--primary btn-small"
                 disabled={busy}
                 onClick={invokeTool}
                 data-testid="agent-tool-invoke"
@@ -620,7 +620,7 @@ function AgentPageInner() {
               </button>
               <button
                 type="button"
-                className="primary-btn btn-small"
+                className="btn btn--primary btn-small"
                 disabled={busy}
                 onClick={plannedInvestigate}
                 data-testid="agent-planned-investigate"
@@ -666,7 +666,7 @@ function AgentPageInner() {
               </p>
               <button
                 type="button"
-                className="primary-btn btn-small"
+                className="btn btn--primary btn-small"
                 disabled={busy}
                 onClick={resumeBudget}
                 data-testid="agent-resume-budget"
@@ -724,7 +724,7 @@ function AgentPageInner() {
             <span className="metric-label">Finish run</span>
             <button
               type="button"
-              className="primary-btn btn-small"
+              className="btn btn--primary btn-small"
               disabled={busy || !selectedId}
               onClick={() => finishRun('completed')}
               data-testid="agent-complete"

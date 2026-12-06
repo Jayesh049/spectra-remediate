@@ -269,7 +269,7 @@ export default function IncidentDetailPage() {
   const narrativeText = incident?.narrative || incident?.summary || 'No narrative yet.';
 
   return (
-    <div className="stack-gap">
+    <div className="page-shell stack-gap">
       <div className="row" style={{ justifyContent: 'space-between', gap: 16, alignItems: 'flex-start' }}>
         <div>
           <Link href="/incidents" className="muted" style={{ fontSize: 12 }}>
@@ -277,7 +277,7 @@ export default function IncidentDetailPage() {
           </Link>
           <h1 className="h1">{incident?.title ?? 'Incident'}</h1>
         </div>
-        <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+        <div className="page-actions">
           {incident && <span className="badge">{incident.status}</span>}
         </div>
       </div>
@@ -566,7 +566,7 @@ export default function IncidentDetailPage() {
           />
           <button
             type="button"
-            className="primary-btn btn-small"
+            className="btn btn--primary btn-small"
             disabled={busy || !attachAlertId.trim()}
             onClick={attachAlert}
             data-testid="incident-attach-submit"
@@ -583,7 +583,7 @@ export default function IncidentDetailPage() {
             <button
               key={s}
               type="button"
-              className={incident?.status === s ? 'primary-btn btn-small' : 'ghost-btn btn-small'}
+              className={incident?.status === s ? 'btn btn--primary btn-small' : 'ghost-btn btn-small'}
               disabled={busy}
               onClick={() => patchStatus(s)}
             >

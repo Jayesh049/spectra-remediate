@@ -143,13 +143,13 @@ function AuditInner() {
   }
 
   return (
-    <div className="stack-gap">
-      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
+    <div className="page-shell stack-gap">
+      <div className="page-head">
         <div>
           <h1 className="h1">Audit & Access</h1>
           <p className="muted">Append-only, hash-chained audit stream · RBAC · SSO-ready</p>
         </div>
-        <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+        <div className="page-actions">
           <PhaseManualHelpButton onClick={openHelp} testId="audit-help" />
           <button
             type="button"

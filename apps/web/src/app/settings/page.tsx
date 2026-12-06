@@ -251,8 +251,8 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="stack-gap">
-      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
+    <div className="page-shell stack-gap">
+      <div className="page-head">
         <div>
           <div className="muted" style={{ fontSize: 12, letterSpacing: '0.04em', textTransform: 'uppercase' }}>
             Govern
@@ -260,7 +260,7 @@ export default function SettingsPage() {
           <h1 className="h1">Settings</h1>
           <p className="muted">Full control for AI, SLA, billing, response, and integrations.</p>
         </div>
-        <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+        <div className="page-actions">
           <PhaseManualHelpButton onClick={openHelp} testId="settings-help" />
         </div>
       </div>
@@ -277,7 +277,7 @@ export default function SettingsPage() {
           <button
             key={t.id}
             type="button"
-            className={tab === t.id ? 'primary-btn btn-small' : 'ghost-btn btn-small'}
+            className={tab === t.id ? 'btn btn--primary btn-small' : 'ghost-btn btn-small'}
             onClick={() => setTab(t.id)}
           >
             {t.label}
@@ -472,11 +472,11 @@ export default function SettingsPage() {
               Kill switch is off. Enabling it blocks live playbook apply for this tenant.
             </p>
           )}
-          <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+          <div className="page-actions">
             <span className="metric-label" data-testid="kill-switch-state">
               State: {settings?.response?.kill_switch ? 'ON' : 'off'}
             </span>
-            <button type="button" className="primary-btn btn-small" onClick={() => setKill(true)} disabled={Boolean(settings?.response?.kill_switch)}>
+            <button type="button" className="btn btn--primary btn-small" onClick={() => setKill(true)} disabled={Boolean(settings?.response?.kill_switch)}>
               Enable kill switch
             </button>
             <button type="button" className="ghost-btn btn-small" onClick={() => setKill(false)} disabled={!settings?.response?.kill_switch}>
@@ -519,7 +519,7 @@ export default function SettingsPage() {
                 </label>
                 <button
                   type="button"
-                  className="primary-btn btn-small"
+                  className="btn btn--primary btn-small"
                   disabled={tokenBusy || !tokenName.trim()}
                   data-testid="token-create"
                   onClick={() => void createApiToken()}
@@ -601,10 +601,10 @@ export default function SettingsPage() {
           <div className="stack-gap">
             <div className="metric-label">Notification connectors</div>
             <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-              <button type="button" className="primary-btn btn-small" data-testid="connect-jira" onClick={() => connectIntegration('jira')}>
+              <button type="button" className="btn btn--primary btn-small" data-testid="connect-jira" onClick={() => connectIntegration('jira')}>
                 Connect Jira (Fake)
               </button>
-              <button type="button" className="primary-btn btn-small" data-testid="connect-slack" onClick={() => connectIntegration('slack')}>
+              <button type="button" className="btn btn--primary btn-small" data-testid="connect-slack" onClick={() => connectIntegration('slack')}>
                 Connect Slack (Fake)
               </button>
               <button type="button" className="ghost-btn btn-small" onClick={loadIntegrations}>
@@ -647,7 +647,7 @@ export default function SettingsPage() {
           <div className="stack-gap">
             <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
               <div className="metric-label">Ingest keys (OTLP / stripped telemetry)</div>
-              <button type="button" className="primary-btn btn-small" data-testid="settings-mint-ingest-key" onClick={mintIngestKey}>
+              <button type="button" className="btn btn--primary btn-small" data-testid="settings-mint-ingest-key" onClick={mintIngestKey}>
                 Mint key
               </button>
             </div>
@@ -808,7 +808,7 @@ function SlaPanel(props: {
       <div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
         <button
           type="button"
-          className="primary-btn btn-small"
+          className="btn btn--primary btn-small"
           data-testid="sla-save"
           onClick={() =>
             props.onSave({

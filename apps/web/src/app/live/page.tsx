@@ -269,7 +269,7 @@ function LiveInner() {
   }, [summary, projectId]);
 
   return (
-    <div className="stack-gap">
+    <div className="page-shell stack-gap">
       <header className="page-head">
         <div>
           <div className="kicker">Overview · real time</div>

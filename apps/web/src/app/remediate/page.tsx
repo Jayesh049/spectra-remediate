@@ -137,7 +137,7 @@ export default function RemediatePage() {
   };
 
   return (
-    <div className="stack-gap remediate-page">
+    <div className="page-shell stack-gap remediate-page">
       <div className="row upload-hero-head" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
         <div>
           <h1 className="h1">Remediate</h1>

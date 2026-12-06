@@ -455,10 +455,10 @@ export async function registerPlatformRoutes(app: FastifyInstance) {
       maxRows: Math.min(maxRows, 2000),
     });
     const ids = Array.from(new Set([id, ...hits.map((h) => h.entityId)]));
-    let edges: Array<{ src: string; dst: string; weight: number }> = [];
+    let edges: Array<{ src: string; dst: string; weight: number; reason: string | null }> = [];
     if (ids.length > 1) {
-      const rows = await q<{ src: string; dst: string; weight: number }>(
-        `SELECT src, dst, weight
+      const rows = await q<{ src: string; dst: string; weight: number; reason: string | null }>(
+        `SELECT src, dst, weight, reason
            FROM entity_edges
           WHERE tenant_id = $1
             AND src = ANY($2::text[])
@@ -467,7 +467,12 @@ export async function registerPlatformRoutes(app: FastifyInstance) {
           LIMIT 2000`,
         [req.user.tenantId, ids],
       );
-      edges = rows.map((r) => ({ src: r.src, dst: r.dst, weight: Number(r.weight) || 0 }));
+      edges = rows.map((r) => ({
+        src: r.src,
+        dst: r.dst,
+        weight: Number(r.weight) || 0,
+        reason: r.reason ?? null,
+      }));
     }
     return reply.send({ start: id, neighborhood: hits, edges });
   });

@@ -349,8 +349,8 @@ export default function ResponsePage() {
   }
 
   return (
-    <div className="stack-gap">
-      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
+    <div className="page-shell stack-gap">
+      <div className="page-head">
         <div>
           <h1 className="h1">Approved response</h1>
           <p className="muted">
@@ -358,7 +358,7 @@ export default function ResponsePage() {
             blocks live and undoes expiring changes.
           </p>
         </div>
-        <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+        <div className="page-actions">
           <PhaseManualHelpButton onClick={openHelp} testId="response-help" />
           <button type="button" className="ghost-btn btn-small" onClick={load}>
             Refresh
@@ -396,7 +396,7 @@ export default function ResponsePage() {
           </label>
           <button
             type="button"
-            className="primary-btn btn-small"
+            className="btn btn--primary btn-small"
             disabled={busy || !name.trim()}
             onClick={savePlaybook}
             data-testid="response-playbook-save"
@@ -682,7 +682,7 @@ export default function ResponsePage() {
                       <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
                         <button
                           type="button"
-                          className="primary-btn btn-small"
+                          className="btn btn--primary btn-small"
                           disabled={busy}
                           data-testid={`dry-run-${p.id}`}
                           onClick={() => plan(p.id, 'dry_run')}

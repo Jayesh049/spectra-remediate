@@ -130,13 +130,13 @@ function FindingsInner() {
   }
 
   return (
-    <div className="stack-gap">
-      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
+    <div className="page-shell stack-gap">
+      <div className="page-head">
         <div>
           <h1 className="h1">Findings Queue</h1>
           <p className="muted">By project, then by kind of vulnerability. Click a finding for its remediation map and diff.</p>
         </div>
-        <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+        <div className="page-actions">
           <PhaseManualHelpButton onClick={openHelp} testId="findings-help" />
         </div>
       </div>

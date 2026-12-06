@@ -109,13 +109,13 @@ export default function IncidentsPage() {
   }
 
   return (
-    <div className="stack-gap">
-      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
+    <div className="page-shell stack-gap">
+      <div className="page-head">
         <div>
           <h1 className="h1">Incidents</h1>
           <p className="muted">CONSTELLATE turns hundreds of alerts into a handful of readable incidents.</p>
         </div>
-        <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+        <div className="page-actions">
           <PhaseManualHelpButton onClick={openHelp} testId="incidents-help" />
           <button type="button" className="ghost-btn btn-small" onClick={load}>
             Refresh
@@ -197,7 +197,7 @@ export default function IncidentsPage() {
           />
           <button
             type="button"
-            className="primary-btn btn-small"
+            className="btn btn--primary btn-small"
             disabled={busy || !title.trim()}
             onClick={openIncident}
             data-testid="incidents-open"

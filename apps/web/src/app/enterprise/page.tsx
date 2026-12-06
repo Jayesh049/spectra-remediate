@@ -309,13 +309,13 @@ export default function EnterprisePage() {
   }
 
   return (
-    <div className="stack-gap">
-      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
+    <div className="page-shell stack-gap">
+      <div className="page-head">
         <div>
           <h1 className="h1">Enterprise</h1>
           <p className="muted">SSO domains, revocable sessions, SCIM tokens, teams, custom roles, hybrid runners, audit anchors.</p>
         </div>
-        <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+        <div className="page-actions">
           <PhaseManualHelpButton onClick={openHelp} testId="enterprise-help" />
           <button type="button" className="ghost-btn btn-small" onClick={() => void load()}>
             Refresh
@@ -365,7 +365,7 @@ export default function EnterprisePage() {
           onChange={(e) => setDomain(e.target.value)}
           style={{ minWidth: 240 }}
         />
-        <button type="button" className="primary-btn btn-small" disabled={busy || !domain.trim()} onClick={addDomain}>
+        <button type="button" className="btn btn--primary btn-small" disabled={busy || !domain.trim()} onClick={addDomain}>
           Add domain
         </button>
         {note && <span className="muted">{note}</span>}
@@ -453,7 +453,7 @@ export default function EnterprisePage() {
                       {!d.verified_at && (
                         <button
                           type="button"
-                          className="primary-btn btn-small"
+                          className="btn btn--primary btn-small"
                           disabled={busy}
                           data-testid={`verify-domain-${d.domain}`}
                           onClick={async () => {
@@ -486,7 +486,7 @@ export default function EnterprisePage() {
                       {d.verified_at && (
                         <button
                           type="button"
-                          className="primary-btn btn-small"
+                          className="btn btn--primary btn-small"
                           disabled={busy}
                           data-testid={`start-sso-${d.domain}`}
                           onClick={() => startSsoForDomain(d)}
@@ -514,7 +514,7 @@ export default function EnterprisePage() {
             style={{ maxWidth: 180 }}
             data-testid="scim-label"
           />
-          <button type="button" className="primary-btn btn-small" disabled={busy} onClick={mintScim} data-testid="scim-mint">
+          <button type="button" className="btn btn--primary btn-small" disabled={busy} onClick={mintScim} data-testid="scim-mint">
             Mint token
           </button>
         </div>
@@ -930,7 +930,7 @@ export default function EnterprisePage() {
           </label>
           <button
             type="button"
-            className="primary-btn btn-small"
+            className="btn btn--primary btn-small"
             disabled={busy || !anchorTipId.trim() || !anchorTipHash.trim()}
             data-testid="enterprise-anchor-record"
             onClick={async () => {
@@ -1047,7 +1047,7 @@ export default function EnterprisePage() {
           </label>
           <button
             type="button"
-            className="primary-btn btn-small"
+            className="btn btn--primary btn-small"
             disabled={busy || !runnerName.trim() || !runnerPublicKey.trim()}
             data-testid="runner-register"
             onClick={async () => {

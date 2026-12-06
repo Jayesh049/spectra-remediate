@@ -119,7 +119,7 @@ function SurfacePageInner() {
   const counts = exposure?.counts;
 
   return (
-    <div className="stack-gap">
+    <div className="page-shell stack-gap">
       <div>
         <h1 className="h1">Attack Surface Map</h1>
         <p className="muted">

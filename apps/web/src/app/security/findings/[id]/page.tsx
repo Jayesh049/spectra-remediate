@@ -119,7 +119,7 @@ export default function SecurityFindingPage() {
   if (error) return <div className="error">{error}</div>;
   if (!data) {
     return (
-      <div className="stack-gap" aria-busy="true">
+      <div className="page-shell stack-gap" aria-busy="true">
         <div className="skeleton" style={{ width: 320, height: 28 }} />
         <div className="skeleton" style={{ width: '60%' }} />
       </div>

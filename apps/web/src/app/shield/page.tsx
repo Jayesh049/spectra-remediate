@@ -47,8 +47,8 @@ export default function ShieldPage() {
   }
 
   return (
-    <div className="stack-gap">
-      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
+    <div className="page-shell stack-gap">
+      <div className="page-head">
         <div>
           <div className="muted" style={{ fontSize: 12, letterSpacing: '0.04em', textTransform: 'uppercase' }}>
             Edge
@@ -56,7 +56,7 @@ export default function ShieldPage() {
           <h1 className="h1">Shield</h1>
           <p className="muted">Included with your plan · Cloudflare Workers edge</p>
         </div>
-        <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+        <div className="page-actions">
           <PhaseManualHelpButton onClick={openHelp} testId="shield-help" />
           <button type="button" className="ghost-btn btn-small" onClick={load}>
             Refresh

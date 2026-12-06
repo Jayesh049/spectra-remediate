@@ -120,16 +120,16 @@ export default function EntitiesPage() {
   const entitiesById = entityById as Map<string, GraphEntity>;
 
   return (
-    <div className="stack-gap" data-testid="entities-console">
-      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
+    <div className="page-shell stack-gap" data-testid="entities-console">
+      <div className="page-head">
         <div>
           <h1 className="h1">Entity graph</h1>
           <p className="muted">
             Actors, IPs, tokens, and hosts linked across alerts — mark stop entities when humans say do not
-            correlate on this alone.
+            correlate on this alone. Click a graph node to focus; double-click to re-root the walk.
           </p>
         </div>
-        <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+        <div className="page-actions">
           <PhaseManualHelpButton onClick={openHelp} testId="entities-help" />
           <button type="button" className="ghost-btn btn-small" onClick={load}>
             Refresh
@@ -160,7 +160,7 @@ export default function EntitiesPage() {
           onChange={(e) => setKey(e.target.value)}
           style={{ minWidth: 240 }}
         />
-        <button type="button" className="primary-btn btn-small" disabled={busy || !key.trim()} onClick={markStop}>
+        <button type="button" className="btn btn--primary btn-small" disabled={busy || !key.trim()} onClick={markStop}>
           Mark stop
         </button>
         {note && <span className="muted">{note}</span>}
@@ -308,6 +308,7 @@ export default function EntitiesPage() {
             neighborhood={neighborhood}
             edges={graphEdges}
             entitiesById={entitiesById}
+            onFocus={(entityId) => setSelectedId(entityId)}
             onSelect={(entityId) => loadNeighborhood(entityId)}
           />
         )}

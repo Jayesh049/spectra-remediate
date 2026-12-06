@@ -103,7 +103,7 @@ export default function PosturePage() {
   const securityOpen = security?.findings.length ?? 0;
 
   return (
-    <div className="stack-gap">
+    <div className="page-shell stack-gap">
       <header className="page-head">
         <div>
           <div className="kicker">Overview{data.tenant?.name ? ` · ${data.tenant.name}` : ''}</div>

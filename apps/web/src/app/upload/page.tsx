@@ -33,7 +33,7 @@ export default function UploadPage() {
   }
 
   return (
-    <div className="stack-gap upload-page">
+    <div className="page-shell stack-gap upload-page">
       <div className="upload-hero-head">
         <h1 className="h1">Upload Project</h1>
         <p className="muted">

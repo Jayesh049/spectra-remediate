@@ -166,8 +166,8 @@ export default function ApprovalsPage() {
   }
 
   return (
-    <div className="stack-gap">
-      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
+    <div className="page-shell stack-gap">
+      <div className="page-head">
         <div>
           <h1 className="h1">SEAL approvals</h1>
           <p className="muted">
@@ -175,7 +175,7 @@ export default function ApprovalsPage() {
             Tokens are HMAC’d to args and single-use.
           </p>
         </div>
-        <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+        <div className="page-actions">
           <PhaseManualHelpButton onClick={openHelp} testId="approvals-help" />
           <button type="button" className="ghost-btn btn-small" onClick={load}>
             Refresh
@@ -205,7 +205,7 @@ export default function ApprovalsPage() {
           <button
             key={tab.value}
             type="button"
-            className={statusFilter === tab.value ? 'primary-btn btn-small' : 'ghost-btn btn-small'}
+            className={statusFilter === tab.value ? 'btn btn--primary btn-small' : 'ghost-btn btn-small'}
             onClick={() => {
               setStatusFilter(tab.value);
               setSelectedId(null);
@@ -262,7 +262,7 @@ export default function ApprovalsPage() {
           </label>
           <button
             type="button"
-            className="primary-btn btn-small"
+            className="btn btn--primary btn-small"
             disabled={createBusy || !createSourceId.trim()}
             data-testid="approval-create"
             onClick={async () => {
@@ -365,7 +365,7 @@ export default function ApprovalsPage() {
                         <div className="row" style={{ gap: 6 }} onClick={(e) => e.stopPropagation()}>
                           <button
                             type="button"
-                            className="primary-btn btn-small"
+                            className="btn btn--primary btn-small"
                             disabled={busyId === a.id}
                             onClick={() => decide(a.id, 'approved')}
                           >
@@ -552,7 +552,7 @@ export default function ApprovalsPage() {
                 <div className="row" style={{ gap: 8 }}>
                   <button
                     type="button"
-                    className="primary-btn btn-small"
+                    className="btn btn--primary btn-small"
                     disabled={busyId === detail.id}
                     onClick={() => decide(detail.id, 'approved')}
                   >
@@ -577,7 +577,7 @@ export default function ApprovalsPage() {
                   </p>
                   <button
                     type="button"
-                    className="primary-btn btn-small"
+                    className="btn btn--primary btn-small"
                     disabled={busyId === detail.id}
                     onClick={() => secondDecide(detail.id)}
                   >
@@ -593,9 +593,9 @@ export default function ApprovalsPage() {
               )}
 
               {detail.status === 'approved' && detail.tokenHmac && !blockTierNeedsSecond(detail) && (
-                <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+                <div className="page-actions">
                   <Link
-                    className="primary-btn btn-small"
+                    className="btn btn--primary btn-small"
                     href={`/agent?runId=${encodeURIComponent(detail.sourceId)}&approvalId=${encodeURIComponent(detail.id)}&tokenHmac=${encodeURIComponent(detail.tokenHmac)}`}
                     data-testid="approvals-resume-agent"
                   >

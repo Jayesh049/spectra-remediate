@@ -198,13 +198,13 @@ export default function EdgemapPage() {
   }
 
   return (
-    <div className="stack-gap">
-      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
+    <div className="page-shell stack-gap">
+      <div className="page-head">
         <div>
           <h1 className="h1">EDGEMAP</h1>
           <p className="muted">Which endpoints exist, which are exposed, and which OpenAPI specs drift from reality.</p>
         </div>
-        <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+        <div className="page-actions">
           <PhaseManualHelpButton onClick={openHelp} testId="edgemap-help" />
           <button type="button" className="ghost-btn btn-small" onClick={load} disabled={!projectId.trim()}>
             Refresh
@@ -314,7 +314,7 @@ export default function EdgemapPage() {
         />
         <button
           type="button"
-          className="primary-btn btn-small"
+          className="btn btn--primary btn-small"
           disabled={busy || !projectId.trim()}
           onClick={compute}
           data-testid="edgemap-compute"
@@ -418,7 +418,7 @@ export default function EdgemapPage() {
           <div className="metric-label">Ingest keys (stripped telemetry)</div>
           <button
             type="button"
-            className="primary-btn btn-small"
+            className="btn btn--primary btn-small"
             disabled={busy}
             data-testid="mint-ingest-key"
             onClick={async () => {

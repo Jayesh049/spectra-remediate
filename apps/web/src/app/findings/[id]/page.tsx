@@ -195,7 +195,7 @@ export default function FindingDetailPage() {
   const decided: Decision | null = finding.decision ?? null;
 
   return (
-    <div className="stack-gap">
+    <div className="page-shell stack-gap">
       <div>
         <Link href={`/findings?projectId=${encodeURIComponent(finding.projectId)}`} className="muted">
           ← {project?.name ?? 'Findings'}
@@ -356,7 +356,7 @@ export default function FindingDetailPage() {
           )}
           {verifyResult && (
             <div className="panel stack-gap" data-testid="verify-result">
-              <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+              <div className="page-actions">
                 <span className="metric-label">Verification</span>
                 <span
                   className={
