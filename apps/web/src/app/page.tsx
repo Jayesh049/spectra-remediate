@@ -6,11 +6,15 @@
  * workflow (/posture) and the security scanner (/security/findings), and each panel says which.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { api, getToken } from '@/lib/api';
 import { SEVERITIES } from '@/lib/security';
+import { PhaseManual, PhaseManualHelpButton, usePhaseManualHelp } from '@/components/platform/PhaseManual';
+import { MANUALS } from '@/lib/consoleManuals';
+import { RouteSkeleton } from '@/components/ui/RouteSkeleton';
+import { SeverityBarChart } from '@/components/charts/SimpleCharts';
 
 interface Posture {
   tenant?: { name?: string };
@@ -66,6 +70,7 @@ function SeverityMix({ counts, href }: { counts: Record<string, number>; href: (
 
 export default function PosturePage() {
   const router = useRouter();
+  const { helpOpen, setHelpOpen, openHelp } = usePhaseManualHelp();
   const [data, setData] = useState<Posture | null>(null);
   // undefined while the request is in flight, null when it failed: loading must not read as "0 open".
   const [security, setSecurity] = useState<SecurityCounts | null | undefined>(undefined);
@@ -84,28 +89,21 @@ export default function PosturePage() {
       .catch(() => setSecurity(null));
   }, [router]);
 
+  const severityChart = useMemo(
+    () => (data ? data.bySeverity.map((s) => ({ name: s.severity, value: s.count })) : []),
+    [data],
+  );
+
   if (error) return <div className="error">{error}</div>;
   if (!data) {
-    return (
-      <div className="stack-gap" aria-busy="true">
-        <div className="skeleton" style={{ width: 220, height: 28 }} />
-        <div className="grid grid-4">
-          {[0, 1, 2, 3].map((k) => (
-            <div className="panel" key={k}>
-              <div className="skeleton" style={{ width: '50%' }} />
-              <div className="skeleton" style={{ width: '35%', height: 36, marginTop: 12 }} />
-            </div>
-          ))}
-        </div>
-      </div>
-    );
+    return <RouteSkeleton rows={4} />;
   }
 
   const workflowCounts = Object.fromEntries(data.bySeverity.map((s) => [s.severity, s.count]));
   const securityOpen = security?.findings.length ?? 0;
 
   return (
-    <div className="stack-gap">
+    <div className="page-shell stack-gap">
       <header className="page-head">
         <div>
           <div className="kicker">Overview{data.tenant?.name ? ` · ${data.tenant.name}` : ''}</div>
@@ -114,7 +112,8 @@ export default function PosturePage() {
             What is open, what is fixed and proven, and which project to look at first.
           </p>
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+          <PhaseManualHelpButton onClick={openHelp} testId="posture-help" />
           <Link href="/upload" className="btn">
             Upload a project
           </Link>
@@ -123,6 +122,17 @@ export default function PosturePage() {
           </Link>
         </div>
       </header>
+
+      <PhaseManual
+        content={MANUALS.posture}
+        helpOpen={helpOpen}
+        onHelpOpenChange={setHelpOpen}
+        testIdPrefix="posture"
+      />
+
+      {severityChart.some((d) => d.value > 0) && (
+        <SeverityBarChart data={severityChart} onSelect={(s) => router.push(`/findings?severity=${s}`)} />
+      )}
 
       <div className="grid grid-4">
         <div className="panel">

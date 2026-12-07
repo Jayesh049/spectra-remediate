@@ -4,12 +4,11 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { api, getToken } from '@/lib/api';
-import { PhaseStatusBadge } from '@/components/platform/PhaseStatusBadge';
-import { PartnerBlockersPanel } from '@/components/platform/PartnerBlockersPanel';
 import {
-  PartnerGatesPanel,
-  type PartnerGatesPayload,
-} from '@/components/platform/PartnerGatesPanel';
+  EntityNeighborhoodGraph,
+  type GraphEdge,
+  type GraphEntity,
+} from '@/components/graphs/EntityNeighborhoodGraph';
 import {
   entityLabel,
   formatLinkedBy,
@@ -69,8 +68,6 @@ export default function IncidentDetailPage() {
   const [incident, setIncident] = useState<Incident | null>(null);
   const [alerts, setAlerts] = useState<LinkedAlert[]>([]);
   const [feedback, setFeedback] = useState<FeedbackRow[]>([]);
-  const [partnerGates, setPartnerGates] = useState<PartnerGatesPayload | null>(null);
-  const [phaseStatus, setPhaseStatus] = useState<string | undefined>();
   const [entities, setEntities] = useState<EntityRow[]>([]);
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
@@ -82,6 +79,7 @@ export default function IncidentDetailPage() {
   const [attachAlertId, setAttachAlertId] = useState('');
   const [graphStart, setGraphStart] = useState<string | null>(null);
   const [neighborhood, setNeighborhood] = useState<Array<{ entityId?: string; depth?: number }>>([]);
+  const [graphEdges, setGraphEdges] = useState<GraphEdge[]>([]);
   const [graphNote, setGraphNote] = useState('');
   const [maxDepth, setMaxDepth] = useState(2);
   const [fanout, setFanout] = useState(10);
@@ -93,8 +91,6 @@ export default function IncidentDetailPage() {
         incident: Incident;
         alerts?: LinkedAlert[];
         feedback?: FeedbackRow[];
-        partnerGates?: PartnerGatesPayload;
-        phaseStatus?: string;
       }>(`/platform/incidents/${encodeURIComponent(id)}`),
       api<{ entities: EntityRow[] }>('/platform/entities'),
     ])
@@ -102,8 +98,6 @@ export default function IncidentDetailPage() {
         setIncident(r.incident);
         setAlerts(r.alerts ?? []);
         setFeedback(r.feedback ?? []);
-        setPartnerGates(r.partnerGates ?? null);
-        setPhaseStatus(r.phaseStatus);
         setEntities(ent.entities ?? []);
         setError('');
       })
@@ -250,10 +244,13 @@ export default function IncidentDetailPage() {
     setBusy(true);
     setGraphNote('');
     try {
-      const r = await api<{ start: string; neighborhood: Array<{ entityId?: string; depth?: number }> }>(
-        `/platform/entities/${encodeURIComponent(start)}/neighborhood?maxDepth=${maxDepth}&fanout=${fanout}`,
-      );
+      const r = await api<{
+        start: string;
+        neighborhood: Array<{ entityId?: string; depth?: number }>;
+        edges?: GraphEdge[];
+      }>(`/platform/entities/${encodeURIComponent(start)}/neighborhood?maxDepth=${maxDepth}&fanout=${fanout}`);
       setNeighborhood(r.neighborhood ?? []);
+      setGraphEdges(r.edges ?? []);
       setGraphNote(
         (r.neighborhood?.length ?? 0) === 0
           ? 'No neighborhood edges yet — co-occurrence edges appear after correlating alerts into incidents.'
@@ -261,6 +258,7 @@ export default function IncidentDetailPage() {
       );
     } catch (e) {
       setNeighborhood([]);
+      setGraphEdges([]);
       setGraphNote(e instanceof Error ? e.message : 'Neighborhood walk failed');
     } finally {
       setBusy(false);
@@ -271,7 +269,7 @@ export default function IncidentDetailPage() {
   const narrativeText = incident?.narrative || incident?.summary || 'No narrative yet.';
 
   return (
-    <div className="stack-gap">
+    <div className="page-shell stack-gap">
       <div className="row" style={{ justifyContent: 'space-between', gap: 16, alignItems: 'flex-start' }}>
         <div>
           <Link href="/incidents" className="muted" style={{ fontSize: 12 }}>
@@ -279,20 +277,13 @@ export default function IncidentDetailPage() {
           </Link>
           <h1 className="h1">{incident?.title ?? 'Incident'}</h1>
         </div>
-        <div className="row" style={{ gap: 8, alignItems: 'center' }}>
-          <PhaseStatusBadge
-            phaseId={4}
-            endpointStatus={phaseStatus ?? partnerGates?.phaseStatus}
-          />
+        <div className="page-actions">
           {incident && <span className="badge">{incident.status}</span>}
         </div>
       </div>
 
       {error && <div className="error">{error}</div>}
       {note && <span className="muted">{note}</span>}
-
-      <PartnerBlockersPanel phaseId={4} />
-      <PartnerGatesPanel gates={partnerGates} testId="incident-detail-partner-gates" />
 
       <div className="panel stack-gap" data-testid="incident-narrative">
         <div className="metric-label">Narrative</div>
@@ -526,6 +517,15 @@ export default function IncidentDetailPage() {
             })}
           </div>
         )}
+        {graphStart && (neighborhood.length > 0 || graphEdges.length > 0) && (
+          <EntityNeighborhoodGraph
+            startId={graphStart}
+            neighborhood={neighborhood}
+            edges={graphEdges}
+            entitiesById={entityById as Map<string, GraphEntity>}
+            onSelect={(entityId) => runIncidentGraph(entityId)}
+          />
+        )}
         {neighborhood.length > 0 && (
           <div className="table-wrap">
             <table className="table">
@@ -566,7 +566,7 @@ export default function IncidentDetailPage() {
           />
           <button
             type="button"
-            className="primary-btn btn-small"
+            className="btn btn--primary btn-small"
             disabled={busy || !attachAlertId.trim()}
             onClick={attachAlert}
             data-testid="incident-attach-submit"
@@ -583,7 +583,7 @@ export default function IncidentDetailPage() {
             <button
               key={s}
               type="button"
-              className={incident?.status === s ? 'primary-btn btn-small' : 'ghost-btn btn-small'}
+              className={incident?.status === s ? 'btn btn--primary btn-small' : 'ghost-btn btn-small'}
               disabled={busy}
               onClick={() => patchStatus(s)}
             >

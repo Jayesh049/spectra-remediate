@@ -148,7 +148,7 @@ export function OwnershipPanel({ findingId }: { findingId: string }) {
         >
           Assign
         </button>
-        <button type="button" className="primary-btn btn-small" disabled={busy} onClick={startFix} data-testid="start-fix">
+        <button type="button" className="btn btn--primary btn-small" disabled={busy} onClick={startFix} data-testid="start-fix">
           Start fix
         </button>
       </div>

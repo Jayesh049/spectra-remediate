@@ -34,7 +34,7 @@ export default function GithubAppCreatedPage() {
   }, [router]);
 
   return (
-    <div className="stack-gap">
+    <div className="page-shell stack-gap">
       <h1 className="h1">GitHub App</h1>
       {!created && !error && <div className="panel muted">Saving the App GitHub just created...</div>}
       {error && (

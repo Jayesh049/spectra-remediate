@@ -5,6 +5,9 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { API_URL, api, getToken } from '@/lib/api';
 import { RemediationGraph, type FileChange } from '@/components/RemediationGraph';
+import { PhaseManual, PhaseManualHelpButton, usePhaseManualHelp } from '@/components/platform/PhaseManual';
+import { MANUALS } from '@/lib/consoleManuals';
+import { RouteSkeleton } from '@/components/ui/RouteSkeleton';
 
 function isVariantSet(bundle: any): boolean {
   const files = bundle?.filesChanged || [];
@@ -13,7 +16,9 @@ function isVariantSet(bundle: any): boolean {
 
 export default function DownloadsPage() {
   const router = useRouter();
+  const { helpOpen, setHelpOpen, openHelp } = usePhaseManualHelp();
   const [bundles, setBundles] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<any>(null);
   const [findings, setFindings] = useState<any[]>([]);
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
@@ -23,14 +28,20 @@ export default function DownloadsPage() {
   const [verifyReport, setVerifyReport] = useState<any>(null);
   const [busy, setBusy] = useState(false);
 
+  const refreshBundles = () => {
+    setLoading(true);
+    api('/bundles')
+      .then((r) => setBundles(r.bundles))
+      .catch((e) => setError(e.message))
+      .finally(() => setLoading(false));
+  };
+
   useEffect(() => {
     if (!getToken()) {
       router.replace('/login');
       return;
     }
-    api('/bundles')
-      .then((r) => setBundles(r.bundles))
-      .catch((e) => setError(e.message));
+    refreshBundles();
   }, [router]);
 
   async function openBundle(id: string) {
@@ -133,18 +144,34 @@ export default function DownloadsPage() {
   const fileChange = fileChanges.find((f) => f.path === selectedPath) || fileChanges[0];
   const variants = selected && isVariantSet(selected) ? selected.filesChanged : [];
 
+  if (loading && bundles.length === 0 && !error) {
+    return <RouteSkeleton rows={5} />;
+  }
+
   return (
-    <div className="stack-gap">
-      <div>
-        <h1 className="h1">Download Center</h1>
-        <p className="muted">
-          Fixed ZIP · variant solutions · Newman+ZAP verify · SECURITY_CHANGES · audited downloads
-        </p>
-        <p className="muted">
-          Tip: generate variants on <Link href="/upload">Upload</Link> or a{' '}
-          <Link href="/findings">Finding</Link>, then verify them here.
-        </p>
+    <div className="page-shell stack-gap">
+      <div className="page-head">
+        <div>
+          <h1 className="h1">Download Center</h1>
+          <p className="muted">
+            Fixed ZIP · variant solutions · Newman+ZAP verify · SECURITY_CHANGES · audited downloads
+          </p>
+        </div>
+        <div className="page-actions">
+          <PhaseManualHelpButton onClick={openHelp} testId="downloads-help" />
+          <button type="button" className="ghost-btn btn-small" onClick={refreshBundles}>
+            Refresh
+          </button>
+        </div>
       </div>
+
+      <PhaseManual
+        content={MANUALS.downloads}
+        tip={{ showWhen: !loading && bundles.length === 0, dismissKey: 'empty', variant: 'first-run' }}
+        helpOpen={helpOpen}
+        onHelpOpenChange={setHelpOpen}
+        testIdPrefix="downloads"
+      />
       {error && <div className="error">{error}</div>}
       {status && <div className="muted">{status}</div>}
       <div className="grid grid-2">

@@ -1,14 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, getToken } from '@/lib/api';
-import { PhaseStatusBadge } from '@/components/platform/PhaseStatusBadge';
-import { PartnerBlockersPanel } from '@/components/platform/PartnerBlockersPanel';
-import {
-  PartnerGatesPanel,
-  type PartnerGatesPayload,
-} from '@/components/platform/PartnerGatesPanel';
+import { PhaseManual, PhaseManualHelpButton, usePhaseManualHelp } from '@/components/platform/PhaseManual';
+import { MANUALS } from '@/lib/consoleManuals';
+import { RouteSkeleton } from '@/components/ui/RouteSkeleton';
 
 type ShieldStatus = {
   enabled?: boolean;
@@ -21,29 +18,37 @@ type ShieldStatus = {
 
 export default function ShieldPage() {
   const router = useRouter();
+  const { helpOpen, setHelpOpen, openHelp } = usePhaseManualHelp();
   const [status, setStatus] = useState<ShieldStatus | null>(null);
-  const [partnerGates, setPartnerGates] = useState<PartnerGatesPayload | null>(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  const load = useCallback(() => {
+    setLoading(true);
+    api<ShieldStatus>('/shield/status')
+      .then((s) => {
+        setStatus(s);
+        setError('');
+      })
+      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load shield status'))
+      .finally(() => setLoading(false));
+  }, []);
 
   useEffect(() => {
     if (!getToken()) {
       router.replace('/login');
       return;
     }
-    api<ShieldStatus>('/shield/status')
-      .then((s) => {
-        setStatus(s);
-        setError('');
-      })
-      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load shield status'));
-    api<{ partnerGateStubs?: Record<string, PartnerGatesPayload> }>('/platform/phase-gates')
-      .then((r) => setPartnerGates(r.partnerGateStubs?.['3'] ?? null))
-      .catch(() => setPartnerGates(null));
-  }, [router]);
+    load();
+  }, [router, load]);
+
+  if (loading && !status && !error) {
+    return <RouteSkeleton rows={4} />;
+  }
 
   return (
-    <div className="stack-gap">
-      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
+    <div className="page-shell stack-gap">
+      <div className="page-head">
         <div>
           <div className="muted" style={{ fontSize: 12, letterSpacing: '0.04em', textTransform: 'uppercase' }}>
             Edge
@@ -51,36 +56,48 @@ export default function ShieldPage() {
           <h1 className="h1">Shield</h1>
           <p className="muted">Included with your plan · Cloudflare Workers edge</p>
         </div>
-        <PhaseStatusBadge phaseId={3} endpointStatus={partnerGates?.phaseStatus} />
+        <div className="page-actions">
+          <PhaseManualHelpButton onClick={openHelp} testId="shield-help" />
+          <button type="button" className="ghost-btn btn-small" onClick={load}>
+            Refresh
+          </button>
+        </div>
       </div>
-      <PartnerBlockersPanel phaseId={3} />
-      <PartnerGatesPanel gates={partnerGates} testId="shield-partner-gates" />
+
+      <PhaseManual
+        content={MANUALS.shield}
+        helpOpen={helpOpen}
+        onHelpOpenChange={setHelpOpen}
+        testIdPrefix="shield"
+      />
+
+      <div className="status-tiles" data-testid="shield-status-tiles">
+        <div className="status-tile">
+          <div className="metric-label">Enabled</div>
+          <p style={{ margin: 0 }} data-testid="shield-enabled">
+            {status?.enabled == null ? '—' : status.enabled ? 'yes' : 'no'}
+          </p>
+        </div>
+        <div className="status-tile">
+          <div className="metric-label">Mode</div>
+          <p style={{ margin: 0 }} data-testid="shield-mode">
+            {String(status?.mode ?? status?.worker ?? '—')}
+          </p>
+        </div>
+        <div className="status-tile">
+          <div className="metric-label">Blocked IPs (window)</div>
+          <p style={{ margin: 0 }} data-testid="shield-blocked">
+            {typeof status?.blockedIps === 'number' ? status.blockedIps : '—'}
+          </p>
+        </div>
+      </div>
+
       <div className="panel stack-gap" data-testid="shield-status">
         <div className="badge badge-success">$0 — non-chargeable</div>
         <p>
           When live traffic contains thousands of safe IPs and <strong>one</strong> malicious IP, that IP
           is blocked at the edge before origin. Legitimate traffic is uninterrupted.
         </p>
-        <div className="row" style={{ gap: 24, flexWrap: 'wrap' }}>
-          <div className="stack-gap">
-            <div className="metric-label">Enabled</div>
-            <p style={{ margin: 0 }} data-testid="shield-enabled">
-              {status?.enabled == null ? '—' : status.enabled ? 'yes' : 'no'}
-            </p>
-          </div>
-          <div className="stack-gap">
-            <div className="metric-label">Mode</div>
-            <p style={{ margin: 0 }} data-testid="shield-mode">
-              {String(status?.mode ?? status?.worker ?? '—')}
-            </p>
-          </div>
-          <div className="stack-gap">
-            <div className="metric-label">Blocked IPs (window)</div>
-            <p style={{ margin: 0 }} data-testid="shield-blocked">
-              {typeof status?.blockedIps === 'number' ? status.blockedIps : '—'}
-            </p>
-          </div>
-        </div>
         {status?.note && <p className="muted">{String(status.note)}</p>}
         {error && <div className="error">{error}</div>}
         <div className="metric-label">TC-SHIELD-001 — Needle in haystack</div>

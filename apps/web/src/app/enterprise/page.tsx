@@ -3,12 +3,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, getToken } from '@/lib/api';
-import { PhaseStatusBadge } from '@/components/platform/PhaseStatusBadge';
-import { PartnerBlockersPanel } from '@/components/platform/PartnerBlockersPanel';
-import {
-  PartnerGatesPanel,
-  type PartnerGatesPayload,
-} from '@/components/platform/PartnerGatesPanel';
+import { PhaseManual, PhaseManualHelpButton, usePhaseManualHelp } from '@/components/platform/PhaseManual';
+import { MANUALS } from '@/lib/consoleManuals';
+import { RouteSkeleton } from '@/components/ui/RouteSkeleton';
 import { scrubConsoleCopy } from '@/lib/consoleCopy';
 
 interface Domain {
@@ -72,6 +69,8 @@ interface TenantRow {
 
 export default function EnterprisePage() {
   const router = useRouter();
+  const { helpOpen, setHelpOpen, openHelp } = usePhaseManualHelp();
+  const [initialLoading, setInitialLoading] = useState(true);
   const [domains, setDomains] = useState<Domain[]>([]);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [runners, setRunners] = useState<RunnerRow[]>([]);
@@ -122,11 +121,8 @@ export default function EnterprisePage() {
   const [busy, setBusy] = useState(false);
   const [ssoHint, setSsoHint] = useState('');
   const [requireLatest, setRequireLatest] = useState(false);
-  const [phaseStatus, setPhaseStatus] = useState<string | null>(null);
-  const [partnerGates, setPartnerGates] = useState<PartnerGatesPayload | null>(null);
-
   const load = useCallback(() => {
-    api<{
+    return api<{
       tenant?: TenantRow;
       domains: Domain[];
       sessions: Session[];
@@ -147,9 +143,7 @@ export default function EnterprisePage() {
         vaultHint: string | null;
         note: string;
       };
-      partnerGates?: PartnerGatesPayload;
       anchors?: AnchorRow[];
-      phaseStatus?: string;
     }>('/platform/enterprise')
       .then((r) => {
         setTenant(r.tenant ?? null);
@@ -165,12 +159,11 @@ export default function EnterprisePage() {
         setRoleBindings(r.roleBindings ?? []);
         setScimTokens(r.scimTokens ?? []);
         setWormSchedule(r.wormSchedule ?? null);
-        setPartnerGates(r.partnerGates ?? null);
         setAnchors(r.anchors ?? []);
-        setPhaseStatus(r.phaseStatus ?? null);
         setError('');
       })
-      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load enterprise'));
+      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load enterprise'))
+      .finally(() => setInitialLoading(false));
   }, []);
 
   useEffect(() => {
@@ -308,18 +301,58 @@ export default function EnterprisePage() {
     }
   }
 
+  const verifiedDomains = domains.filter((d) => d.verified_at).length;
+  const activeRunners = runners.filter((r) => (r.status ?? '').toLowerCase() !== 'offline').length;
+
+  if (initialLoading && domains.length === 0 && !error) {
+    return <RouteSkeleton rows={6} />;
+  }
+
   return (
-    <div className="stack-gap">
-      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
+    <div className="page-shell stack-gap">
+      <div className="page-head">
         <div>
           <h1 className="h1">Enterprise</h1>
           <p className="muted">SSO domains, revocable sessions, SCIM tokens, teams, custom roles, hybrid runners, audit anchors.</p>
         </div>
-        <div className="row" style={{ gap: 8, alignItems: 'center' }}>
-          <PhaseStatusBadge phaseId={7} endpointStatus={phaseStatus} />
-          <button type="button" className="ghost-btn btn-small" onClick={load}>
+        <div className="page-actions">
+          <PhaseManualHelpButton onClick={openHelp} testId="enterprise-help" />
+          <button type="button" className="ghost-btn btn-small" onClick={() => void load()}>
             Refresh
           </button>
+        </div>
+      </div>
+
+      <PhaseManual
+        content={MANUALS.enterprise}
+        helpOpen={helpOpen}
+        onHelpOpenChange={setHelpOpen}
+        testIdPrefix="enterprise"
+      />
+
+      <div className="status-tiles" data-testid="enterprise-status-tiles">
+        <div className="status-tile">
+          <div className="metric-label">Domains</div>
+          <p style={{ margin: 0 }}>
+            {domains.length} total · {verifiedDomains} verified
+          </p>
+        </div>
+        <div className="status-tile">
+          <div className="metric-label">SSO</div>
+          <p style={{ margin: 0 }}>{ssoHint ? 'configured / mock' : 'not set'}</p>
+        </div>
+        <div className="status-tile">
+          <div className="metric-label">SCIM</div>
+          <p style={{ margin: 0 }}>
+            {scimTokens.filter((t) => !t.revoked_at).length} active token
+            {scimTokens.filter((t) => !t.revoked_at).length === 1 ? '' : 's'}
+          </p>
+        </div>
+        <div className="status-tile">
+          <div className="metric-label">Runners</div>
+          <p style={{ margin: 0 }}>
+            {runners.length} registered · {activeRunners} active
+          </p>
         </div>
       </div>
 
@@ -332,7 +365,7 @@ export default function EnterprisePage() {
           onChange={(e) => setDomain(e.target.value)}
           style={{ minWidth: 240 }}
         />
-        <button type="button" className="primary-btn btn-small" disabled={busy || !domain.trim()} onClick={addDomain}>
+        <button type="button" className="btn btn--primary btn-small" disabled={busy || !domain.trim()} onClick={addDomain}>
           Add domain
         </button>
         {note && <span className="muted">{note}</span>}
@@ -345,9 +378,6 @@ export default function EnterprisePage() {
       )}
 
       {error && <div className="error">{error}</div>}
-
-      <PartnerBlockersPanel phaseId={7} />
-      <PartnerGatesPanel gates={partnerGates} testId="enterprise-partner-gates" />
 
       <div className="panel stack-gap" data-testid="enterprise-residency">
         <div className="metric-label">Residency</div>
@@ -423,7 +453,7 @@ export default function EnterprisePage() {
                       {!d.verified_at && (
                         <button
                           type="button"
-                          className="primary-btn btn-small"
+                          className="btn btn--primary btn-small"
                           disabled={busy}
                           data-testid={`verify-domain-${d.domain}`}
                           onClick={async () => {
@@ -456,7 +486,7 @@ export default function EnterprisePage() {
                       {d.verified_at && (
                         <button
                           type="button"
-                          className="primary-btn btn-small"
+                          className="btn btn--primary btn-small"
                           disabled={busy}
                           data-testid={`start-sso-${d.domain}`}
                           onClick={() => startSsoForDomain(d)}
@@ -484,7 +514,7 @@ export default function EnterprisePage() {
             style={{ maxWidth: 180 }}
             data-testid="scim-label"
           />
-          <button type="button" className="primary-btn btn-small" disabled={busy} onClick={mintScim} data-testid="scim-mint">
+          <button type="button" className="btn btn--primary btn-small" disabled={busy} onClick={mintScim} data-testid="scim-mint">
             Mint token
           </button>
         </div>
@@ -900,7 +930,7 @@ export default function EnterprisePage() {
           </label>
           <button
             type="button"
-            className="primary-btn btn-small"
+            className="btn btn--primary btn-small"
             disabled={busy || !anchorTipId.trim() || !anchorTipHash.trim()}
             data-testid="enterprise-anchor-record"
             onClick={async () => {
@@ -1017,7 +1047,7 @@ export default function EnterprisePage() {
           </label>
           <button
             type="button"
-            className="primary-btn btn-small"
+            className="btn btn--primary btn-small"
             disabled={busy || !runnerName.trim() || !runnerPublicKey.trim()}
             data-testid="runner-register"
             onClick={async () => {

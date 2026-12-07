@@ -16,6 +16,8 @@ import { FixAllPanel } from '@/components/remediation/FixAllPanel';
 import { MergeRateCard } from '@/components/remediation/FixPullRequest';
 import { BUSY, REVIEW_VIEW, useRemediationWorkflow } from '@/hooks/useRemediationWorkflow';
 import type { FindingView, Severity } from '@/lib/remediationApi';
+import { PhaseManual, PhaseManualHelpButton, usePhaseManualHelp } from '@/components/platform/PhaseManual';
+import { MANUALS } from '@/lib/consoleManuals';
 
 const SEVERITIES: Severity[] = ['critical', 'high', 'medium', 'low'];
 const SEVERITY_RANK: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3 };
@@ -35,6 +37,7 @@ const blankView = (sessionId: string): ReviewView => ({ sessionId, q: '', severi
 
 /** Presentational page for the six-stage workflow; state and HTTP live in the hook. */
 export default function RemediatePage() {
+  const { helpOpen, setHelpOpen, openHelp } = usePhaseManualHelp();
   const wf = useRemediationWorkflow();
   const { session, changeSet } = wf;
   const [prVersion, setPrVersion] = useState(0);
@@ -134,14 +137,24 @@ export default function RemediatePage() {
   };
 
   return (
-    <div className="stack-gap remediate-page">
-      <div className="upload-hero-head">
-        <h1 className="h1">Remediate</h1>
-        <p className="muted">
-          Analyze a codebase, review each finding, approve, then preview and download targeted fixes. Your original
-          files are never changed.
-        </p>
+    <div className="page-shell stack-gap remediate-page">
+      <div className="row upload-hero-head" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
+        <div>
+          <h1 className="h1">Remediate</h1>
+          <p className="muted">
+            Analyze a codebase, review each finding, approve, then preview and download targeted fixes. Your original
+            files are never changed.
+          </p>
+        </div>
+        <PhaseManualHelpButton onClick={openHelp} testId="remediate-help" />
       </div>
+
+      <PhaseManual
+        content={MANUALS.remediate}
+        helpOpen={helpOpen}
+        onHelpOpenChange={setHelpOpen}
+        testIdPrefix="remediate"
+      />
 
       <StepIndicator current={wf.steps.current} done={wf.steps.done} reachable={wf.steps.reachable} />
 

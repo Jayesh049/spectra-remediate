@@ -283,7 +283,7 @@ export default function GithubPage() {
   }
 
   return (
-    <div className="stack-gap">
+    <div className="page-shell stack-gap">
       <div>
         <h1 className="h1">GitHub Onboarding</h1>
         <p className="muted">Least privilege: contents (fix branches only), pull requests and metadata. No admin, never merges, never pushes to the default branch.</p>

@@ -520,7 +520,7 @@ function ApiClientInner() {
   const selectedName = collections.find((c) => c.id === collectionId)?.name ?? 'collection';
 
   return (
-    <div className="stack-gap">
+    <div className="page-shell stack-gap">
       <header className="page-head">
         <div>
           <div className="kicker">Overview · requests</div>

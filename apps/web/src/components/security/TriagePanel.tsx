@@ -73,7 +73,7 @@ export function TriagePanel({ findingId }: { findingId: string }) {
       </p>
       {error && <div className="error">{error}</div>}
       {!suggestion ? (
-        <button type="button" className="primary-btn btn-small" disabled={busy} onClick={requestTriage} data-testid="triage-ask">
+        <button type="button" className="btn btn--primary btn-small" disabled={busy} onClick={requestTriage} data-testid="triage-ask">
           Ask triage
         </button>
       ) : (
@@ -103,7 +103,7 @@ export function TriagePanel({ findingId }: { findingId: string }) {
           <div className="row" style={{ gap: 8 }}>
             <button
               type="button"
-              className="primary-btn btn-small"
+              className="btn btn--primary btn-small"
               disabled={busy || !!suggestion.humanFeedback}
               onClick={() => feedback('agree')}
               data-testid="triage-agree"

@@ -41,12 +41,10 @@ import { FindingDrawer } from '@/components/security/FindingDrawer';
 import { ChecksPanel } from '@/components/security/ChecksPanel';
 import { SanitizersPanel } from '@/components/security/SanitizersPanel';
 import { BucketPill } from '@/components/security/RiskPanel';
-import { PhaseStatusBadge } from '@/components/platform/PhaseStatusBadge';
-import { PartnerBlockersPanel } from '@/components/platform/PartnerBlockersPanel';
-import {
-  PartnerGatesPanel,
-  type PartnerGatesPayload,
-} from '@/components/platform/PartnerGatesPanel';
+import { PhaseManual, PhaseManualHelpButton, usePhaseManualHelp } from '@/components/platform/PhaseManual';
+import { MANUALS } from '@/lib/consoleManuals';
+import { RouteSkeleton } from '@/components/ui/RouteSkeleton';
+import { SeverityBarChart } from '@/components/charts/SimpleCharts';
 
 const DEFAULT_STATUS = 'open,confirmed';
 const ALL_STATUSES = 'open,confirmed,false_positive,accepted_risk,fixed';
@@ -73,15 +71,16 @@ interface ScanResult {
 
 function SecurityInner() {
   const router = useRouter();
+  const { helpOpen, setHelpOpen, openHelp } = usePhaseManualHelp();
   const search = useSearchParams();
   const projectId = search.get('projectId') || '';
 
   const [projects, setProjects] = useState<Project[]>([]);
   const [findings, setFindings] = useState<Finding[]>([]);
   const [reachEnabled, setReachEnabled] = useState<boolean | undefined>(undefined);
-  const [partnerGates, setPartnerGates] = useState<PartnerGatesPayload | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(true);
+  const [initialLoading, setInitialLoading] = useState(true);
   // The filters start from the address, so a bar or counter elsewhere can link straight to its findings.
   const [severity, setSeverity] = useState<string[]>(() => listParam(search.get('severity')).filter((s) => (SEVERITIES as readonly string[]).includes(s)));
   const [kind, setKind] = useState(() => search.get('kind') || '');
@@ -146,7 +145,10 @@ function SecurityInner() {
         setError('');
       })
       .catch((e) => setError(e.message))
-      .finally(() => setBusy(false));
+      .finally(() => {
+        setBusy(false);
+        setInitialLoading(false);
+      });
   }, [projectId, status, severity, kind, bucket, lifecycle]);
 
   const loadProjects = useCallback(() => {
@@ -192,9 +194,6 @@ function SecurityInner() {
       return;
     }
     load();
-    api<{ partnerGateStubs?: Record<string, PartnerGatesPayload> }>('/platform/phase-gates')
-      .then((r) => setPartnerGates(r.partnerGateStubs?.['2'] ?? null))
-      .catch(() => setPartnerGates(null));
   }, [router, load]);
 
   useEffect(() => {
@@ -292,9 +291,15 @@ function SecurityInner() {
   const project = projects.find((p) => p.id === projectId);
   const projectName = project?.name;
   const coverage = lastScan?.stats?.coverage;
+  const severityChartData = SEVERITIES.filter((s) => counts[s])
+    .map((s) => ({ name: s, value: counts[s] }));
+
+  if (initialLoading && findings.length === 0 && !error) {
+    return <RouteSkeleton rows={6} />;
+  }
 
   return (
-    <div className="stack-gap">
+    <div className="page-shell stack-gap">
       <header className="page-head">
         <div>
           <div className="kicker">Detect</div>
@@ -307,7 +312,7 @@ function SecurityInner() {
         </div>
 
         <div className="filter-field" style={{ flexWrap: 'wrap', alignItems: 'center', gap: 8 }} role="group" aria-label="Scan a project">
-          <PhaseStatusBadge phaseId={2} endpointStatus={partnerGates?.phaseStatus} />
+          <PhaseManualHelpButton onClick={openHelp} testId="security-help" />
           <label className="filter-field">
             <span>Project</span>
             <select value={projectId} onChange={(e) => setProject(e.target.value)} data-testid="project-select">
@@ -371,9 +376,14 @@ function SecurityInner() {
       )}
       {error && <div className="error">{error}</div>}
 
-      <PartnerBlockersPanel phaseId={2} />
+      <PhaseManual
+        content={MANUALS.security}
+        helpOpen={helpOpen}
+        onHelpOpenChange={setHelpOpen}
+        testIdPrefix="security"
+      />
 
-      <PartnerGatesPanel gates={partnerGates} testId="security-partner-gates" />
+      {severityChartData.length > 0 && <SeverityBarChart data={severityChartData} />}
 
       {coverage && <CoveragePanel coverage={coverage} summary={lastScan?.stats?.coverageSummary} scannedAt={when(lastScan?.finishedAt ?? lastScan?.createdAt)} />}
 

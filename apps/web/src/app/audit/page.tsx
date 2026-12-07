@@ -3,6 +3,10 @@
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { API_URL, api, getToken } from '@/lib/api';
+import { PhaseManual, PhaseManualHelpButton, usePhaseManualHelp } from '@/components/platform/PhaseManual';
+import { MANUALS } from '@/lib/consoleManuals';
+import { RouteSkeleton } from '@/components/ui/RouteSkeleton';
+import { ProgressMeter } from '@/components/charts/SimpleCharts';
 
 type AuditEvent = {
   id: string;
@@ -52,6 +56,7 @@ function evidencePresentCount(control: ComplianceControl, evidence: Record<strin
 
 function AuditInner() {
   const router = useRouter();
+  const { helpOpen, setHelpOpen, openHelp } = usePhaseManualHelp();
   const search = useSearchParams();
   const q = search.get('q') || '';
   const action = search.get('action') || '';
@@ -69,6 +74,7 @@ function AuditInner() {
   const [auditProblem, setAuditProblem] = useState('');
   const [loading, setLoading] = useState(true);
   const [compliance, setCompliance] = useState<ComplianceSummary | null>(null);
+  const [complianceLoading, setComplianceLoading] = useState(true);
   const [exportNote, setExportNote] = useState('');
 
   const setParams = (changes: Record<string, string>) => {
@@ -95,7 +101,8 @@ function AuditInner() {
       .catch(() => setSso(null));
     api('/audit/compliance-summary')
       .then((r) => setCompliance(r as ComplianceSummary))
-      .catch(() => setCompliance(null));
+      .catch(() => setCompliance(null))
+      .finally(() => setComplianceLoading(false));
   }, [router]);
 
   useEffect(() => {
@@ -131,14 +138,19 @@ function AuditInner() {
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const filtered = Boolean(q || action || resourceType || actor || from || to);
 
+  if (loading && !data && !auditProblem) {
+    return <RouteSkeleton rows={6} />;
+  }
+
   return (
-    <div className="stack-gap">
-      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'flex-start', gap: 16 }}>
+    <div className="page-shell stack-gap">
+      <div className="page-head">
         <div>
           <h1 className="h1">Audit & Access</h1>
           <p className="muted">Append-only, hash-chained audit stream · RBAC · SSO-ready</p>
         </div>
-        <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+        <div className="page-actions">
+          <PhaseManualHelpButton onClick={openHelp} testId="audit-help" />
           <button
             type="button"
             className="ghost-btn btn-small"
@@ -184,57 +196,74 @@ function AuditInner() {
           </button>
         </div>
       </div>
+
+      <PhaseManual
+        content={MANUALS.audit}
+        helpOpen={helpOpen}
+        onHelpOpenChange={setHelpOpen}
+        testIdPrefix="audit"
+      />
+
+      {compliance?.auditChain && (
+        <div className="status-tiles" data-testid="audit-chain-tiles">
+          <div className="status-tile">
+            <div className="metric-label">Audit chain</div>
+            <p style={{ margin: 0 }}>
+              <span className={compliance.auditChain.ok ? 'badge badge-success' : 'badge badge-warn'}>
+                {compliance.auditChain.ok ? 'ok' : 'check'}
+              </span>
+            </p>
+          </div>
+          <div className="status-tile">
+            <div className="metric-label">Entries</div>
+            <p style={{ margin: 0 }}>{compliance.auditChain.totalEntries}</p>
+          </div>
+          <div className="status-tile">
+            <div className="metric-label">Broken</div>
+            <p style={{ margin: 0 }}>{compliance.auditChain.brokenEntries}</p>
+          </div>
+        </div>
+      )}
+
       {exportNote && (
         <p className="muted" data-testid="audit-export-note" style={{ margin: 0 }}>
           {exportNote}
         </p>
       )}
-      {compliance && (
+      {(compliance || complianceLoading) && (
         <div className="panel stack-gap" data-testid="audit-compliance">
           <div className="metric-label">Compliance summary</div>
-          {compliance.disclaimer ? (
+          {complianceLoading && !compliance ? (
+            <p className="muted" style={{ margin: 0 }}>
+              Loading compliance…
+            </p>
+          ) : null}
+          {compliance?.disclaimer ? (
             <p className="muted" style={{ margin: 0 }} data-testid="audit-compliance-disclaimer">
               {compliance.disclaimer}
             </p>
           ) : null}
-          {Array.isArray(compliance.controls) && compliance.controls.length > 0 ? (
-            <div className="table-wrap">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Control</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {compliance.controls.slice(0, 12).map((c, i) => {
-                    const present = evidencePresentCount(c, compliance.evidence);
-                    const totalKeys = c.evidenceKeys.length;
-                    return (
-                      <tr key={`${c.framework}-${c.controlId}-${i}`}>
-                        <td>
-                          <div>
-                            {c.framework} {c.controlId}
-                          </div>
-                          <div className="muted" style={{ fontSize: 13 }}>
-                            {c.title}
-                          </div>
-                        </td>
-                        <td>
-                          <span className="badge">
-                            {present} of {totalKeys} evidence items
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+          {Array.isArray(compliance?.controls) && compliance.controls.length > 0 ? (
+            <div>
+              {compliance.controls.slice(0, 12).map((c, i) => {
+                const present = evidencePresentCount(c, compliance.evidence);
+                const totalKeys = c.evidenceKeys.length;
+                return (
+                  <ProgressMeter
+                    key={`${c.framework}-${c.controlId}-${i}`}
+                    label={`${c.framework} ${c.controlId} — ${c.title}`}
+                    present={present}
+                    total={totalKeys}
+                  />
+                );
+              })}
             </div>
           ) : (
-            <p className="muted" style={{ margin: 0, fontSize: 13 }}>
-              No control rows in summary.
-            </p>
+            !complianceLoading && (
+              <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+                No control rows in summary.
+              </p>
+            )
           )}
         </div>
       )}

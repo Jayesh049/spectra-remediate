@@ -440,7 +440,7 @@ export async function registerPlatformRoutes(app: FastifyInstance) {
     };
   });
 
-  /** Bounded neighbourhood walk (WP-4.2). Query: maxDepth, fanout, maxRows. */
+  /** Bounded neighbourhood walk (WP-4.2). Query: maxDepth, fanout, maxRows. Includes edges for console graph viz. */
   app.get('/platform/entities/:id/neighborhood', auth, async (req, reply) => {
     const { id } = req.params as { id: string };
     const query = req.query as { maxDepth?: string; fanout?: string; maxRows?: string };
@@ -454,7 +454,27 @@ export async function registerPlatformRoutes(app: FastifyInstance) {
       fanout: Math.min(fanout, 50),
       maxRows: Math.min(maxRows, 2000),
     });
-    return reply.send({ start: id, neighborhood: hits });
+    const ids = Array.from(new Set([id, ...hits.map((h) => h.entityId)]));
+    let edges: Array<{ src: string; dst: string; weight: number; reason: string | null }> = [];
+    if (ids.length > 1) {
+      const rows = await q<{ src: string; dst: string; weight: number; reason: string | null }>(
+        `SELECT src, dst, weight, reason
+           FROM entity_edges
+          WHERE tenant_id = $1
+            AND src = ANY($2::text[])
+            AND dst = ANY($2::text[])
+          ORDER BY weight DESC
+          LIMIT 2000`,
+        [req.user.tenantId, ids],
+      );
+      edges = rows.map((r) => ({
+        src: r.src,
+        dst: r.dst,
+        weight: Number(r.weight) || 0,
+        reason: r.reason ?? null,
+      }));
+    }
+    return reply.send({ start: id, neighborhood: hits, edges });
   });
 
   /** Mark an entity as stop (never glue alerts on this alone). */
