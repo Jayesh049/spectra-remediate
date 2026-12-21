@@ -2,7 +2,7 @@
 
 This page backs each row of the [Proof in 60 seconds](../README.md#proof-in-60-seconds) table. Every claim links to the code that does it and to the test or command that checks it. Each section ends with what the work does not do yet.
 
-All eight pieces were merged in [pull request #1](https://github.com/Jayesh049/spectra-remediate/pull/1). [CI](../.github/workflows/ci.yml) runs the type checks, the test suites and a detection benchmark on every push and pull request.
+All eight pieces were merged in [pull request #1](https://github.com/Jayesh049/spectra-remediate/pull/1). [CI](../.github/workflows/ci.yml) runs the type checks, the test suites and a detection benchmark on pushes to `main` and on pull requests. The full fix-acceptance results below come from a separate recorded run.
 
 | # | Piece | Main code | Checked by |
 | --- | --- | --- | --- |
@@ -17,11 +17,11 @@ All eight pieces were merged in [pull request #1](https://github.com/Jayesh049/s
 
 ## 1. Real pull requests on GitHub
 
-**What it does.** SPECTRA's GitHub App reads a connected repository and opens pull requests with the approved fixes. To open a pull request it asks GitHub for a token limited to that one repository, with write access to contents and pull requests only. It never merges: a person reviews and merges.
+**What it does.** SPECTRA’s GitHub App can open PRs for approved console sessions or, when configured, in response to a push to the default branch. To open a pull request it asks GitHub for a token limited to that one repository, with write access to contents and pull requests only. The application leaves the merge decision to a maintainer.
 
 **Where.** Pull requests for an approved session: [`pullRequests.ts`](../apps/api/src/services/remediation/pullRequests.ts). Pull requests for one finding, and automatic ones after a push to the default branch: [`remediate.ts`](../apps/api/src/services/remediate.ts). Signed GitHub webhooks: [`rawWebhooks.ts`](../apps/api/src/routes/rawWebhooks.ts).
 
-**Proof.** [Jayesh049/spectra-demo#1](https://github.com/Jayesh049/spectra-demo/pull/1) was opened by the App on a deliberately vulnerable demo repository. It fixes 4 findings in 2 files (2 critical NoSQL injections, CWE-943; 2 XSS, CWE-79) and carries a security change-log. The repository's tests and its security-regression job passed on it, and a person merged it. When the merge webhook arrived, SPECTRA recorded the pull request as merged without edits: the commit that was merged is the one SPECTRA pushed. The console shows this as the merge rate and the unedited-merge rate.
+**Proof.** [Jayesh049/spectra-demo#1](https://github.com/Jayesh049/spectra-demo/pull/1) was opened by the App on a deliberately vulnerable demo repository. It fixes 4 findings in 2 files (2 critical NoSQL injections, CWE-943; 2 XSS, CWE-79) and carries a security change-log. [CI passed](https://github.com/Jayesh049/spectra-demo/actions/runs/46665047799) and the PR merged on 2 December 2026. The public PR shows delivery, while the acceptance-tracking test below exercises how the system distinguishes edited and unedited merges. The PR alone cannot establish an independent review.
 
 **Tests.** [`github-app.test.ts`](../apps/api/test/github-app.test.ts), [`webhook-flow.test.ts`](../apps/api/test/webhook-flow.test.ts), [`auto-pull-requests.test.ts`](../apps/api/test/auto-pull-requests.test.ts), [`pr-acceptance-tracking.test.ts`](../apps/api/test/pr-acceptance-tracking.test.ts).
 
@@ -29,13 +29,13 @@ All eight pieces were merged in [pull request #1](https://github.com/Jayesh049/s
 
 ## 2. Fix-acceptance evaluation
 
-**What it does.** Measures every step from "a bug is there" to "the fix is accepted", on hand-labelled code and on real test suites. The full report is [`benchmarks/out/fix-accuracy.md`](../benchmarks/out/fix-accuracy.md).
+**What it measures.** The team hand-labelled a small set of fixtures. The [1 December 2026 run](../benchmarks/out/fix-accuracy.json) measures detection, adapter availability, static checks and selected runtime suites. A passing check is separate from maintainer acceptance. The full report is [`benchmarks/out/fix-accuracy.md`](../benchmarks/out/fix-accuracy.md).
 
 | Stage | Result |
 | --- | --- |
 | Labelled vulnerabilities found | 21 of 21, with 0 false positives on fully labelled files |
-| Fix available vs. refused | 14 with a fix; 7 left open with the reason, never faked |
-| Fix verified by a re-scan (`proveStatically`) | 12 of 14; the 2 others are SQL fixes refused because the database dialect cannot be told safely |
+| Adapter available | 14 eligible for an edit, 7 unsupported |
+| Static checks passed (`proveStatically`) | 12 of 14 eligible cases passed. Two remained open because the database dialect was uncertain. |
 | Real test suites on the fixed code | `node --check` 5 of 5; `vulnerable-mern` functional and NoSQL attack tests 5 of 5; `DotNetSecurityLab` xUnit tests 36 of 36 |
 | Fake fixes (comment only) rejected | 14 of 14 |
 
@@ -57,7 +57,7 @@ All eight pieces were merged in [pull request #1](https://github.com/Jayesh049/s
 
 ## 4. Rules for LLM and AI-agent code
 
-**What it does.** Four rules for code that calls language models or runs agents:
+**What it does.** Four static rules cover selected patterns in applications that call language models or run agents. The mapping uses the [OWASP LLM 2026](https://genai.owasp.org/top-10-for-llm-applications-2026/), [Agentic Applications 2026](https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/) and [MCP](https://owasp.org/projects/mcp-top-10) lists. Identifiers differ by edition. Four rules represent partial coverage.
 
 | Rule | Finds | Mapped to |
 | --- | --- | --- |
@@ -80,7 +80,7 @@ All eight pieces were merged in [pull request #1](https://github.com/Jayesh049/s
 | --- | --- |
 | T1 Prompt injection hidden in scanned code | When the gate is on, a Python service scores the text of each model call and neutralises hostile parts first ([`spectra_analysis/gate`](../apps/ml-python/spectra_analysis/gate)) |
 | T2 Secrets sent to a model provider | The same gate replaces secrets with placeholders before the call, and replies are stored still redacted |
-| T3 Unsafe or over-broad AI edits | Fixes come from fixed adapters, not free-form model output; every edit passes scope and syntax guards and needs a person's approval |
+| T3 Unsafe or over-broad AI edits | Deterministic adapters generate fixes. Edits use scope and syntax guards. Console sessions require approval. Connected workflows may open PRs automatically, with merge left to maintainers |
 | T4 Abuse of GitHub branches and pull requests | Fix branches must be named `aise/fix/…` and can never be the base branch; unsafe file paths are refused; least-privilege tokens; no auto-merge |
 | T5 One tenant reading another's data | Every request runs inside its tenant; PostgreSQL forces row-level security on tenant tables |
 | T6 Malicious archives (zip slip, zip bombs) | Safe extraction with size and path limits ([`safeExtract.ts`](../apps/api/src/services/scan/safeExtract.ts)) |
@@ -103,7 +103,7 @@ All eight pieces were merged in [pull request #1](https://github.com/Jayesh049/s
 
 ## 7. Machine time from detection to pull request
 
-**What it does.** Times the whole path from upload to an open pull request, on the `vulnerable-mern` sample, 5 runs in a row ([`time-to-fix.md`](../benchmarks/out/time-to-fix.md)):
+**What it does.** Times the whole path from upload to an open pull request, on the `vulnerable-mern` sample, 5 consecutive local runs with simulated GitHub ([`time-to-fix.md`](../benchmarks/out/time-to-fix.md)):
 
 | Stage | Median |
 | --- | --- |
@@ -120,11 +120,11 @@ The live product reports the same idea from real data: `GET /remediation/metrics
 
 **Where.** [`benchmarks/time-to-fix.mjs`](../benchmarks/time-to-fix.mjs); the metric is computed in [`pullRequests.ts`](../apps/api/src/services/remediation/pullRequests.ts).
 
-**Not yet.** The benchmark runs locally against a fake GitHub, so it leaves out network time, CI time and the human review, which take far longer. For context only: GitHub has published a median of 90 minutes to fix a code-scanning alert by hand, against 28 minutes with Copilot Autofix ([GitHub blog](https://github.blog/news-insights/product-news/secure-code-more-than-three-times-faster-with-copilot-autofix/)). Those figures measure something different and are not a like-for-like comparison.
+**Measurement boundary.** The benchmark uses a simulated GitHub transport. It excludes network delays, remote CI and human review. The numbers cannot estimate time saved by developers.
 
 ## 8. SOC 2 and ISO 27001 evidence mapping
 
-**What it does.** Maps controls to the tables, code and commands that give evidence for them: SOC 2 CC6.1, CC6.2, CC6.3, CC7.2 and CC8.1; ISO/IEC 27001:2022 A.5.15, A.8.9, A.8.25, A.8.28 and A.8.32. The evidence includes the hash-chained audit log, role-based access (5 roles), the approval gate before any fix is delivered, the reason recorded for every finding decision, and pull requests that a person must merge.
+**What it does.** Maps controls to the tables, code and commands that give evidence for them: SOC 2 CC6.1, CC6.2, CC6.3, CC7.2 and CC8.1; ISO/IEC 27001:2022 A.5.15, A.8.9, A.8.25, A.8.28 and A.8.32. The evidence includes the hash-chained audit log, role-based access (5 roles), the approval step for console sessions, the reason recorded for every finding decision, and pull requests that a person must merge.
 
 **Where.** The mapping: [`soc2-iso27001-mapping.md`](compliance/soc2-iso27001-mapping.md). `GET /audit/compliance-summary` (needs the `audit.read` permission) returns live counts for the signed-in tenant: whether the audit chain verifies, approved sessions, pull requests opened without auto-merge, and reasoned decisions.
 
